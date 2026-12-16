@@ -1,0 +1,8 @@
+[
+  { "Name": "SandScorpion",  "Map": "desert_town", "Level": 3,  "HP": 420,   "Attack": 22, "Defence": 8,  "XP": 35,   "RespawnSec": 20 },
+  { "Name": "DuneJackal",    "Map": "desert_town", "Level": 5,  "HP": 600,   "Attack": 30, "Defence": 10, "XP": 55,   "RespawnSec": 25 },
+  { "Name": "RuinGolem",     "Map": "desert_town", "Level": 9,  "HP": 1800,  "Attack": 48, "Defence": 30, "XP": 160,  "RespawnSec": 60 },
+  { "Name": "ReefCrawler",   "Map": "sunken_reef", "Level": 12, "HP": 1500,  "Attack": 55, "Defence": 22, "XP": 210,  "RespawnSec": 30 },
+  { "Name": "TideWitch",     "Map": "sunken_reef", "Level": 15, "HP": 2400,  "Attack": 80, "Defence": 18, "XP": 320,  "RespawnSec": 45 },
+  { "Name": "AbyssLeviathan","Map": "sunken_reef", "Level": 25, "HP": 90000, "Attack": 260,"Defence": 90, "XP": 12000,"RespawnSec": 3600 }
+]

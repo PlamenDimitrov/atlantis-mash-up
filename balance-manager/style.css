@@ -1,0 +1,60 @@
+:root {
+  --bg: #f6f7f9; --panel: #fff; --text: #1d2330; --muted: #6b7280; --line: #e3e6eb;
+  --accent: #2f6fdf; --accent-soft: #e6eefc; --bar: #5b8def; --hit: #fff3bf;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14171c; --panel: #1c2027; --text: #e6e8eb; --muted: #9aa3ae; --line: #2c323b;
+          --accent: #6b9cff; --accent-soft: #24324d; --bar: #6b9cff; --hit: #4a4220; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; background: var(--accent-soft); padding: 1px 4px; border-radius: 4px; }
+.muted { color: var(--muted); } .small { font-size: 12px; }
+
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 10px 20px;
+  background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.topbar h1 { font-size: 17px; margin: 0; }
+#tabs button { border: 0; background: none; color: var(--muted); font: inherit; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+#tabs button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.load { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.btn { background: var(--accent); color: #fff; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+.btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+main { padding: 16px 20px 40px; max-width: 1400px; margin: 0 auto; }
+.empty { text-align: center; padding: 60px 20px; border: 2px dashed var(--line); border-radius: 12px; margin-bottom: 16px; }
+.empty.dragover { border-color: var(--accent); background: var(--accent-soft); }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 5px 10px; border-radius: 999px; cursor: pointer; font: inherit; }
+.chips button.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.chips .count { color: var(--muted); font-size: 12px; margin-left: 4px; }
+input[type=search], select { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); }
+#search { margin-left: auto; min-width: 260px; }
+
+.tablewrap { overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; max-height: calc(100vh - 190px); }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--panel); cursor: pointer; user-select: none; font-weight: 600; }
+th .arrow { color: var(--accent); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr:hover td { background: var(--accent-soft); }
+mark { background: var(--hit); color: inherit; border-radius: 2px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card h3 { margin: 0 0 2px; font-size: 14px; }
+.card .sub { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.card.custom { margin-top: 14px; }
+.card .row { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 10px; }
+.bars { display: grid; grid-template-columns: minmax(90px, max-content) 1fr max-content; gap: 4px 10px; align-items: center; }
+.bars .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+.bars .track { height: 10px; background: var(--accent-soft); border-radius: 5px; overflow: hidden; }
+.bars .fill { height: 100%; background: var(--bar); border-radius: 5px; }
+.bars .val { text-align: right; font-variant-numeric: tabular-nums; }
+.bars .pct { color: var(--muted); font-size: 11px; margin-left: 4px; }
+
+.markdown { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 28px 20px; max-width: 900px; }
+.markdown h1 { font-size: 22px; } .markdown h2 { font-size: 18px; border-bottom: 1px solid var(--line); padding-bottom: 4px; margin-top: 26px; }
+.markdown h3 { font-size: 15px; }
+.tablewrap:has(table:empty) { display: none; }

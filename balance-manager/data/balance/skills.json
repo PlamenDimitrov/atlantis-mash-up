@@ -1,0 +1,14 @@
+[
+  { "Name": "Cleave",        "Class": "Warrior",  "Damage": 140, "ManaCost": 10, "CooldownSec": 4,  "Range": 250,  "Target": "Area" },
+  { "Name": "ShieldBash",    "Class": "Warrior",  "Damage": 70,  "ManaCost": 15, "CooldownSec": 10, "Range": 200,  "Target": "Target" },
+  { "Name": "WarCry",        "Class": "Warrior",  "Damage": 0,   "ManaCost": 20, "CooldownSec": 30, "Range": 600,  "Target": "Self" },
+  { "Name": "PiercingShot",  "Class": "Shooter",  "Damage": 165, "ManaCost": 12, "CooldownSec": 5,  "Range": 1200, "Target": "Target" },
+  { "Name": "VolleyRain",    "Class": "Shooter",  "Damage": 95,  "ManaCost": 25, "CooldownSec": 12, "Range": 1000, "Target": "Ground" },
+  { "Name": "QuickStep",     "Class": "Shooter",  "Damage": 0,   "ManaCost": 8,  "CooldownSec": 8,  "Range": 0,    "Target": "Self" },
+  { "Name": "MendWounds",    "Class": "Medic",    "Damage": -180,"ManaCost": 30, "CooldownSec": 6,  "Range": 900,  "Target": "Target" },
+  { "Name": "PulseField",    "Class": "Medic",    "Damage": -90, "ManaCost": 45, "CooldownSec": 15, "Range": 700,  "Target": "Area" },
+  { "Name": "Revive",        "Class": "Medic",    "Damage": 0,   "ManaCost": 80, "CooldownSec": 60, "Range": 300,  "Target": "Target" },
+  { "Name": "FlameBurst",    "Class": "Magician", "Damage": 210, "ManaCost": 35, "CooldownSec": 8,  "Range": 1000, "Target": "Ground" },
+  { "Name": "FrostLance",    "Class": "Magician", "Damage": 150, "ManaCost": 20, "CooldownSec": 4,  "Range": 1100, "Target": "Target" },
+  { "Name": "ArcaneSnare",   "Class": "Magician", "Damage": 40,  "ManaCost": 25, "CooldownSec": 14, "Range": 900,  "Target": "Area" }
+]

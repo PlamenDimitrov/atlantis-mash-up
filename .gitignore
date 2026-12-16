@@ -1,0 +1,35 @@
+# ---- Workspace: reference and planning files kept out of the repo for now ----
+research/
+TASKS.md
+unreal-instructions.txt
+example lua/
+
+# ---- Unreal Engine: generated, per-machine data ----
+unreal/**/Binaries/
+unreal/**/Build/
+unreal/**/Intermediate/
+unreal/**/Saved/
+unreal/**/DerivedDataCache/
+unreal/**/.vs/
+unreal/**/*.sln
+unreal/**/*.VC.db
+unreal/**/*.VC.opendb
+unreal/**/Config/*UserSettings*.ini
+unreal/**/Content/Developers/
+unreal/**/.mcp.json
+
+# ---- Blender: autosave and backup files ----
+*.blend1
+*.blend2
+
+# ---- Editors and OS ----
+.vs/
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini
+*.tmp
+*.log
+
+# ---- Claude Code: personal settings ----
+.claude/settings.local.json

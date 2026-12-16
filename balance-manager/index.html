@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Balance manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Balance manager</h1>
+    <nav id="tabs">
+      <button data-view="balance" class="active">Balance</button>
+      <button data-view="analysis">Analysis</button>
+      <button data-view="changelog">Changelog</button>
+    </nav>
+    <div class="load">
+      <span id="status" class="muted">No data loaded</span>
+      <label class="btn">
+        Open data folder
+        <input id="folderInput" type="file" webkitdirectory multiple hidden>
+      </label>
+      <label class="btn secondary" title="Pick single files instead of a folder">
+        Open files
+        <input id="filesInput" type="file" multiple accept=".json,.csv,.jsonl,.md,.txt" hidden>
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <div id="dropHint" class="empty">
+      <h2>Load your balance data</h2>
+      <p>Click <b>Open data folder</b> and choose the <code>data</code> folder next to this page,
+        or drag the folder onto this window.</p>
+      <p class="muted">It reads balance tables (<code>.json</code>, <code>.csv</code>), event logs
+        (<code>.jsonl</code>, one event per line) and <code>CHANGELOG.md</code>.
+        Nothing is uploaded anywhere; files stay on your computer.</p>
+    </div>
+
+    <section id="view-balance" class="view">
+      <div class="toolbar">
+        <div id="tableTabs" class="chips"></div>
+        <input id="search" type="search" placeholder="Search rows (all tables)…">
+      </div>
+      <div id="tableInfo" class="muted small"></div>
+      <div class="tablewrap"><table id="balanceTable"></table></div>
+    </section>
+
+    <section id="view-analysis" class="view" hidden>
+      <div class="toolbar">
+        <label>Map <select id="mapFilter"></select></label>
+        <span id="logSummary" class="muted small"></span>
+      </div>
+      <div id="cards" class="cards"></div>
+      <div class="card custom">
+        <h3>Custom breakdown</h3>
+        <div class="row">
+          <label>Event type <select id="cType"></select></label>
+          <label>Group by <select id="cKey"></select></label>
+          <label>Measure <select id="cMeasure"></select></label>
+        </div>
+        <div id="cResult"></div>
+      </div>
+    </section>
+
+    <section id="view-changelog" class="view" hidden>
+      <article id="changelog" class="markdown"></article>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
