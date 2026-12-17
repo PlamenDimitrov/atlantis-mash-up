@@ -1,0 +1,126 @@
+package com.atlantismashup.server.admin;
+
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
+
+import com.atlantismashup.server.admin.AdminModel.GameMap;
+import com.atlantismashup.server.admin.AdminModel.Hero;
+import com.atlantismashup.server.admin.AdminModel.HeroClass;
+import com.atlantismashup.server.admin.AdminModel.NewHero;
+import com.atlantismashup.server.admin.AdminModel.NewUser;
+import com.atlantismashup.server.admin.AdminModel.Position;
+import com.atlantismashup.server.admin.AdminModel.User;
+import java.nio.charset.StandardCharsets;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+class AdminService {
+
+    private record AccountRow(long id, String username, Instant createdAt) {}
+
+    private final JdbcClient db;
+    private final BCryptPasswordEncoder passwords = new BCryptPasswordEncoder(12);
+
+    AdminService(JdbcClient db) {
+        this.db = db;
+    }
+
+    List<GameMap> maps() {
+        return db.sql("SELECT id, name FROM game_map ORDER BY id")
+                .query((rs, n) -> new GameMap(rs.getInt("id"), rs.getString("name"))).list();
+    }
+
+    @Transactional(readOnly = true)
+    public List<User> users() {
+        Map<Long, List<Hero>> heroes = db.sql("SELECT * FROM hero ORDER BY slot")
+                .query(AdminService::hero).list().stream().collect(Collectors.groupingBy(Hero::accountId));
+        return db.sql("SELECT id, username, created_at FROM account ORDER BY lower(username)")
+                .query((rs, n) -> new AccountRow(rs.getLong("id"), rs.getString("username"),
+                        rs.getTimestamp("created_at").toInstant()))
+                .list().stream()
+                .map(a -> new User(a.id(), a.username(), a.createdAt(), heroes.getOrDefault(a.id(), List.of())))
+                .toList();
+    }
+
+    long addUser(NewUser user) {
+        // BCrypt reads at most 72 bytes; letters outside English take more than one byte each.
+        if (user.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(BAD_REQUEST, "Password is too long");
+        }
+        try {
+            return db.sql("INSERT INTO account (username, password_hash) VALUES (?, ?) RETURNING id")
+                    .params(user.username(), passwords.encode(user.password()))
+                    .query(Long.class).single();
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(CONFLICT, "Username " + user.username() + " is already taken");
+        }
+    }
+
+    void deleteUser(long id) {
+        require(db.sql("DELETE FROM account WHERE id = ?").param(id).update(), "User");
+    }
+
+    @Transactional
+    public Hero addHero(long accountId, NewHero hero) {
+        requireMap(hero.mapId());
+        // Locking the account row makes two adds at the same moment take turns.
+        db.sql("SELECT id FROM account WHERE id = ? FOR UPDATE").param(accountId).query(Long.class).optional()
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "User not found"));
+        List<Integer> used = db.sql("SELECT slot FROM hero WHERE account_id = ?").param(accountId)
+                .query(Integer.class).list();
+        int slot = IntStream.rangeClosed(1, AdminModel.MAX_HEROES).filter(s -> !used.contains(s)).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(CONFLICT,
+                        "This user already has " + AdminModel.MAX_HEROES + " characters"));
+        try {
+            return db.sql("""
+                    INSERT INTO hero (account_id, slot, name, hero_class, map_id, tile_x, tile_y)
+                    VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *""")
+                    .params(accountId, slot, hero.name(), hero.heroClass().name(),
+                            hero.mapId(), hero.tileX(), hero.tileY())
+                    .query(AdminService::hero).single();
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(CONFLICT, "Character name " + hero.name() + " is already taken");
+        }
+    }
+
+    void moveHero(long id, Position to) {
+        requireMap(to.mapId());
+        require(db.sql("UPDATE hero SET map_id = ?, tile_x = ?, tile_y = ? WHERE id = ?")
+                .params(to.mapId(), to.tileX(), to.tileY(), id).update(), "Character");
+    }
+
+    void deleteHero(long id) {
+        require(db.sql("DELETE FROM hero WHERE id = ?").param(id).update(), "Character");
+    }
+
+    private void requireMap(int mapId) {
+        if (maps().stream().noneMatch(m -> m.id() == mapId)) {
+            throw new ResponseStatusException(BAD_REQUEST, "Unknown map " + mapId);
+        }
+    }
+
+    private static void require(int changedRows, String what) {
+        if (changedRows == 0) {
+            throw new ResponseStatusException(NOT_FOUND, what + " not found");
+        }
+    }
+
+    private static Hero hero(ResultSet rs, int row) throws SQLException {
+        return new Hero(rs.getLong("id"), rs.getLong("account_id"), rs.getInt("slot"), rs.getString("name"),
+                HeroClass.valueOf(rs.getString("hero_class")),
+                rs.getInt("map_id"), rs.getInt("tile_x"), rs.getInt("tile_y"));
+    }
+}

@@ -1,0 +1,111 @@
+<header>
+  <h1>Atlantis MashUp <span>Admin</span></h1>
+  <p role="status" [class.error]="message()?.error">{{ message()?.text }}</p>
+</header>
+
+<main>
+  <section class="users">
+    <h2>Users <small>{{ users().length }}</small></h2>
+    <form (ngSubmit)="addUser()" #userForm="ngForm">
+      <input name="username" aria-label="Username" placeholder="Username" autocomplete="off"
+        [(ngModel)]="newUser.username" required pattern="[A-Za-z0-9_]{3,20}" />
+      <input name="password" aria-label="Password" placeholder="Password" type="password" autocomplete="new-password"
+        [(ngModel)]="newUser.password" required minlength="8" maxlength="64" />
+      <p class="hint">Name: 3-20 letters, digits or _. Password: at least 8 characters.</p>
+      <button class="primary" [disabled]="busy() || userForm.invalid">Add user</button>
+    </form>
+
+    <input class="search" type="search" aria-label="Search users and characters" placeholder="Search user or character"
+      [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    <ul>
+      @for (user of shown(); track user.id) {
+        <li>
+          <button class="row" [class.active]="user.id === selectedId()" (click)="select(user.id)">
+            <span>{{ user.username }}</span>
+            <small>{{ user.heroes.length }}/{{ meta().maxHeroes }}</small>
+          </button>
+        </li>
+      } @empty {
+        <li class="hint">{{ users().length ? 'Nothing found.' : 'No users yet. Add the first one above.' }}</li>
+      }
+    </ul>
+  </section>
+
+  <section class="detail">
+    @if (selected(); as user) {
+      <div class="title">
+        <h2>{{ user.username }} <small>{{ user.heroes.length }} of {{ meta().maxHeroes }} characters</small></h2>
+        <button class="danger" [disabled]="busy()" (click)="deleteUser(user)">
+          {{ confirming() === 'user' + user.id ? 'Delete user and all characters?' : 'Delete user' }}
+        </button>
+      </div>
+
+      @if (user.heroes.length) {
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>Slot</th><th>Name</th><th>Class</th><th>Map</th><th>X</th><th>Y</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (hero of user.heroes; track hero.id) {
+                <tr>
+                  <td>{{ hero.slot }}</td>
+                  <td><strong>{{ hero.name }}</strong></td>
+                  <td>{{ title(hero.heroClass) }}</td>
+                  <td>
+                    <select [attr.aria-label]="'Map of ' + hero.name" [(ngModel)]="hero.mapId">
+                      @for (map of meta().maps; track map.id) {
+                        <option [ngValue]="map.id">{{ map.name }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td><input type="number" min="0" max="255" [attr.aria-label]="'X of ' + hero.name" [(ngModel)]="hero.tileX" /></td>
+                  <td><input type="number" min="0" max="255" [attr.aria-label]="'Y of ' + hero.name" [(ngModel)]="hero.tileY" /></td>
+                  <td class="actions">
+                    <button [disabled]="busy()" (click)="saveHero(hero)">Save</button>
+                    <button class="danger" [disabled]="busy()" (click)="deleteHero(hero)">
+                      {{ confirming() === 'hero' + hero.id ? 'Really delete?' : 'Delete' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="hint">This user has no characters yet.</p>
+      }
+
+      @if (freeSlots() > 0) {
+        <h3>Add character</h3>
+        <form class="hero" (ngSubmit)="addHero(user)" #heroForm="ngForm">
+          <label>Name
+            <input name="name" autocomplete="off" [(ngModel)]="newHero.name" required pattern="[A-Za-z0-9]{3,16}" />
+          </label>
+          <label>Class
+            <select name="heroClass" [(ngModel)]="newHero.heroClass">
+              @for (c of meta().heroClasses; track c) {
+                <option [ngValue]="c">{{ title(c) }}</option>
+              }
+            </select>
+          </label>
+          <label>Map
+            <select name="mapId" [(ngModel)]="newHero.mapId">
+              @for (map of meta().maps; track map.id) {
+                <option [ngValue]="map.id">{{ map.name }}</option>
+              }
+            </select>
+          </label>
+          <label>X <input name="tileX" type="number" min="0" max="255" required [(ngModel)]="newHero.tileX" /></label>
+          <label>Y <input name="tileY" type="number" min="0" max="255" required [(ngModel)]="newHero.tileY" /></label>
+          <button class="primary" [disabled]="busy() || heroForm.invalid">Add character</button>
+        </form>
+        <p class="hint">Name: 3-16 letters or digits. X and Y are tiles, 0 to 255; 128 is the middle of the map.</p>
+      } @else {
+        <p class="hint">All {{ meta().maxHeroes }} character slots are used.</p>
+      }
+    } @else {
+      <p class="hint">Select a user to see their characters.</p>
+    }
+  </section>
+</main>

@@ -1,0 +1,135 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Observable, firstValueFrom } from 'rxjs';
+import { AdminApi, Hero, Meta, NewHero, User } from './admin-api';
+
+@Component({
+  selector: 'app-root',
+  imports: [FormsModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  templateUrl: './app.html',
+})
+export class App {
+  private readonly api = inject(AdminApi);
+
+  readonly meta = signal<Meta>({ maps: [], heroClasses: [], maxHeroes: 5 });
+  readonly users = signal<User[]>([]);
+  readonly selectedId = signal<number | null>(null);
+  readonly search = signal('');
+  readonly message = signal<{ text: string; error: boolean } | null>(null);
+  readonly busy = signal(false);
+  /** The delete button that was pressed once and waits for the second press. */
+  readonly confirming = signal('');
+
+  readonly selected = computed(() => this.users().find((u) => u.id === this.selectedId()) ?? null);
+  readonly shown = computed(() => {
+    const text = this.search().trim().toLowerCase();
+    return this.users().filter(
+      (u) =>
+        u.username.toLowerCase().includes(text) ||
+        u.heroes.some((h) => h.name.toLowerCase().includes(text)),
+    );
+  });
+  readonly freeSlots = computed(
+    () => this.meta().maxHeroes - (this.selected()?.heroes.length ?? 0),
+  );
+
+  newUser = { username: '', password: '' };
+  newHero: NewHero = this.emptyHero();
+
+  constructor() {
+    void this.run(async () => {
+      this.meta.set(await firstValueFrom(this.api.meta()));
+      await this.load();
+    });
+  }
+
+  title(heroClass: string): string {
+    return heroClass.charAt(0) + heroClass.slice(1).toLowerCase();
+  }
+
+  select(id: number): void {
+    this.selectedId.set(id);
+    this.confirming.set('');
+    this.message.set(null);
+    this.newHero = this.emptyHero();
+  }
+
+  addUser(): Promise<void> {
+    const { username, password } = this.newUser;
+    return this.change(`User ${username} added`, async () => {
+      const { id } = await firstValueFrom(this.api.addUser(username, password));
+      this.newUser = { username: '', password: '' };
+      this.search.set('');
+      this.selectedId.set(id);
+    });
+  }
+
+  addHero(user: User): Promise<void> {
+    return this.change(`Character ${this.newHero.name} added`, async () => {
+      await firstValueFrom(this.api.addHero(user.id, this.newHero));
+      this.newHero = this.emptyHero();
+    });
+  }
+
+  saveHero(hero: Hero): Promise<void> {
+    const { mapId, tileX, tileY } = hero;
+    // No reload here: it would throw away unsaved edits in the other rows.
+    return this.run(async () => {
+      await firstValueFrom(this.api.moveHero(hero.id, { mapId, tileX, tileY }));
+      this.message.set({ text: `${hero.name} moved`, error: false });
+    });
+  }
+
+  deleteUser(user: User): void {
+    if (this.confirmed('user' + user.id)) {
+      void this.change(`User ${user.username} deleted`, this.api.deleteUser(user.id));
+    }
+  }
+
+  deleteHero(hero: Hero): void {
+    if (this.confirmed('hero' + hero.id)) {
+      void this.change(`Character ${hero.name} deleted`, this.api.deleteHero(hero.id));
+    }
+  }
+
+  private confirmed(key: string): boolean {
+    const yes = this.confirming() === key;
+    this.confirming.set(yes ? '' : key);
+    return yes;
+  }
+
+  private change(done: string, work: Observable<unknown> | (() => Promise<void>)): Promise<void> {
+    return this.run(async () => {
+      await (typeof work === 'function' ? work() : firstValueFrom(work));
+      await this.load();
+      this.message.set({ text: done, error: false });
+    });
+  }
+
+  private async load(): Promise<void> {
+    this.users.set(await firstValueFrom(this.api.users()));
+  }
+
+  private async run(work: () => Promise<void>): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.message.set(null);
+    try {
+      await work();
+    } catch (e) {
+      const text =
+        e instanceof HttpErrorResponse
+          ? (e.error?.detail ?? 'The server does not answer. Is it running on port 8095?')
+          : String(e);
+      this.message.set({ text, error: true });
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private emptyHero(): NewHero {
+    return { name: '', heroClass: 'RIFLE', mapId: 1, tileX: 128, tileY: 128 };
+  }
+}

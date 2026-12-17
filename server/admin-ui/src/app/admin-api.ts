@@ -1,0 +1,53 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+
+export interface GameMap {
+  id: number;
+  name: string;
+}
+
+export interface Meta {
+  maps: GameMap[];
+  heroClasses: string[];
+  maxHeroes: number;
+}
+
+export interface Position {
+  mapId: number;
+  tileX: number;
+  tileY: number;
+}
+
+export interface NewHero extends Position {
+  name: string;
+  heroClass: string;
+}
+
+export interface Hero extends NewHero {
+  id: number;
+  slot: number;
+}
+
+export interface User {
+  id: number;
+  username: string;
+  createdAt: string;
+  heroes: Hero[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class AdminApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/admin/api';
+
+  meta = () => this.http.get<Meta>(`${this.base}/meta`);
+  users = () => this.http.get<User[]>(`${this.base}/users`);
+  addUser = (username: string, password: string) =>
+    this.http.post<{ id: number }>(`${this.base}/users`, { username, password });
+  deleteUser = (id: number) => this.http.delete<void>(`${this.base}/users/${id}`);
+  addHero = (userId: number, hero: NewHero) =>
+    this.http.post<Hero>(`${this.base}/users/${userId}/characters`, hero);
+  moveHero = (id: number, to: Position) =>
+    this.http.put<void>(`${this.base}/characters/${id}/position`, to);
+  deleteHero = (id: number) => this.http.delete<void>(`${this.base}/characters/${id}`);
+}

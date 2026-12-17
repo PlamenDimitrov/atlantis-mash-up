@@ -1,0 +1,16 @@
+# Development database only. Reachable from this PC only. The password is not a secret.
+name: atlantis
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: atlantis_postgres
+    environment:
+      POSTGRES_DB: atlantis
+      POSTGRES_USER: atlantis
+      POSTGRES_PASSWORD: atlantis_dev
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      - atlantis_db:/var/lib/postgresql/data
+volumes:
+  atlantis_db:

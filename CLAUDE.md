@@ -13,7 +13,8 @@ Guidance for Claude Code in this workspace. Read this before changing anything.
 | `game/unreal_export/` | Python scripts: Blender model builds and checks, Unreal level and export jobs | Active |
 | `game/props/<name>/` | Exported FBX and palette of map props (for example `edelweiss`) | Active |
 | `unreal-mcp/` | How to drive the open editor through MCP (`README.md`), the client, and the event-driven rule (`EVENT_DRIVEN.md`) | Active |
-| `architecture/` | Game architecture rules, one subfolder per subject. **Read `architecture/movement/` before touching movement.** The game is strictly server authoritative and optimised for low traffic | Active |
+| `architecture/` | Game architecture rules, one subfolder per subject. **Read `architecture/movement/` before touching movement, `architecture/graphics/` before touching LODs, shadows or effects, and `architecture/communication/` before touching network code.** The game is strictly server authoritative and optimised for low traffic | Active |
+| `server/` | Backend (`backend/`, Java 25 + Spring Boot) and admin page (`admin-ui/`, Angular). How to run, plan and stack: `server/README.md` | Active: admin part built, game server planned |
 | `balance-manager/` | Static HTML/JS page for viewing balance tables, event logs and the changelog. No build. | Active |
 | `example lua/` | Reference Lua corpus from MU Immortal (1,477 files). Read-only reference for gameplay behaviour. | Reference only, never edit |
 | `research/`, `TASKS.md`, `unreal-instructions.txt` | Planning notes and the task checklist | Reference |
@@ -28,7 +29,7 @@ Kept out of the repo on purpose (see `.gitignore`): `research/`, `TASKS.md` (sup
 - **Target platform: mobile (Android first), top-down MU-style.** Use Unreal's Mobile + Scalable settings and LODs; measure on a slow test phone, not the PC.
 - **Character pipeline: Blender 5.3 → FBX → Unreal skeletal meshes** (see workflow below).
 - **Balance tooling: Unreal DataTables exported as JSON/CSV → `balance-manager/`** (static page).
-- **Server and networking: not decided.** `README.md` and `unreal-instructions.txt` say a network client and server come later (step 9). The Godot 4 / Java 25 / Spring / Protobuf plan in `TASKS.md` and `research/` is **superseded** for the client. Do not build against it unless the user revives it. Ask before choosing a server stack.
+- **Server: Java + Spring Boot, UDP (Netty) for game traffic with a TCP fallback, HTTPS for login** (decided December 2026). The rest of the stack is proposed in `server/README.md`; ask before settling its open decisions. The Godot client plan in `TASKS.md` and `research/` is **superseded**.
 
 Stale docs: `TASKS.md` and `research/` still describe the Godot plan. Do not update them without asking.
 
@@ -133,4 +134,4 @@ The working checklist is `ROADMAP.md`. Tick a milestone only when its **Done whe
 
 - No single build command for the game. Unreal is built and run from the editor; the checks are optional for now (the user tests manually); run them for final models only. Balance export is the one script to keep in regular use.
 - The Android build is planned early (roadmap M5). The Android SDK is installed under `%LOCALAPPDATA%\Android\Sdk`, but `ANDROID_HOME` is not set in the shell.
-- No server or networking stack is chosen yet.
+- The server has only the admin part. Map loop, login, UDP/TCP and the Unreal side of the connection are not built.
