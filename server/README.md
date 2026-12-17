@@ -1,6 +1,12 @@
 # Server
 
-Backend for Atlantis MashUp. **Status: the admin part works (users and characters). The game server itself (map loop, UDP/TCP, login) is not built.**
+Backend for Atlantis MashUp. **Status: admin page, game login, online status and movement work, on this PC only. No encryption, other players, combat or bots yet.**
+
+## Test from Unreal
+
+Start `start-backend.bat`, open the Unreal project, press Play, and use the panel below the AIM and HERO buttons: **Connect** logs in and lists your characters, and clicking one loads its map and places it on its tile. The panel remembers the username and password on this PC.
+
+Heroes in the world are held in memory and written to the database when they leave and every 30 seconds.
 
 ## Run it (development)
 

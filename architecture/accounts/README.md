@@ -1,6 +1,6 @@
 # Accounts, login and heroes
 
-## Player flow (decided, not built)
+## Player flow (login and hero select built for debugging; server select is not)
 
 1. Login
 2. Server select
@@ -11,6 +11,8 @@
 
 - **Up to 5 heroes per account.** The database enforces it: five numbered slots, one hero per slot.
 - Classes: Rifle, Mage, Warrior, Medic.
+- A hero has a **level**, starting at 1. Nothing raises it yet; the admin page can set it.
+- **Home maps (the idea, not enforced):** Warrior and Medic start in LandCity, Rifle and Mage in UnderwaterCity.
 - A hero always has a map and a tile (`tile_x`, `tile_y`, 0-255 each). Tile rules: [../movement/README.md](../movement/README.md).
 - Usernames and hero names are unique; capital letters make no difference.
 - Passwords are stored only as a BCrypt hash.
@@ -23,19 +25,18 @@
 
 The ids will be sent over the network. Never reuse or renumber them.
 
-## One login at a time (decided, not built)
+## One login at a time (built)
 
 **Rule: an account has at most one active session at any moment (linearizable).** Two logins at the same instant can never both be active.
 
-Proposed way:
+How it works with one server:
 
-1. PostgreSQL is the single judge. A login locks the account row and raises its session number in one transaction.
-2. Every save of hero data checks that session number, so an old session cannot overwrite newer data.
-3. The new session enters the world only after the old one has left it and its last state is saved.
-4. Switching between UDP and TCP is the **same** session, not a new login.
+1. One world thread owns all sessions, so two logins can never both be active.
+2. The new login replaces the old one. The old position is saved before the new session loads (one database thread).
+3. Switching between UDP and TCP is the **same** session, not a new login.
+4. **Online** is kept in memory only; the admin page shows it. With more than one server, the database has to become the judge.
 
 ## Open points
 
-- A second login: kick the first one (proposed, so a crashed phone does not lock the player out) or refuse the second?
+- A second login now replaces the first, so a crashed phone does not lock the player out. Change it to refuse the second?
 - Are heroes separate per server, so 5 on each, or shared by all servers?
-- Moving a hero from the admin page while it is online: must go through the map loop once that exists.

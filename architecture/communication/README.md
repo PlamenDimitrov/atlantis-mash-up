@@ -1,6 +1,6 @@
 # Communication (phone and server)
 
-**Status: UDP with TCP fallback is decided. Nothing is built.** Details marked "proposed" are starting points to test. Server stack: [../../server/README.md](../../server/README.md).
+**Status: UDP with TCP fallback is decided. A first version works on this PC only.** Details marked "proposed" are starting points to test. Server stack: [../../server/README.md](../../server/README.md).
 
 ## Decision
 
@@ -106,3 +106,11 @@ Both sides offer the rest of the game the same three things: send replaceable, s
 - Where the definition file and its script live, and what the file looks like.
 - KCP library for Java and for Unreal on Android.
 - Exact times (2 seconds, 10-30 seconds), after tests on a real phone.
+
+## What is built
+
+- Messages: `server/protocol/messages.json`, turned into Java and C++ by `server/protocol/generate.py`.
+- Login: `POST /game/api/login` returns a session key. UDP: port 8096, each packet starts with that key. TCP: `ws://127.0.0.1:8095/game/ws`.
+- UDP first, TCP after 2 seconds without an answer, or after 5 seconds of silence during play.
+- Instead of KCP, the one order that matters (`Move`) is numbered and resent until the server's state names its number.
+- **Not built:** encryption, TLS, KCP, other players, a test that compares example bytes on both sides. **The server listens on 127.0.0.1 only, and must stay so until UDP packets are encrypted.**

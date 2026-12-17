@@ -13,3 +13,6 @@ server:
   # The admin API has no login yet, so it must stay reachable from this PC only.
   address: 127.0.0.1
   port: 8095
+
+game:
+  udp-port: 8096

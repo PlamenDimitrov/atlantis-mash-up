@@ -46,3 +46,17 @@ Unreal's `CharacterMovement` and the navmesh are **not** used to move the hero. 
 - **The order function is called more often than a server message should be.** A held joystick refreshes the goal every frame, so the network layer must send only changes (see above).
 - **Walk speed is open.** The client walks 6 tiles per second; the movement research assumes about 3. Diagonal steps take 1.41 times as long, so speed is the same in every direction.
 - **Not measured on a phone or tablet.**
+
+## Server side (built, localhost only)
+
+- The client still walks by itself. The C++ link (`Source/AtlantisMashUp/ServerLink.cpp`) sends a `Move(from tile, goal tile)` only when the goal changes, or when the hero stopped short.
+- The server walks the same path (diagonal first) at 6 tiles per second and sends its tile at most 10 times per second.
+- A client may claim to be up to 3 tiles ahead (a budget that refills at walking speed). Beyond that the server keeps its own tile.
+- The client is put back when it is more than 4 tiles off, or more than 1 tile off while standing still.
+- **Not built:** the server has no ground or walk map, so it does not know walls. It learns about a wall only when the client stops.
+
+## Compared with OpenMU (read for ideas only)
+
+- OpenMU's client sends the start tile plus up to 16 step directions; we send start and goal and let both sides use the same path rule. Sending steps will be needed once there is path finding around walls.
+- OpenMU runs one walking task per character and tells each observer the target and steps.
+- For "who is online" it keeps an in-memory list of logged-in accounts and **refuses** a second login. We keep the list in memory too, but the **new login replaces the old** (proposed, can be changed).

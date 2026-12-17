@@ -35,6 +35,15 @@ export class App {
     () => this.meta().maxHeroes - (this.selected()?.heroes.length ?? 0),
   );
 
+  isOnline(user: User): boolean {
+    return user.heroes.some((h) => h.online);
+  }
+
+  /** Who is online changes by itself; reload only while nobody is editing a row. */
+  refresh(): Promise<void> {
+    return this.run(() => this.load());
+  }
+
   newUser = { username: '', password: '' };
   newHero: NewHero = this.emptyHero();
 
@@ -74,11 +83,11 @@ export class App {
   }
 
   saveHero(hero: Hero): Promise<void> {
-    const { mapId, tileX, tileY } = hero;
+    const { mapId, tileX, tileY, level } = hero;
     // No reload here: it would throw away unsaved edits in the other rows.
     return this.run(async () => {
-      await firstValueFrom(this.api.moveHero(hero.id, { mapId, tileX, tileY }));
-      this.message.set({ text: `${hero.name} moved`, error: false });
+      await firstValueFrom(this.api.moveHero(hero.id, { mapId, tileX, tileY, level }));
+      this.message.set({ text: `${hero.name} saved`, error: false });
     });
   }
 
@@ -130,6 +139,6 @@ export class App {
   }
 
   private emptyHero(): NewHero {
-    return { name: '', heroClass: 'RIFLE', mapId: 1, tileX: 128, tileY: 128 };
+    return { name: '', heroClass: 'RIFLE', mapId: 1, tileX: 128, tileY: 128, level: 1 };
   }
 }

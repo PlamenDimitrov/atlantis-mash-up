@@ -1,5 +1,6 @@
 <header>
   <h1>Atlantis MashUp <span>Admin</span></h1>
+  <button type="button" [disabled]="busy()" (click)="refresh()">Refresh</button>
   <p role="status" [class.error]="message()?.error">{{ message()?.text }}</p>
 </header>
 
@@ -10,8 +11,8 @@
       <input name="username" aria-label="Username" placeholder="Username" autocomplete="off"
         [(ngModel)]="newUser.username" required pattern="[A-Za-z0-9_]{3,20}" />
       <input name="password" aria-label="Password" placeholder="Password" type="password" autocomplete="new-password"
-        [(ngModel)]="newUser.password" required minlength="8" maxlength="64" />
-      <p class="hint">Name: 3-20 letters, digits or _. Password: at least 8 characters.</p>
+        [(ngModel)]="newUser.password" required minlength="4" maxlength="64" />
+      <p class="hint">Name: 3-20 letters, digits or _. Password: at least 4 characters.</p>
       <button class="primary" [disabled]="busy() || userForm.invalid">Add user</button>
     </form>
 
@@ -22,7 +23,12 @@
         <li>
           <button class="row" [class.active]="user.id === selectedId()" (click)="select(user.id)">
             <span>{{ user.username }}</span>
-            <small>{{ user.heroes.length }}/{{ meta().maxHeroes }}</small>
+            <span>
+              @if (isOnline(user)) {
+                <span class="online">●</span>
+              }
+              <small>{{ user.heroes.length }}/{{ meta().maxHeroes }}</small>
+            </span>
           </button>
         </li>
       } @empty {
@@ -44,14 +50,20 @@
         <div class="scroll">
           <table>
             <thead>
-              <tr><th>Slot</th><th>Name</th><th>Class</th><th>Map</th><th>X</th><th>Y</th><th></th></tr>
+              <tr><th>Slot</th><th>Name</th><th>Class</th><th>Level</th><th>Map</th><th>X</th><th>Y</th><th></th></tr>
             </thead>
             <tbody>
               @for (hero of user.heroes; track hero.id) {
                 <tr>
                   <td>{{ hero.slot }}</td>
-                  <td><strong>{{ hero.name }}</strong></td>
+                  <td>
+                    <strong>{{ hero.name }}</strong>
+                    @if (hero.online) {
+                      <span class="online">● online ({{ hero.online }})</span>
+                    }
+                  </td>
                   <td>{{ title(hero.heroClass) }}</td>
+                  <td><input type="number" min="1" max="999" [attr.aria-label]="'Level of ' + hero.name" [(ngModel)]="hero.level" /></td>
                   <td>
                     <select [attr.aria-label]="'Map of ' + hero.name" [(ngModel)]="hero.mapId">
                       @for (map of meta().maps; track map.id) {

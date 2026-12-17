@@ -11,6 +11,7 @@ import com.atlantismashup.server.admin.AdminModel.NewHero;
 import com.atlantismashup.server.admin.AdminModel.NewUser;
 import com.atlantismashup.server.admin.AdminModel.Position;
 import com.atlantismashup.server.admin.AdminModel.User;
+import com.atlantismashup.server.game.World;
 import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -34,8 +35,11 @@ class AdminService {
     private final JdbcClient db;
     private final BCryptPasswordEncoder passwords = new BCryptPasswordEncoder(12);
 
-    AdminService(JdbcClient db) {
+    private final World world;
+
+    AdminService(JdbcClient db, World world) {
         this.db = db;
+        this.world = world;
     }
 
     List<GameMap> maps() {
@@ -46,7 +50,7 @@ class AdminService {
     @Transactional(readOnly = true)
     public List<User> users() {
         Map<Long, List<Hero>> heroes = db.sql("SELECT * FROM hero ORDER BY slot")
-                .query(AdminService::hero).list().stream().collect(Collectors.groupingBy(Hero::accountId));
+                .query(AdminService::hero).list().stream().map(this::live).collect(Collectors.groupingBy(Hero::accountId));
         return db.sql("SELECT id, username, created_at FROM account ORDER BY lower(username)")
                 .query((rs, n) -> new AccountRow(rs.getLong("id"), rs.getString("username"),
                         rs.getTimestamp("created_at").toInstant()))
@@ -71,6 +75,7 @@ class AdminService {
 
     void deleteUser(long id) {
         require(db.sql("DELETE FROM account WHERE id = ?").param(id).update(), "User");
+        world.kickAccount(id);
     }
 
     @Transactional
@@ -86,10 +91,11 @@ class AdminService {
                         "This user already has " + AdminModel.MAX_HEROES + " characters"));
         try {
             return db.sql("""
-                    INSERT INTO hero (account_id, slot, name, hero_class, map_id, tile_x, tile_y)
-                    VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *""")
+                    INSERT INTO hero (account_id, slot, name, hero_class, map_id, tile_x, tile_y, level)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *""")
                     .params(accountId, slot, hero.name(), hero.heroClass().name(),
-                            hero.mapId(), hero.tileX(), hero.tileY())
+                            hero.mapId(), hero.tileX(), hero.tileY(),
+                            hero.level() == null ? 1 : hero.level())
                     .query(AdminService::hero).single();
         } catch (DuplicateKeyException e) {
             throw new ResponseStatusException(CONFLICT, "Character name " + hero.name() + " is already taken");
@@ -98,12 +104,14 @@ class AdminService {
 
     void moveHero(long id, Position to) {
         requireMap(to.mapId());
-        require(db.sql("UPDATE hero SET map_id = ?, tile_x = ?, tile_y = ? WHERE id = ?")
-                .params(to.mapId(), to.tileX(), to.tileY(), id).update(), "Character");
+        require(db.sql("UPDATE hero SET map_id = ?, tile_x = ?, tile_y = ?, level = coalesce(?, level) WHERE id = ?")
+                .params(to.mapId(), to.tileX(), to.tileY(), to.level(), id).update(), "Character");
+        world.teleport(id, to.mapId(), to.tileX(), to.tileY());
     }
 
     void deleteHero(long id) {
         require(db.sql("DELETE FROM hero WHERE id = ?").param(id).update(), "Character");
+        world.kickHero(id);
     }
 
     private void requireMap(int mapId) {
@@ -121,6 +129,13 @@ class AdminService {
     private static Hero hero(ResultSet rs, int row) throws SQLException {
         return new Hero(rs.getLong("id"), rs.getLong("account_id"), rs.getInt("slot"), rs.getString("name"),
                 HeroClass.valueOf(rs.getString("hero_class")),
-                rs.getInt("map_id"), rs.getInt("tile_x"), rs.getInt("tile_y"));
+                rs.getInt("map_id"), rs.getInt("tile_x"), rs.getInt("tile_y"), rs.getInt("level"), null);
+    }
+
+    /** A hero in the world is newer in memory than in the database. */
+    private Hero live(Hero h) {
+        World.Live live = world.online().get(h.id());
+        return live == null ? h : new Hero(h.id(), h.accountId(), h.slot(), h.name(), h.heroClass(),
+                live.mapId(), live.x(), live.y(), h.level(), live.transport());
     }
 }

@@ -35,7 +35,7 @@ Stale docs: `TASKS.md` and `research/` still describe the Godot plan. Do not upd
 
 ## Unreal project rules
 
-- The Unreal project holds **engine work only**: levels, materials, imported assets, Blueprints, data tables.
+- The Unreal project holds **engine work only**: levels, materials, imported assets, Blueprints, data tables, and the C++ module in `Source/`.
 - Do not put Blender files, FBX sources or scripts in the Unreal project. Character files stay in `game/characters/<name>/`.
 - Character import settings (from the README workflow): Import as skeletal mesh **yes**; Import materials **no**; Import textures **no**; Import animations **no** unless intentionally importing an animation. Assign materials in Unreal afterwards. Import into `/Game/Characters/<Name>/`.
 - Import one character at a time and look at it in the editor before starting the next.
@@ -134,4 +134,5 @@ The working checklist is `ROADMAP.md`. Tick a milestone only when its **Done whe
 
 - No single build command for the game. Unreal is built and run from the editor; the checks are optional for now (the user tests manually); run them for final models only. Balance export is the one script to keep in regular use.
 - The Android build is planned early (roadmap M5). The Android SDK is installed under `%LOCALAPPDATA%\Android\Sdk`, but `ANDROID_HOME` is not set in the shell.
-- The server has only the admin part. Map loop, login, UDP/TCP and the Unreal side of the connection are not built.
+- The server has the admin part, login and movement, on localhost only and without encryption. Other players, combat and bots are not built.
+- The Unreal project has a C++ module (`Source/AtlantisMashUp`): debug login panel and server link. Compile it with the editor closed. `GameProtocol.h` and `Protocol.java` are generated from `server/protocol/messages.json`; do not edit them by hand.

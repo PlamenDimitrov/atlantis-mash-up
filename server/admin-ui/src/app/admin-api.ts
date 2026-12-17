@@ -13,12 +13,14 @@ export interface Meta {
 }
 
 export interface Position {
+  level?: number;
   mapId: number;
   tileX: number;
   tileY: number;
 }
 
 export interface NewHero extends Position {
+  level: number;
   name: string;
   heroClass: string;
 }
@@ -26,6 +28,8 @@ export interface NewHero extends Position {
 export interface Hero extends NewHero {
   id: number;
   slot: number;
+  /** null when not in the world, else the transport in use. */
+  online: string | null;
 }
 
 export interface User {
