@@ -1,0 +1,83 @@
+# Graphics quality and development guide
+
+**Status: planned.** The hero LOD models exist. The presets, the debug button and the crowd rule are not built.
+
+## The idea
+
+The camera is MU-style: fixed angle, little zoom. Heroes are nearly always the same size on screen, so choosing a model by distance saves little. **The quality preset chooses the model instead.** The player (or the phone model) picks the preset.
+
+An LOD is only a lighter copy of the same hero. A preset is a whole list of settings, and the LOD is one of them. On phones, shadows, resolution and effects often cost more than hero triangles.
+
+## Rules
+
+1. **Four presets: Flat, Low, Medium, High.** No other quality switches in the game.
+2. **Flat is for development.** It starts and runs fast, and new features are built and tested in it first. It is not offered to players.
+3. **The preset never changes gameplay.** Same movement, same hit areas, same visible range and the same information on screen. A weak phone must not be a disadvantage, and High must not be an advantage.
+4. **The preset is client-only.** It is never sent to the server.
+5. **The player's own hero keeps the preset's model at every zoom level.** It never drops to a lighter one.
+6. **Crowds may go lighter.** When many heroes are on screen, other players drop to a lighter LOD on any preset. The own hero does not.
+7. **Same three models for all presets.** No separate models per preset.
+8. **Numbers are decided on a slow test phone,** not on the PC.
+
+## Presets (starting values, to be tuned)
+
+| | Flat (development) | Low (weak phones) | Medium | High |
+|---|---|---|---|---|
+| Own hero model | LOD2 | LOD1 | LOD0 | LOD0 |
+| Shadows | Off | Off, or a dark circle under the hero | Own hero only | Everyone |
+| Resolution | Low | about 70% | about 85% | 100% |
+| Effects (spells, glow) | Off | Minimal | Normal | All |
+| Materials | Plain colours | Simple | Normal | Better lighting and shaders |
+
+Medium and High share LOD0 on purpose. A hero fills about 20% of the screen height at normal zoom, so more triangles would not be seen. High looks better through shadows, lighting and effects.
+
+With effects off or minimal, anything the player must react to (a danger area, a hit) still needs a simple visible sign. See rule 3.
+
+## Development guide
+
+**New features**
+
+1. Build and test the feature in **Flat**. It must work fully there: if it needs shadows or effects to be understood, the design is wrong.
+2. Add the look afterwards, for Medium first. Then decide what Low leaves out and what High adds.
+3. Do one quick check in Low and in High before calling it done. Measure on the test phone when it adds effects, lights or many objects.
+
+**New heroes**
+
+1. Write a build script in `game/unreal_export/`. It makes all three LODs in one run, within the limits below.
+2. One material and one palette texture per hero, at every LOD.
+3. Build LOD2 from the big shapes only (leave out studs, trims, straps). Reducing the full model breaks it at 700 triangles. See `build_warrior_male.py`.
+4. Things that belong to the hero (a drone, a cape) are part of the hero's mesh with their own bone, not a separate object to draw.
+
+**New effects (spells, glow, drone beam)**
+
+1. Every effect has a Low version, or is switched off in Low.
+2. Anything the player must react to has a simple sign that also shows in Flat.
+
+## Hero models
+
+Three LODs per hero, made by the build scripts in `game/unreal_export/`. Triangles:
+
+| Hero | LOD0 | LOD1 | LOD2 |
+|---|---|---|---|
+| Rifle | 11,906 | 5,352 | 744 |
+| Mage | 12,378 | 5,570 | 692 |
+| Warrior | 17,664 | 7,932 | 690 |
+| Medic and drone | 17,042 | 7,610 | 686 |
+
+- LOD0: 20,000 at most. LOD1: about 45% of LOD0. LOD2: about 700, for Flat and for crowds.
+- Why crowds matter: 40 heroes at LOD0 are about 600,000 triangles. At LOD2 they are about 28,000.
+
+## How it will work in Unreal
+
+- **Scalability** is Unreal's built-in system for this: each quality level is a list of settings, applied while the game runs.
+- **Device profiles** choose the starting preset from the phone model. The player can change it in the settings, and that choice is saved.
+- **Hero LOD:** the preset sets which LOD is used. The default choice by size on screen must not override it for the own hero.
+- **Debug button:** next to AIM and HERO, cycles Flat, Low, Medium, High so they can be compared live. Debug builds only.
+- Applying a preset is event-driven: once at start and once per change, never per frame (see [EVENT_DRIVEN.md](../../unreal-mcp/EVENT_DRIVEN.md)).
+
+## Open points
+
+- **LOD switch distances are still the import values.** Until the presets exist, Unreal picks the LOD by size on screen.
+- **The crowd number is not decided:** how many heroes on screen before others go lighter.
+- **The project uses mobile deferred shading** (`r.Mobile.ShadingPath=1`) for every device. Whether forward shading suits weak phones better needs a test on a phone.
+- **Not tested with 40 heroes, and not measured on a phone.**
