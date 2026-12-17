@@ -13,6 +13,7 @@ Guidance for Claude Code in this workspace. Read this before changing anything.
 | `game/unreal_export/` | Python scripts: Blender model builds and checks, Unreal level and export jobs | Active |
 | `game/props/<name>/` | Exported FBX and palette of map props (for example `edelweiss`) | Active |
 | `unreal-mcp/` | How to drive the open editor through MCP (`README.md`), the client, and the event-driven rule (`EVENT_DRIVEN.md`) | Active |
+| `architecture/` | Game architecture rules, one subfolder per subject. **Read `architecture/movement/` before touching movement.** The game is strictly server authoritative and optimised for low traffic | Active |
 | `balance-manager/` | Static HTML/JS page for viewing balance tables, event logs and the changelog. No build. | Active |
 | `example lua/` | Reference Lua corpus from MU Immortal (1,477 files). Read-only reference for gameplay behaviour. | Reference only, never edit |
 | `research/`, `TASKS.md`, `unreal-instructions.txt` | Planning notes and the task checklist | Reference |

@@ -1,201 +1,291 @@
-r"""Builds the female mage from primitives, with a simple root armature, then saves the
-.blend and exports LOD0, LOD1 and LOD2 FBX files into game/characters/mage/.
+r"""Builds the female mage on the same rig and helpers as the Rifle hero (build_rifle_male.py).
 
-Units: 1 Blender unit = 1 metre. The FBX export uses FBX_SCALE_UNITS, so Unreal gets 1 unit = 1 cm.
-Front of the character faces -Y (Blender convention).
+Reference: blonde sorceress with a tiara, blue gown with a gold corset, blue cape, knee boots and a tall
+staff with a glowing orb. Two stances: idle (staff upright) and cast (staff thrust forward, free hand out).
+
+Writes game/characters/mage/mage_female.blend, mage_female_LOD{0,1,2}.fbx,
+mage_female_{idle,run,cast,cast_run}_mesh.fbx and mage_female_palette.png.
+
+The weapon bone keeps the name "rifle" so the shared pose helpers work; here it carries the staff.
 
 Run from the repository root:
-
   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --python game\unreal_export\build_mage_female.py
-
-Materials: two slots only, to match the 1-2 materials budget in CLAUDE.md.
-  - Skin: very light skin.
-  - Outfit: hair, green robe, gold armour, leather, cape, staff and orb.
 """
 import math
 import os
+import sys
 
 import bpy
+from mathutils import Vector
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-OUT_DIR = os.path.join(REPO, "game", "characters", "mage")
-BLEND_PATH = os.path.join(OUT_DIR, "mage_female.blend")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_rifle_male as base
 
-SKIN = (0.93, 0.80, 0.72, 1.0)     # very light skin
-OUTFIT = (0.12, 0.42, 0.30, 1.0)   # green robe base colour; gold, leather and hair share this slot
-
-
-def clear_scene():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-
-
-def make_material(name, rgba):
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
-    bsdf.inputs["Base Color"].default_value = rgba
-    bsdf.inputs["Roughness"].default_value = 0.6
-    return mat
-
-
-def add_part(kind, name, loc, scale=(1, 1, 1), rot=(0, 0, 0), **kwargs):
-    if kind == "sphere":
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, location=loc, rotation=rot, **kwargs)
-    elif kind == "cylinder":
-        bpy.ops.mesh.primitive_cylinder_add(vertices=10, location=loc, rotation=rot, **kwargs)
-    elif kind == "cone":
-        bpy.ops.mesh.primitive_cone_add(vertices=12, location=loc, rotation=rot, **kwargs)
-    elif kind == "torus":
-        bpy.ops.mesh.primitive_torus_add(major_segments=16, minor_segments=6, location=loc, rotation=rot, **kwargs)
-    elif kind == "cube":
-        bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot, **kwargs)
-    obj = bpy.context.active_object
-    obj.name = name
-    obj.scale = scale
-    return obj
+OUT_DIR = os.path.join(base.REPO, "game", "characters", "mage")
+base.OUT_DIR = OUT_DIR
+base.PALETTE_PATH = os.path.join(OUT_DIR, "mage_female_palette.png")
+base.PALETTE = [
+    ("blue", (36, 122, 168), 0), ("blue_dark", (22, 66, 112), 0), ("gold", (196, 158, 78), 0),
+    ("glow", (110, 225, 255), 255), ("bronze", (128, 88, 46), 0), ("skin", (240, 196, 166), 0),
+    ("hair", (232, 194, 112), 0), ("aqua", (130, 196, 208), 0), ("wood", (92, 62, 38), 0),
+    ("lips", (176, 86, 82), 0),
+]
+BLUE, BLUE_DARK, GOLD, GLOW, BRONZE, SKIN, HAIR, AQUA, WOOD, LIPS = range(len(base.PALETTE))
+base.RIFLE_CENTRE = 0.15       # staff middle, measured from the weapon bone head
+LOD2_MAX_TRIS = 640
 
 
 def build_parts():
-    """Returns a list of (object, material_index) for the whole character."""
     parts = []
 
-    def add(obj, mat):
-        parts.append((obj, mat))
+    def add(obj, colour, bone):
+        parts.append((obj, colour, bone))
+        return obj
 
-    # Skin: head, neck, arms, legs
-    add(add_part("sphere", "Head", (0, 0, 1.52), (0.105, 0.11, 0.125)), 0)
-    add(add_part("cylinder", "Neck", (0, 0, 1.36), (0.045, 0.045, 0.09), radius=1.0, depth=1.0), 0)
-    for side, x in (("L", -1), ("R", 1)):
-        add(add_part("cylinder", f"UpperArm_{side}", (x * 0.27, 0, 1.13), (0.05, 0.05, 0.30), rot=(0, math.radians(x * 12), 0), radius=1.0, depth=1.0), 0)
-        add(add_part("cylinder", f"Forearm_{side}", (x * 0.31, -0.02, 0.86), (0.04, 0.04, 0.26), rot=(0, math.radians(x * 8), 0), radius=1.0, depth=1.0), 0)
-        add(add_part("sphere", f"Hand_{side}", (x * 0.32, -0.03, 0.70), (0.045, 0.035, 0.07)), 0)
-        add(add_part("cylinder", f"Thigh_{side}", (x * 0.11, 0, 0.66), (0.085, 0.085, 0.34), radius=1.0, depth=1.0), 0)
+    def box(name, loc, half, colour, bone, rot=(0, 0, 0), bevel=0.01):
+        obj = base.add_part("cube", name, loc, half, rot=rot)
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        if bevel:
+            mod = obj.modifiers.new("Bevel", "BEVEL")
+            mod.width = min(bevel, min(half) * 0.6)
+            mod.segments = 1
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        return add(obj, colour, bone)
 
-    # Outfit: torso, skirt, belt, gold armour, sleeves, boots, cape, hair, tiara, staff
-    add(add_part("cube", "Bodice", (0, 0, 1.17), (0.15, 0.10, 0.17)), 1)
-    add(add_part("cube", "ChestArmour", (0, -0.11, 1.21), (0.11, 0.02, 0.10)), 1)
-    add(add_part("cylinder", "Waist", (0, 0, 0.92), (0.14, 0.11, 0.07), radius=1.0, depth=1.0), 1)
-    add(add_part("cone", "Skirt", (0, 0, 0.62), (1, 1, 1), radius1=0.40, radius2=0.20, depth=0.60), 1)
-    add(add_part("torus", "Belt", (0, 0, 0.90), (1, 1, 1), major_radius=0.17, minor_radius=0.02), 1)
+    def ball(name, loc, half, colour, bone):
+        return add(base.add_part("sphere", name, loc, half), colour, bone)
+
+    def tube(name, a, b, radius, colour, bone):
+        return add(base.cyl(name, a, b, radius), colour, bone)
+
+    def ring(name, loc, major, minor, colour, bone, rot=(0, 0, 0), scale=(1, 1, 1)):
+        return add(base.add_part("torus", name, loc, scale, rot=rot, major_radius=major, minor_radius=minor),
+                   colour, bone)
+
+    def cone(name, loc, r1, r2, depth, colour, bone, scale=(1, 1, 1), rot=(0, 0, 0)):
+        return add(base.add_part("cone", name, loc, scale, rot=rot, radius1=r1, radius2=r2, depth=depth),
+                   colour, bone)
+
+    # ---- Head: face, long blonde hair, tiara ----
+    ball("Head", (0, 0, 1.58), (0.095, 0.10, 0.115), SKIN, "head")
+    ball("Nose", (0, -0.102, 1.565), (0.014, 0.018, 0.022), SKIN, "head")
+    ball("Lips", (0, -0.092, 1.522), (0.03, 0.012, 0.011), LIPS, "head")
     for side, x in (("L", -1), ("R", 1)):
-        add(add_part("sphere", f"Pauldron_{side}", (x * 0.27, 0, 1.30), (0.12, 0.10, 0.07)), 1)
-        add(add_part("cone", f"Sleeve_{side}", (x * 0.30, 0.0, 0.95), (1, 1, 1), radius1=0.13, radius2=0.07, depth=0.55), 1)
-        add(add_part("cylinder", f"Boot_{side}", (x * 0.11, 0, 0.27), (0.095, 0.095, 0.55), radius=1.0, depth=1.0), 1)
-        add(add_part("sphere", f"BootToe_{side}", (x * 0.11, -0.07, 0.04), (0.10, 0.16, 0.06)), 1)
-    add(add_part("cube", "Cape", (0, 0.13, 1.00), (0.24, 0.01, 0.60)), 1)
-    add(add_part("sphere", "HairCap", (0, 0.01, 1.58), (0.12, 0.12, 0.11)), 1)
-    add(add_part("cube", "HairBack", (0, 0.07, 1.42), (0.11, 0.05, 0.22)), 1)
-    add(add_part("torus", "Tiara", (0, -0.01, 1.66), (1, 1, 1), major_radius=0.11, minor_radius=0.012), 1)
-    add(add_part("cylinder", "Staff", (-0.50, -0.02, 1.00), (0.013, 0.013, 2.10), rot=(math.radians(4), 0, 0), radius=1.0, depth=1.0), 1)
-    add(add_part("sphere", "StaffOrb", (-0.52, -0.03, 2.14), (0.075, 0.075, 0.075)), 1)
+        ball(f"Eye_{side}", (x * 0.036, -0.092, 1.59), (0.017, 0.008, 0.011), BLUE_DARK, "head")
+    ball("HairCap", (0, 0.022, 1.62), (0.115, 0.115, 0.11), HAIR, "head")
+    box("HairFall", (0, 0.085, 1.42), (0.105, 0.04, 0.22), HAIR, "head", rot=(math.radians(8), 0, 0), bevel=0.035)
+    ball("HairEnd", (0, 0.12, 1.20), (0.10, 0.045, 0.10), HAIR, "head")
+    for side, x in (("L", -1), ("R", 1)):
+        ball(f"HairSide_{side}", (x * 0.095, -0.005, 1.53), (0.035, 0.065, 0.13), HAIR, "head")
+        tube(f"Lock_{side}", (x * 0.10, -0.03, 1.47), (x * 0.115, -0.09, 1.28), 0.024, HAIR, "head")
+        ball(f"Earring_{side}", (x * 0.105, -0.02, 1.52), (0.012, 0.012, 0.022), GLOW, "head")
+    ring("Tiara", (0, 0.0, 1.66), 0.098, 0.010, GOLD, "head", scale=(1, 1.08, 1))
+    cone("TiaraPeak", (0, -0.104, 1.69), 0.025, 0.0, 0.07, GOLD, "head")
+    ball("TiaraGem", (0, -0.113, 1.665), (0.014, 0.008, 0.018), GLOW, "head")
+
+    # ---- Torso ----
+    tube("Neck", (0, 0, 1.40), (0, 0, 1.49), 0.038, SKIN, "spine")
+    ring("Necklace", (0, -0.012, 1.405), 0.065, 0.012, GOLD, "spine")
+    ball("NeckGem", (0, -0.085, 1.385), (0.02, 0.01, 0.028), GLOW, "spine")
+    ball("Chest", (0, 0.0, 1.30), (0.135, 0.095, 0.12), SKIN, "spine")
+    for side, x in (("L", -1), ("R", 1)):
+        ball(f"Bust_{side}", (x * 0.06, -0.065, 1.275), (0.07, 0.055, 0.065), BLUE, "spine")
+        ring(f"BustTrim_{side}", (x * 0.06, -0.09, 1.31), 0.048, 0.008, GOLD, "spine", rot=(math.radians(62), 0, 0))
+    cone("Corset", (0, 0, 1.11), 0.105, 0.14, 0.24, BRONZE, "spine", scale=(1, 0.75, 1))
+    for z in (1.02, 1.11, 1.20):
+        ring(f"CorsetTrim{z}", (0, 0, z), 0.105 + (z - 0.99) * 0.146, 0.008, GOLD, "spine", scale=(1, 0.75, 1))
+    ball("CorsetGem", (0, -0.10, 1.14), (0.025, 0.012, 0.035), GLOW, "spine")
+    ring("Belt", (0, 0, 0.98), 0.14, 0.028, GOLD, "spine", scale=(1, 0.8, 1))
+    ball("BeltGem", (0, -0.142, 0.98), (0.03, 0.014, 0.03), GLOW, "spine")
+
+    # ---- Long skirt, open at the front so the legs show, with a centre panel ----
+    rows = ((0.98, 0.14, 0.11), (0.80, 0.21, 0.17), (0.52, 0.27, 0.23), (0.14, 0.36, 0.31))
+    gap, steps = math.radians(34), 18
+    angles = [-math.pi / 2 + gap + i * (math.tau - 2 * gap) / steps for i in range(steps + 1)]
+    verts = [(math.cos(a) * rx, math.sin(a) * ry, z) for z, rx, ry in rows for a in angles]
+    n = len(angles)
+    faces = [(r * n + i, r * n + i + 1, (r + 1) * n + i + 1, (r + 1) * n + i)
+             for r in range(len(rows) - 1) for i in range(steps)]
+    add(base.mesh_part("Skirt", verts, faces, 0.014), BLUE, "spine")
+    z, rx, ry = rows[-1]
+    for i in range(steps):
+        a, b = angles[i], angles[i + 1]
+        tube(f"Hem{i}", (math.cos(a) * rx, math.sin(a) * ry, z), (math.cos(b) * rx, math.sin(b) * ry, z),
+             0.012, GOLD, "spine")
+    for edge in (angles[0], angles[-1]):
+        for (z0, rx0, ry0), (z1, rx1, ry1) in zip(rows, rows[1:]):
+            tube(f"Slit{edge:.2f}_{z0}", (math.cos(edge) * rx0, math.sin(edge) * ry0, z0),
+                 (math.cos(edge) * rx1, math.sin(edge) * ry1, z1), 0.012, GOLD, "spine")
+    box("Panel", (0, -0.20, 0.68), (0.055, 0.008, 0.30), BLUE_DARK, "spine", rot=(math.radians(-12), 0, 0))
+    for x in (-0.062, 0.062):
+        box(f"PanelTrim{x}", (x, -0.205, 0.68), (0.009, 0.011, 0.305), GOLD, "spine", rot=(math.radians(-12), 0, 0))
+    cone("PanelTip", (0, -0.272, 0.35), 0.0, 0.065, 0.10, GOLD, "spine", scale=(1, 0.2, 1))
+
+    # ---- Cape ----
+    rows = ((1.40, 0.17, 0.11), (1.15, 0.24, 0.20), (0.80, 0.32, 0.29), (0.45, 0.38, 0.37), (0.16, 0.42, 0.42))
+    cols = (-1.0, -0.5, 0.0, 0.5, 1.0)
+    verts = [(c * w, y - 0.05 * c * c, z) for z, w, y in rows for c in cols]
+    n = len(cols)
+    faces = [(r * n + i, r * n + i + 1, (r + 1) * n + i + 1, (r + 1) * n + i)
+             for r in range(len(rows) - 1) for i in range(n - 1)]
+    add(base.mesh_part("Cape", verts, faces, 0.014), BLUE_DARK, "spine")
+    z, w, y = rows[-1]
+    for i in range(n - 1):
+        tube(f"CapeHem{i}", (cols[i] * w, y - 0.05 * cols[i] ** 2, z),
+             (cols[i + 1] * w, y - 0.05 * cols[i + 1] ** 2, z), 0.012, GOLD, "spine")
+
+    # ---- Arms and legs ----
+    for side, x in (("L", -1), ("R", 1)):
+        top, elbow, wrist = (x * 0.18, 0.0, 1.35), (x * 0.14, -0.09, 1.12), (x * 0.14, -0.29, 1.10)
+        ball(f"Pauldron_{side}", (x * 0.19, 0.0, 1.385), (0.08, 0.085, 0.055), BLUE, "spine")
+        ring(f"PauldronRim_{side}", (x * 0.20, 0.0, 1.372), 0.074, 0.011, GOLD, "spine", rot=(0, math.radians(x * 22), 0))
+        ball(f"PauldronGem_{side}", (x * 0.20, -0.08, 1.39), (0.018, 0.01, 0.018), GLOW, "spine")
+        tube(f"UpperArm_{side}", top, elbow, 0.037, SKIN, f"upper_arm_{side}")
+        ring(f"ArmBand_{side}", (x * 0.158, -0.052, 1.217), 0.04, 0.009, GOLD, f"upper_arm_{side}", rot=(math.radians(22), 0, 0))
+        tube(f"Forearm_{side}", elbow, wrist, 0.031, SKIN, f"forearm_{side}")
+        tube(f"Bracer_{side}", (x * 0.14, -0.15, 1.113), (x * 0.14, -0.27, 1.101), 0.043, BRONZE, f"forearm_{side}")
+        for k, y in enumerate((-0.155, -0.265)):
+            ring(f"BracerRim{k}_{side}", (x * 0.14, y, 1.107), 0.043, 0.008, GOLD, f"forearm_{side}", rot=(math.radians(90), 0, 0))
+        ball(f"Hand_{side}", (x * 0.14, -0.325, 1.098), (0.032, 0.045, 0.035), SKIN, f"forearm_{side}")
+        # loose aqua sash hanging from the shoulder, behind the arm
+        box(f"Ribbon_{side}", (x * 0.215, 0.085, 1.10), (0.035, 0.007, 0.27), AQUA, "spine",
+            rot=(math.radians(9), math.radians(x * -8), 0), bevel=0.0)
+        tube(f"Thigh_{side}", (x * 0.085, 0.0, 0.92), (x * 0.09, 0.0, 0.50), 0.062, SKIN, f"thigh_{side}")
+        tube(f"Calf_{side}", (x * 0.09, 0.0, 0.50), (x * 0.09, 0.0, 0.10), 0.045, SKIN, f"calf_{side}")
+        cone(f"Boot_{side}", (x * 0.09, 0.0, 0.28), 0.05, 0.068, 0.38, BRONZE, f"calf_{side}")
+        ring(f"BootTop_{side}", (x * 0.09, 0.0, 0.47), 0.066, 0.010, GOLD, f"calf_{side}")
+        ball(f"BootGem_{side}", (x * 0.09, -0.064, 0.44), (0.016, 0.01, 0.022), GLOW, f"calf_{side}")
+        box(f"Sandal_{side}", (x * 0.09, -0.035, 0.05), (0.052, 0.10, 0.038), BRONZE, f"calf_{side}", bevel=0.02)
+
+    # ---- Staff along -Y at chest height, bound to the weapon bone: butt at +0.75, orb at -1.05 ----
+    r = "rifle"
+    tube("StaffShaft", (0, 0.75, 1.10), (0, -0.86, 1.10), 0.019, WOOD, r)
+    cone("StaffButt", (0, 0.78, 1.10), 0.024, 0.0, 0.08, GOLD, r, rot=(math.radians(-90), 0, 0))
+    for k in range(26):     # twisted vine around the shaft
+        y0, y1 = -0.05 - k * 0.031, -0.05 - (k + 1) * 0.031
+        a0, a1 = k * 0.9, (k + 1) * 0.9
+        tube(f"Vine{k}", (0.022 * math.cos(a0), y0, 1.10 + 0.022 * math.sin(a0)),
+             (0.022 * math.cos(a1), y1, 1.10 + 0.022 * math.sin(a1)), 0.008, GOLD, r)
+    for y in (0.35, -0.02, -0.86):
+        ring(f"StaffBand{y}", (0, y, 1.10), 0.024, 0.009, GOLD, r, rot=(math.radians(90), 0, 0))
+    for side in (-1, 1):    # forked head holding the orb, in the Y/X plane
+        tube(f"ProngA{side}", (0, -0.87, 1.10), (side * 0.11, -0.99, 1.10), 0.015, GOLD, r)
+        tube(f"ProngB{side}", (side * 0.11, -0.99, 1.10), (side * 0.085, -1.13, 1.10), 0.012, GOLD, r)
+        ball(f"Crystal{side}", (side * 0.125, -1.02, 1.10), (0.018, 0.032, 0.018), GLOW, r)
+    tube("ProngMid", (0, -1.12, 1.10), (0, -1.19, 1.10), 0.011, GOLD, r)
+    ball("Orb", (0, -1.03, 1.10), (0.075, 0.075, 0.075), GLOW, r)
     return parts
 
 
-def join_and_clean(parts):
-    """Applies transforms, joins everything into one mesh, and assigns the two material slots."""
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj, _ in parts:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = parts[0][0]
-    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-    bpy.ops.object.join()
-    body = bpy.context.active_object
-    body.name = "MageFemale"
-
-    skin = make_material("M_Mage_Skin", SKIN)
-    outfit = make_material("M_Mage_Outfit", OUTFIT)
-    body.data.materials.clear()
-    body.data.materials.append(skin)
-    body.data.materials.append(outfit)
-
-    return body
-
-
-def assign_material_indices(parts):
-    """Set each part's faces to its material slot before joining, so the joined mesh keeps the slots."""
-    for obj, mat_index in parts:
-        for poly in obj.data.polygons:
-            poly.material_index = mat_index
-
-
-def add_root_armature():
+def build_armature():
     bpy.ops.object.armature_add(location=(0, 0, 0))
     arm = bpy.context.active_object
-    arm.name = "MageFemale_Armature"
-    arm.data.name = "MageFemale_Armature"
+    arm.name = arm.data.name = "MageFemale_Armature"
     bpy.ops.object.mode_set(mode="EDIT")
-    arm.data.edit_bones.active = arm.data.edit_bones[0]
-    root = arm.data.edit_bones[0]
-    root.name = "root"
-    root.head = (0, 0, 0)
-    root.tail = (0, 0, 0.2)
+    eb = arm.data.edit_bones
+    eb.remove(eb[0])
+
+    def bone(name, head, tail, parent=None):
+        b = eb.new(name)
+        b.head, b.tail = head, tail
+        if parent:
+            b.parent = eb[parent]
+
+    bone("root", (0, 0, 0.0), (0, 0, 0.10))
+    bone("spine", (0, 0, 0.97), (0, 0, 1.42), "root")
+    bone("head", (0, 0, 1.46), (0, 0, 1.75), "spine")
+    bone("rifle", (0, 0, 1.10), (0, -0.60, 1.10), "spine")
+    for side, x in (("L", -1), ("R", 1)):
+        bone(f"upper_arm_{side}", (x * 0.18, 0.0, 1.35), (x * 0.14, -0.09, 1.12), "spine")
+        bone(f"forearm_{side}", (x * 0.14, -0.09, 1.12), (x * 0.14, -0.29, 1.10), f"upper_arm_{side}")
+        bone(f"thigh_{side}", (x * 0.085, 0.0, 0.92), (x * 0.09, 0.0, 0.50), "root")
+        bone(f"calf_{side}", (x * 0.09, 0.0, 0.50), (x * 0.09, 0.0, 0.08), f"thigh_{side}")
     bpy.ops.object.mode_set(mode="OBJECT")
     return arm
 
 
-def decimate_copy(body, ratio, name):
-    """Copy of the body mesh with its faces reduced to `ratio`. Runs before the rig is added."""
-    copy = body.copy()
-    copy.data = body.data.copy()
-    copy.name = name
-    bpy.context.collection.objects.link(copy)
-    mod = copy.modifiers.new(name="Decimate", type="DECIMATE")
-    mod.ratio = ratio
-    bpy.context.view_layer.objects.active = copy
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    return copy
+def solve_upper(arm, state):
+    """Arm and staff pose for "idle", "run" or "cast". Her right side is -X (bones ending "_L")."""
+    base.reset_pose(arm)
+    if state == "idle":
+        base.place_rifle(arm, (-0.40, -0.08, 0.93), (0.0, 0.0, 1.0))
+        base.reach(arm, "L", (-0.39, -0.08, 1.10), (-0.4, 0.6, -0.5))
+        base.reach(arm, "R", (0.27, -0.05, 0.92), (0.5, 0.6, 0.0))
+    elif state == "run":
+        base.place_rifle(arm, (0.0, 0.36, 1.12), (0.45, 0.0, 0.89))
+        base.reach(arm, "L", (-0.29, -0.12, 0.98), (-0.4, 0.8, 0.0))
+        base.reach(arm, "R", (0.29, -0.12, 0.98), (0.4, 0.8, 0.0))
+    else:
+        d = Vector((-0.30, -0.80, 0.50)).normalized()
+        grip = Vector((-0.24, -0.34, 1.20))
+        base.place_rifle(arm, grip + d * 0.25, d)
+        base.reach(arm, "L", grip, (-1.0, 0.2, -0.6))
+        base.reach(arm, "R", (0.55, -0.22, 1.20), (0.3, 0.2, -1.0))
+    pose = {}
+    for name in base.UPPER_BONES:
+        pb = arm.pose.bones[name]
+        pose[name] = (tuple(pb.location), tuple(pb.rotation_euler))
+    base.reset_pose(arm)
+    return pose
 
 
-def rig(mesh, arm):
-    """All vertices follow the root bone at full weight, then parent to the armature."""
-    group = mesh.vertex_groups.new(name="root")
-    group.add([v.index for v in mesh.data.vertices], 1.0, "REPLACE")
-    mod = mesh.modifiers.new(name="Armature", type="ARMATURE")
-    mod.object = arm
-    mesh.parent = arm
+def bake(arm, name, state, frames, moving):
+    pose = solve_upper(arm, state)
+    base.new_action(arm, "mage_female_" + name)
+    for f in range(1, frames + 1):
+        t = (f - 1) / frames * math.tau
+        if moving:
+            base.key_legs(arm, t)
+            base.set_bone_rot(arm, "spine", rx=math.radians(5))
+        else:
+            arm.pose.bones["root"].location = (0.0, 0.0, 0.006 * (1.0 - math.cos(t)))
+            if state == "cast":     # braced stance, leaning into the spell
+                base.set_bone_rot(arm, "thigh_L", rx=math.radians(16))
+                base.set_bone_rot(arm, "calf_L", rx=math.radians(6))
+                base.set_bone_rot(arm, "thigh_R", rx=math.radians(-16))
+                base.set_bone_rot(arm, "spine", rx=math.radians(5 + 2 * math.sin(t)))
+            else:
+                base.set_bone_rot(arm, "spine", rx=math.radians(1.0) * math.sin(t))
+        base.key_body(arm, f, legs=True)
+        base.key_upper(arm, pose, f)
+    return arm.animation_data.action
 
 
-def triangles(obj):
-    return sum(len(p.vertices) - 2 for p in obj.data.polygons)
+def make():
+    """Mesh, armature and the three LOD meshes, attached."""
+    base.clear_scene()
+    parts = build_parts()
+    base.bind_parts(parts)
+    body = base.join_parts(parts)
+    body.name = "MageFemale_LOD0"
+    body.data.materials[0].name = "M_Mage"
+    arm = build_armature()
+    lod1 = base.decimate_copy(body, 0.45, "MageFemale_LOD1")
+    lod2 = base.decimate_copy(body, min(0.20, LOD2_MAX_TRIS / base.triangles(body)), "MageFemale_LOD2")
+    meshes = (body, lod1, lod2)
+    for mesh in meshes:
+        base.attach(mesh, arm)
+    return arm, meshes
 
 
-def export_lod(arm, mesh, path):
-    bpy.ops.object.select_all(action="DESELECT")
-    arm.select_set(True)
-    mesh.select_set(True)
-    bpy.context.view_layer.objects.active = mesh
-    bpy.ops.export_scene.fbx(
-        filepath=path,
-        use_selection=True,
-        apply_scale_options="FBX_SCALE_UNITS",
-        bake_space_transform=False,
-        object_types={"MESH", "ARMATURE"},
-        use_mesh_modifiers=True,
-        add_leaf_bones=False,
-        path_mode="COPY",
-        embed_textures=False,
-    )
+CLIPS = (("idle", "idle", base.IDLE_FRAMES, False), ("run", "run", base.RUN_FRAMES, True),
+         ("cast", "cast", 36, False), ("cast_run", "cast", base.RUN_FRAMES, True))
 
 
 def main():
-    clear_scene()
-    parts = build_parts()
-    assign_material_indices(parts)
-    body = join_and_clean(parts)
-    lod0 = body
-    lod1 = decimate_copy(body, 0.50, "MageFemale_LOD1")
-    lod2 = decimate_copy(body, 0.25, "MageFemale_LOD2")
-    lod0.name = "MageFemale_LOD0"
-    arm = add_root_armature()
-    for mesh in (lod0, lod1, lod2):
-        rig(mesh, arm)
-
+    arm, meshes = make()
     os.makedirs(OUT_DIR, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=BLEND_PATH)
-    for mesh, lod in ((lod0, 0), (lod1, 1), (lod2, 2)):
-        export_lod(arm, mesh, os.path.join(OUT_DIR, f"mage_female_LOD{lod}.fbx"))
-        print(f"[mage] LOD{lod}: {triangles(mesh)} triangles, materials={[m.name for m in mesh.data.materials]}")
-    print(f"[mage] saved {BLEND_PATH}")
+    for lod, mesh in enumerate(meshes):
+        base.export_fbx(os.path.join(OUT_DIR, f"mage_female_LOD{lod}.fbx"), arm, mesh=mesh)
+        print(f"[mage] LOD{lod}: {base.triangles(mesh)} triangles")
+    for name, state, frames, moving in CLIPS:
+        action = bake(arm, name, state, frames, moving)
+        base.export_fbx(os.path.join(OUT_DIR, f"mage_female_{name}_mesh.fbx"), arm, mesh=meshes[0], action=action)
+    base.reset_pose(arm)
+    arm.animation_data.action = None
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, "mage_female.blend"))
+    print(f"[mage] done, bones={len(arm.data.bones)}")
 
 
-main()
+if __name__ == "__main__":
+    main()

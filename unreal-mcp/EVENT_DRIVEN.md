@@ -32,8 +32,10 @@ Tick is allowed only for purely visual, client-side work (camera follow, UI smoo
 |---|---|---|
 | Choosing Idle or Run | Animation Blueprint transition rule | Yes in our code: no Tick. The engine evaluates transition rules each frame, as it does for all animation. |
 | Click to move | Input event `IA_SetDestination_Click` (Started / Triggered / Completed) | Yes |
-| Destination marker | `MoveTo` removes the previous marker and spawns the new one | Yes |
-| Test AIM button (`BP_AimHUD`) | `ReceiveDrawHUD` draws it and checks for a mouse click every frame | **No.** Temporary test button; replace with a widget click event |
+| 8-direction movement | `StepNext` runs once per tile; rules in [movement](../architecture/movement/README.md) | Yes |
+| On-screen joystick (`BP_AimHUD`, `DrawStick`) | Drawn and read every frame; calls the controller | **No.** Input and drawing only |
+| Destination marker | `MoveTo` removes the previous marker and places the new one on the tile | Yes |
+| Test AIM button and zoom slider (`BP_AimHUD`) | `ReceiveDrawHUD` draws them and checks the mouse every frame | **No.** Temporary test button; replace with a widget click event |
 | Damage, skills, death (future) | Server events (not built yet) | Yes, by design |
 | Move started / move ended events | Not built yet | **Next step.** Planned: controller sends "started moving" on click; navigation "move completed" event sends "stopped". |
 

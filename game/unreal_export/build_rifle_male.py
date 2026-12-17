@@ -637,4 +637,5 @@ def main():
     print(f"[rifle] bones={len(arm.data.bones)} saved {BLEND_PATH}")
 
 
-main()
+if __name__ == "__main__":
+    main()
