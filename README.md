@@ -12,7 +12,10 @@ A top-down MU-style mobile game built in Unreal Engine 5.9, with characters mode
 | `game\characters\mage\` | Mage hero: Blender source and exported FBX |
 | `game\characters\medic\` | Medic hero: Blender source and exported FBX |
 | `game\unreal_export\export_for_unreal.py` | Blender script that checks a model against the budget and exports it |
-| `research\`, `TASKS.md` | Planning and research notes |
+| `game\unreal_export\build_*.py` | Blender scripts that build the Rifle hero and props |
+| `game\props\<name>\` | Map props, for example the Edelweiss flower |
+| `unreal-mcp\` | Working with the open Unreal editor through MCP, and the event-driven rule |
+| `research\`, `TASKS.md` | Planning and research notes (local only) |
 
 Keep all model files (source and export) in `game\characters\<name>\`. Do not put Blender files in the Unreal project.
 
