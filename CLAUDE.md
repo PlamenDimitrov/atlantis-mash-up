@@ -10,7 +10,9 @@ Guidance for Claude Code in this workspace. Read this before changing anything.
 |---|---|---|
 | `unreal/AtlantisMashUp/` | Unreal Engine 5.9 project (Top Down template base) | Active. Newest work. |
 | `game/characters/<name>/` | Blender sources (`.blend`) and exported FBX for the hero characters (rifle, warrior, mage, medic; male and female variants, LOD0/1/2) | Active |
-| `game/unreal_export/` | Python scripts run by Blender to check and export character models | Active |
+| `game/unreal_export/` | Python scripts: Blender model builds and checks, Unreal level and export jobs | Active |
+| `game/props/<name>/` | Exported FBX and palette of map props (for example `edelweiss`) | Active |
+| `unreal-mcp/` | How to drive the open editor through MCP (`README.md`), the client, and the event-driven rule (`EVENT_DRIVEN.md`) | Active |
 | `balance-manager/` | Static HTML/JS page for viewing balance tables, event logs and the changelog. No build. | Active |
 | `example lua/` | Reference Lua corpus from MU Immortal (1,477 files). Read-only reference for gameplay behaviour. | Reference only, never edit |
 | `research/`, `TASKS.md`, `unreal-instructions.txt` | Planning notes and the task checklist | Reference |
@@ -34,22 +36,37 @@ Stale docs: `TASKS.md` and `research/` still describe the Godot plan. Do not upd
 - The Unreal project holds **engine work only**: levels, materials, imported assets, Blueprints, data tables.
 - Do not put Blender files, FBX sources or scripts in the Unreal project. Character files stay in `game/characters/<name>/`.
 - Character import settings (from the README workflow): Import as skeletal mesh **yes**; Import materials **no**; Import textures **no**; Import animations **no** unless intentionally importing an animation. Assign materials in Unreal afterwards. Import into `/Game/Characters/<Name>/`.
-- Import one character at a time and check it before starting the next.
+- Import one character at a time and look at it in the editor before starting the next.
 - Save the level after each change.
 - Engine: 5.9.0 at `D:\Program Files\Unreal data\UE_5.9`. Project file: `unreal/AtlantisMashUp/AtlantisMashUp.uproject`.
 - **Unreal MCP** (`unreal-mcp`, `http://127.0.0.1:8000/mcp`) works only when the editor is open with this project and `ModelContextProtocol.StartServer` has been run. Tools act on whichever project is open, so confirm the project first. Its first call should be read-only (list toolsets). Do not change content unless the user asks.
 - Batch jobs (imports, checks, exports) go through the command line: `UnrealEditor-Cmd.exe` with `-ExecutePythonScript=`. The scripts are in `game/unreal_export/`:
-  - `check_imported_characters.py`: checks every skeletal mesh under `/Game/Characters` (3 LODs, LOD0 ≤ 20k tris, LOD ratios, ≤ 2 materials). Run it after each character import.
+  - `check_imported_characters.py`: checks every skeletal mesh under `/Game/Characters` (3 LODs, LOD ratios, ≤ 2 materials). **Optional, off for now.** The user tests models manually. Run it only for final, important models during fine-tuning.
   - `export_datatables_to_balance.py`: exports every DataTable under `/Game` to `balance-manager/data/balance/<name>.json` and adds it to `manifest.json`. Run it after any balance change, then follow the balance steps below.
 - Do not run Unreal builds or packaging while the editor is open (the MCP plugin is reported to break cook).
 - The Unreal MCP is **read-only by default**: listing, inspecting and reading. Anything that changes content needs the user's go-ahead first.
+
+### Live editor workflow (preferred when the editor is open)
+
+Use this so the editor does not have to be closed and relaunched for every change.
+
+1. The user opens the project in the Unreal editor. The MCP server listens on `http://127.0.0.1:8000/mcp` (check with `netstat -ano | findstr :8000`).
+2. Start a session: POST `initialize` (protocolVersion `2025-06-18`), keep the `Mcp-Session-Id` header, then send `notifications/initialized`. Every later request sends that session id and `MCP-Protocol-Version: 2025-06-18`.
+3. Call tools with `tools/call`. Native editor tools (not Python) are called as `call_tool` with `toolset_name`, `tool_name` and `arguments`. Useful ones:
+   - `EditorToolset.LevelToolset`: `GetCurrentLevel`, `LoadLevel`, `SaveCurrentLevel`, `SaveActor`, `RemoveFromScene`, `ReplaceActorsWithAsset`.
+   - `EditorToolset.ActorToolset`, `EditorToolset.AssetToolset`, `BlueprintToolsets.BlueprintToolset`: actors, assets, blueprint edits.
+4. **Before any write:** `GetCurrentLevel`. If the level is `/Temp/Untitled_*` or another level than the one to edit, ask the user before `LoadLevel`, because loading closes the open level and any unsaved work in it is lost.
+5. Save with `SaveCurrentLevel` after each approved change, then read back to confirm.
+6. **Fallback:** when the editor is closed, use the headless `UnrealEditor-Cmd.exe` scripts in `game/unreal_export/`. A headless save fails while the editor holds the map file (Windows error 32), so never save headless while the editor is open.
+7. Never kill the Unreal process to free a file.
 
 ## Character model workflow (must follow)
 
 This workflow exists because an earlier dwarf import used about 4.2 GB of 5 GB video memory and crashed the editor (embedded full-size textures, a 175k-triangle mesh, 496 mesh parts).
 
 1. **Blender source**: `game\characters\<name>\<name>.blend`. Textures unpacked (no embedded images), 1024 px or smaller. Remove ground slabs, bases and props.
-2. **Check first**, without saving the `.blend`:
+2. **Check (optional for now)**: the user tests models manually. Run the Blender check below only for final, important models during fine-tuning. Skip it for work-in-progress models.
+   Without saving the `.blend`:
    ```
    "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b "game\characters\<name>\<name>.blend" --python game\unreal_export\export_for_unreal.py -- --check-only
    ```
@@ -62,7 +79,21 @@ This workflow exists because an earlier dwarf import used about 4.2 GB of 5 GB v
 4. **LODs** in the Skeletal Mesh Editor: LOD1 at 50%, LOD2 at 25%. Screen-size thresholds about 0.5 (LOD1) and 0.25 (LOD2). Set a cull distance for distant monsters and players.
 5. If the editor reports "Out of video memory", stop and restart the editor before continuing.
 
-Never fix a failing check by bypassing it. The script refuses to export a model that fails, and that is intended.
+When a check is run and fails, do not bypass it. The script refuses to export a model that fails, and that is intended.
+
+### Scripted models (current way for the Rifle hero and props)
+
+- `game/unreal_export/build_rifle_male.py` builds the Rifle hero, its 3 LODs, its animation clips and its one-material palette texture. `build_edelweiss.py` builds the flower. Change the script and re-run it; do not hand-edit its output.
+- Render a preview of new poses or shapes before importing, then check in Play.
+- LODs made by the script are imported from FBX into the skeletal mesh instead of being generated in the editor. Screen-size thresholds and cull distance are **not set or checked yet**.
+- **Proposed crowd rule (not yet tested with 40 heroes):** hero LOD2 about 700 triangles at most, even when that is under the 20-25% ratio. The Rifle is at 11,906 / 5,352 / 744.
+- Palette textures: nearest filtering, no mipmaps.
+
+### Map props
+
+1. A build script in `game/unreal_export/`, output in `game/props/<name>/`.
+2. One material, a few hundred triangles; import into `/Game/Props/<Name>/`.
+3. Place repeated copies of the one mesh. Decorations get `NoCollision` and do not affect navigation.
 
 ## Balance manager and balance data
 
@@ -91,7 +122,7 @@ Never fix a failing check by bypassing it. The script refuses to export a model 
 ## Commits
 
 - Commit message style: short imperative summary. Balance commits use `Balance: <item> <old> -> <new>` and must include the matching `CHANGELOG.md` entry.
-- End commit messages with `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>` when Claude makes the commit.
+- End commit messages with a `Co-Authored-By:` line naming the Claude model that made the commit, for example `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 
 ## Milestones
 
@@ -99,6 +130,6 @@ The working checklist is `ROADMAP.md`. Tick a milestone only when its **Done whe
 
 ## Known gaps
 
-- No single build command for the game. Unreal is built and run from the editor; the Blender check and the two Unreal scripts are the only automated checks.
+- No single build command for the game. Unreal is built and run from the editor; the checks are optional for now (the user tests manually); run them for final models only. Balance export is the one script to keep in regular use.
 - The Android build is planned early (roadmap M5). The Android SDK is installed under `%LOCALAPPDATA%\Android\Sdk`, but `ANDROID_HOME` is not set in the shell.
 - No server or networking stack is chosen yet.

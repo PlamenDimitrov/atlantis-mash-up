@@ -22,6 +22,9 @@ unreal/**/.mcp.json
 *.blend1
 *.blend2
 
+# ---- Texture copies written beside exported FBX files ----
+*.fbm/
+
 # ---- Editors and OS ----
 .vs/
 .idea/
