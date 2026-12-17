@@ -7,6 +7,7 @@ if not exist "%NODE24%\node.exe" (
   exit /b 1
 )
 set "PATH=%NODE24%;%PATH%"
+set "NG_CLI_ANALYTICS=false"
 cd /d "%~dp0admin-ui"
 if not exist node_modules call npm ci
 call npm start
