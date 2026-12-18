@@ -1,5 +1,7 @@
 #include "OtherHeroes.h"
 
+#include "HeroGear.h"
+
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
@@ -14,6 +16,7 @@ namespace
 	{
 		TWeakObjectPtr<ACharacter> Pawn;
 		uint16 Seq = 0;
+		uint8 HeroClass = 0;
 		double Heard = 0;
 	};
 	TMap<uint32, FOther> Others;
@@ -60,7 +63,7 @@ namespace
 		Pawn.SetActorLocation(Location, false, nullptr, ETeleportType::TeleportPhysics);
 	}
 
-	ACharacter* Spawn(const APawn& Own, uint8 HeroClass, FIntPoint Tile)
+	ACharacter* Spawn(const APawn& Own, uint8 HeroClass, FIntPoint Tile, uint8 Costume)
 	{
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -76,12 +79,13 @@ namespace
 		{
 			Call(*Pawn, Classes[HeroClass], nullptr, 0);
 		}
+		UHeroGear::Dress(*Pawn, HeroClass, Costume);
 		Place(*Pawn, Tile);
 		return Pawn;
 	}
 }
 
-void OtherHeroes::Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntPoint Tile, FIntPoint Goal)
+void OtherHeroes::Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntPoint Tile, FIntPoint Goal, uint8 Gait, uint8 Costume)
 {
 	FOther& Other = Others.FindOrAdd(Id);
 	ACharacter* Pawn = Other.Pawn.Get();
@@ -94,12 +98,22 @@ void OtherHeroes::Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntP
 	Other.Heard = FPlatformTime::Seconds();
 	if (!Pawn || Pawn->GetWorld() != Own.GetWorld())
 	{
-		Other.Pawn = Pawn = Spawn(Own, HeroClass, Tile);
+		Other.HeroClass = HeroClass;
+		Other.Pawn = Pawn = Spawn(Own, HeroClass, Tile, Costume);
 		if (!Pawn)
 		{
 			return;
 		}
 	}
+
+	// It walks at the speed the other player chose: the hero Blueprint's RunningSpeed, or half of it.
+	const FDoubleProperty* Running = FindFProperty<FDoubleProperty>(Pawn->GetClass(), TEXT("RunningSpeed"));
+	const FDoubleProperty* Speed = FindFProperty<FDoubleProperty>(Pawn->GetClass(), TEXT("MoveSpeed"));
+	if (Running && Speed)
+	{
+		Speed->SetPropertyValue_InContainer(Pawn, Running->GetPropertyValue_InContainer(Pawn) * (Gait == 1 ? 0.5 : 1.0));
+	}
+	UHeroGear::SetSwimming(*Pawn, Gait == 2);
 
 	const FBoolProperty* Stepping = FindFProperty<FBoolProperty>(Pawn->GetClass(), TEXT("bStepping"));
 	const bool bStepping = Stepping && Stepping->GetPropertyValue_InContainer(Pawn);
@@ -129,6 +143,17 @@ void OtherHeroes::Tick()
 				Pawn->Destroy();
 			}
 			It.RemoveCurrent();
+		}
+	}
+}
+
+void OtherHeroes::Dress(uint8 Costume)
+{
+	for (TPair<uint32, FOther>& Pair : Others)
+	{
+		if (ACharacter* Pawn = Pair.Value.Pawn.Get())
+		{
+			UHeroGear::Dress(*Pawn, Pair.Value.HeroClass, Costume);
 		}
 	}
 }

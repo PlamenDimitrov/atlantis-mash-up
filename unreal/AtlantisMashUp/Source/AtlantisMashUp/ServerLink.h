@@ -11,10 +11,15 @@ class IWebSocket;
 class SWidget;
 class SEditableTextBox;
 class SVerticalBox;
+template <typename ItemType> class SComboBox;
 
 /**
- * Debug connection to the game server on this PC: the login panel, UDP with TCP fallback, and
+ * Debug connection to the game server on this PC: the debug menu, UDP with TCP fallback, and
  * keeping the hero in step with the server. Not part of a shipping build.
+ *
+ * The debug menu is one button in the top-left corner that opens a panel: a hero dropdown (the heroes
+ * of the logged-in account) and two tabs, Login (connection) and Environment (camera and gait). Whether
+ * it is open, the tab, the camera and the gait are kept in Saved/Config, so they survive a restart.
  *
  * It belongs to the game instance, not to a level, so the connection stays open while the hero's
  * level is loaded.
@@ -47,6 +52,22 @@ private:
 	void BuildPanel();
 	void KeepPanelOnScreen();
 	void RebuildHeroList();
+	TSharedRef<SWidget> BuildLoginTab();
+	TSharedRef<SWidget> BuildEnvironmentTab();
+	TSharedRef<SWidget> BuildHeroTab();
+	/** Aim on or off, on the player's hero (the ToggleAim and bIsAiming of BP_TopDownCharacter). */
+	void ToggleAim() const;
+	bool IsAiming() const;
+	/** Debug: asks the server to move the hero to a map and tile (server tile numbers, 0 to 255). */
+	void SendTeleport();
+	void SaveSettings() const;
+	/** Puts the stored zoom, rotation and tilt on the hero's camera arm. */
+	void ApplyCamera();
+	void ResetCamera();
+	/** Sets the hero's step speed from the chosen gait (running, or half of it for walking). */
+	void ApplySpeed() const;
+	/** Dresses the player's hero (and the other heroes shown) in the chosen costume. */
+	void ApplyCostume();
 	/** Wanted 0 only lists the characters; otherwise that character enters the world. */
 	void Login(uint32 Wanted);
 	void ChooseHero(uint32 Id);
@@ -71,6 +92,8 @@ private:
 	FString LevelName() const;
 	APawn* Hero() const;
 	bool ReadTile(const TCHAR* Name, int32& Out) const;
+	bool ReadNumber(const TCHAR* Name, double& Out) const;
+	void WriteNumber(const TCHAR* Name, double Value) const;
 	void WriteTile(const TCHAR* Name, int32 Value) const;
 	bool IsStepping() const;
 
@@ -78,7 +101,21 @@ private:
 	FString Status = TEXT("Not connected");
 	TSharedPtr<SWidget> Panel;
 	TSharedPtr<SEditableTextBox> UsernameBox, PasswordBox;
-	TSharedPtr<SVerticalBox> HeroList;
+	TArray<TSharedPtr<uint32>> HeroOptions;
+	TSharedPtr<SComboBox<TSharedPtr<uint32>>> HeroCombo;
+	/** Saved settings of the debug menu. */
+	bool bExpanded = false;
+	int32 Tab = 0;                 // 0 Login, 1 Environment, 2 Hero
+	int32 TeleMap = 2;             // map id for the Teleport button (1 LandCity, 2 WaterCity1, 3 Dungeon)
+	int32 TeleX = 43;              // server tile
+	int32 TeleY = 46;
+	float Zoom = 100.f;            // percent: 85..400
+	float Yaw = 45.f;              // degrees around the hero
+	float Tilt = 50.f;             // degrees looking down: 15..85
+	uint8 Gait = 0;                // the player's choice on a map without zones: 0 running, 1 walking (half the speed)
+	uint8 ServerGait = 0;          // what the server says the hero moves at: 0 running, 1 walking, 2 swimming (WaterCity zones)
+	uint8 Costume = 1;             // 0 naked (grade 0), 1 grade 1 gear (see HeroGear.h)
+	TWeakObjectPtr<APawn> CameraPawn;
 	TWeakObjectPtr<UWorld> PanelWorld;
 	TArray<FHeroEntry> Heroes;
 	/** Set while the hero's level is loading. */
@@ -106,5 +143,6 @@ private:
 	bool bMoveUnacked = false;
 	TArray<uint8> LastMove;
 	FIntPoint SentGoal = FIntPoint::ZeroValue;
+	uint8 SentGait = 0;
 	TOptional<FIntPoint> PendingPlace;
 };

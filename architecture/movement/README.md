@@ -39,12 +39,12 @@ Unreal's `CharacterMovement` and the navmesh are **not** used to move the hero. 
 
 ## Known limits and open points
 
-- **Tile 0 to 255 and a walk map are not built.** Client tiles are centred on the world origin and can be negative.
+- **Walk maps exist only for WaterCity1 and WaterCity2 (map ids 2 and 4).** See "Walk maps and zones" below. The other maps have none: every tile is walkable. Client tiles are centred on the world origin and can be negative (client tile = server tile - 128).
 - **No path finding around walls.** A blocked step stops the walk. Path planning on the walk map comes with that map.
 - **One floor per tile.** Two walkable levels on the same x and y (a bridge over a path) need a different answer.
-- **The server will need the same ground data** (a height and walk map per tile) to make the same decisions. Not built.
+- **The server has no heights**, only the walk map where there is one. Height per tile is not built.
 - **The order function is called more often than a server message should be.** A held joystick refreshes the goal every frame, so the network layer must send only changes (see above).
-- **Walk speed is one named state, "running": 4.92 tiles per second** (the old 6, made 18% slower on 2026-12-18). Server: `RUNNING_TILES_PER_SECOND` in `World.java`. Client: `RunningSpeed` (492 Unreal units per second) in `BP_TopDownCharacter`. Change both together. The movement research assumed about 3. Diagonal steps take 1.41 times as long, so speed is the same in every direction. OpenMU does it the same way: no separate run state, one speed value times a factor, and a step delay proportional to the step length (read for ideas only).
+- **Two gaits (message version 3): running 4.92 tiles per second, walking half of it (2.46).** The player chooses on the debug menu's Environment tab; the choice is the `gait` byte of every `Move` (0 running, 1 walking) and the server walks that hero at that speed. Other players' heroes are shown at the speed in the `gait` byte of `Actor`. The hero Blueprint steps at `MoveSpeed`, which the game sets to `RunningSpeed` or half of it. The animation Blueprints switch Idle, Walk and Run (and the aiming versions) by speed: walking below 370 units per second, running above. Bots always run. The old "one speed" note: **running is 4.92 tiles per second** (the old 6, made 18% slower on 2026-12-18). Server: `RUNNING_TILES_PER_SECOND` in `World.java`. Client: `RunningSpeed` (492 Unreal units per second) in `BP_TopDownCharacter`. Change both together. The movement research assumed about 3. Diagonal steps take 1.41 times as long, so speed is the same in every direction. OpenMU does it the same way: no separate run state, one speed value times a factor, and a step delay proportional to the step length (read for ideas only).
 - **Not measured on a phone or tablet.**
 
 ## Server side (built, localhost only)
@@ -61,3 +61,20 @@ Unreal's `CharacterMovement` and the navmesh are **not** used to move the hero. 
 - OpenMU's client sends the start tile plus up to 16 step directions; we send start and goal and let both sides use the same path rule. Sending steps will be needed once there is path finding around walls.
 - OpenMU runs one walking task per character and tells each observer the target and steps.
 - For "who is online" it keeps an in-memory list of logged-in accounts and **refuses** a second login. We keep the list in memory too, but the **new login replaces the old** (proposed, can be changed).
+
+## Walk maps and zones (WaterCity, message version 4)
+
+- A walk map is 256 x 256 bytes per map, one byte per server tile (row y * 256 + x, y up, so y 0 is the south edge of the picture): bit 1 = safe zone, bit 4 = not walkable. Files: `game/maps/<map>/walkmap.bin`, with `walkmap_preview.png` to look at. They are made from each map's "high level idea" picture by `game/unreal_export/build_walkmap.py` (colour reading plus hand-placed links, the city dome and its wall). **A rough base to refine, not an exact trace.** Run the script again after changing it, and check the preview.
+- The server loads them (`WalkMaps.java`, folder `game.maps-dir`, default `../../game/maps`). A step onto a blocked tile is refused and the hero stops where it is. A hero saved on a blocked tile (an old position) is put on the map's spawn tile: WaterCity1 (43,46), the fountain of Poseidonia; WaterCity2 (20,17), the warp.
+- **Safe zones: heroes only walk. Outside them, on an underwater map, heroes swim**: running speed with a swimming animation. The server decides the gait from the tile, every tick (`WalkMaps.gait`). `State` (the player's own hero) and `Actor` (everyone else) carry it: 0 running, 1 walking, 2 swimming. The client takes its speed and animation from it. On maps without zones the player still chooses running or walking on the debug menu.
+- The safe zone is also the place where combat will be switched off. Not built yet.
+- Swimming animation: `AN_Swim` and `AN_SwimIdle` (built by `game/unreal_export/build_swim.py`), played by `ABP_HeroSwim`. The client swaps a hero's animation Blueprint for it while the gait is 2 (`HeroGear.cpp`, `SetSwimming`) and back afterwards. Aiming is forgotten after a swim.
+- The Unreal level of WaterCity1 must be built to this grid: tile (x, y) is world (x - 128, y - 128) metres, x to the east and y to the north of the picture. The old level `L_UnderwaterCity` (a bubble around tile 128) does not match and has to be rebuilt.
+
+### WaterCity1 level (L_WaterCity1)
+
+- Built by `game/unreal_export/build_waterterrain.py` (ground mesh from `walkmap.bin`: flat tops on walkable tiles, 12 m cliffs on every blocked edge, the city wall raised 3 m, seabed below), `import_waterterrain.py` and `build_level_watercity1.py`. Re-run them after the walk map changes; do not hand-edit the level ground.
+- Tile (x, y) is centred on world ((x - 128) * 100, (y - 128) * 100) cm. The ground collision is the same edges as the server's blocked tiles, so heroes cannot walk where the server would refuse.
+- Houses, stalls, lamps and townsfolk come from the old level (`city_layout_old.json`), moved around tile (44, 43) and stretched 1.25 in x; `build_walkmap.py` blocks their footprints (`city_layout.json`).
+- The old round level `L_UnderwaterCity` is kept as a backup and no longer used.
+- Not play-tested yet. The picture's north/east orientation against Unreal's handedness is not settled.

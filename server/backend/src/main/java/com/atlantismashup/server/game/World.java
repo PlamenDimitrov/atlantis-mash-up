@@ -29,9 +29,17 @@ public class World {
 
     private static final Logger log = LoggerFactory.getLogger(World.class);
     private static final int TICK_MS = 50;
-    /** The one walking state, "running": 18% slower than the old 6 tiles per second. The hero Blueprint's RunningSpeed must match (100 Unreal units per tile). */
+    /** Running: 18% slower than the old 6 tiles per second. The hero Blueprint's RunningSpeed must match (100 Unreal units per tile). */
     private static final double RUNNING_TILES_PER_SECOND = 6 * (1 - 0.18);
-    private static final double TILES_PER_SECOND = RUNNING_TILES_PER_SECOND;
+    /** Walking: half of running. The Blueprint's walking speed is RunningSpeed / 2. */
+    private static final double WALKING_TILES_PER_SECOND = RUNNING_TILES_PER_SECOND / 2;
+    private static final double TILES_PER_SECOND = RUNNING_TILES_PER_SECOND;   // bots, and the budget a client may be ahead by
+    private static final int RUNNING = WalkMaps.RUNNING, WALKING = WalkMaps.WALKING;   // the "gait" of a Move, State and Actor
+
+    /** Swimming goes at the running speed; only walking is slower. */
+    private static double tilesPerSecond(int gait) {
+        return gait == WALKING ? WALKING_TILES_PER_SECOND : RUNNING_TILES_PER_SECOND;
+    }
     private static final double DIAGONAL = Math.sqrt(2);
     private static final int SNAP_TILES = 3;
     private static final long TIMEOUT_MS = 10_000;
@@ -49,7 +57,7 @@ public class World {
     private record Body(int heroClass, int mapId, int x, int y) {}
 
     /** Another hero as it is right now. */
-    private record Seen(long id, int heroClass, int mapId, int x, int y, int goalX, int goalY) {
+    private record Seen(long id, int heroClass, int mapId, int x, int y, int goalX, int goalY, int gait) {
         int distance(Session from) {
             return Math.max(Math.abs(x - from.x), Math.abs(y - from.y));
         }
@@ -57,20 +65,20 @@ public class World {
 
     /** A bot: a hero without an account, walked around its home tile by the server. Never saved. */
     private static final class Bot {
-        int homeX, homeY, mapId, x, y, goalX, goalY;
+        int homeX, homeY, mapId, x, y, goalX, goalY, savedX, savedY;   // saved: the tile in the database
         double progress;
         long restUntil;
     }
 
     /** What a player was last told about another hero. */
-    private record Told(int x, int y, int goalX, int goalY, long at) {}
+    private record Told(int x, int y, int goalX, int goalY, int gait, long at) {}
 
     private static final class Session {
         final long key;
         final long accountId;
         GameConnection connection;
         long heroId;
-        int heroClass, mapId, x, y, goalX, goalY, ackSeq;
+        int heroClass, mapId, x, y, goalX, goalY, ackSeq, gait;
         boolean seqSeen, dirty, changed;
         final Map<Long, Told> told = new HashMap<>();
         double progress;
@@ -84,6 +92,7 @@ public class World {
     }
 
     private final HeroStore store;
+    private final WalkMaps maps;
     private final SecureRandom random = new SecureRandom();
     private final Map<Long, Ticket> tickets = new HashMap<>();
     private final Map<Long, Session> sessions = new HashMap<>(); // by session key
@@ -96,8 +105,9 @@ public class World {
     private final Map<Long, Live> botsNow = new ConcurrentHashMap<>(); // copy for other threads
     private long ticks;
 
-    World(HeroStore store) {
+    World(HeroStore store, WalkMaps maps) {
         this.store = store;
+        this.maps = maps;
         loop.scheduleAtFixedRate(this::safeTick, TICK_MS, TICK_MS, TimeUnit.MILLISECONDS);
     }
 
@@ -159,11 +169,19 @@ public class World {
         session.heroId = hero.id();
         session.heroClass = classNumber(hero.heroClass());
         session.mapId = hero.mapId();
-        session.x = session.goalX = hero.x();
-        session.y = session.goalY = hero.y();
+        int[] at = placed(hero.mapId(), hero.x(), hero.y());
+        session.x = session.goalX = at[0];
+        session.y = session.goalY = at[1];
+        session.dirty = at[0] != hero.x() || at[1] != hero.y();
         publish(session);
         welcome(session);
         log.info("Hero {} is online over {} at {},{}", hero.name(), session.connection.transport(), hero.x(), hero.y());
+    }
+
+    /** The tile itself, or the map's spawn tile when it is not walkable there. */
+    private int[] placed(int mapId, int x, int y) {
+        int[] spawn = maps.spawn(mapId);
+        return maps.walkable(mapId, x, y) || spawn == null ? new int[] {x, y} : spawn;
     }
 
     /** A UDP packet from a known session: follows the phone to a new address. */
@@ -187,9 +205,25 @@ public class World {
                 case Protocol.Move move -> move(session, move);
                 case Protocol.Leave leave -> remove(session);
                 case Protocol.Ping ping -> { }
+                case Protocol.Teleport tp -> debugTeleport(session, tp);
                 case Protocol.Enter enter -> { }
             }
         });
+    }
+
+    /** Debug menu: the hero asks to be moved to a map and tile. Maps 1 to 4 only; a blocked tile becomes the map's spawn. */
+    private void debugTeleport(Session s, Protocol.Teleport tp) {
+        if (tp.mapId() < 1 || tp.mapId() > 4) {
+            return;
+        }
+        s.mapId = tp.mapId();
+        int[] at = placed(s.mapId, tp.x(), tp.y());
+        s.x = s.goalX = at[0];
+        s.y = s.goalY = at[1];
+        s.snapBudget = 0;
+        s.changed = true;
+        publish(s);
+        welcome(s);
     }
 
     private void move(Session s, Protocol.Move move) {
@@ -201,7 +235,7 @@ public class World {
         s.seqSeen = true;
         s.ackSeq = move.seq();
         int ahead = Math.max(Math.abs(move.fromX() - s.x), Math.abs(move.fromY() - s.y));
-        if (ahead > 0 && ahead <= s.snapBudget) {
+        if (ahead > 0 && ahead <= s.snapBudget && maps.walkable(s.mapId, move.fromX(), move.fromY())) {
             s.snapBudget -= ahead;
             s.x = move.fromX();
             s.y = move.fromY();
@@ -210,6 +244,7 @@ public class World {
         // Too far off: the server keeps its own tile and the client is corrected by the next State.
         s.goalX = move.goalX();
         s.goalY = move.goalY();
+        s.gait = move.gait() == WALKING ? WALKING : RUNNING;      // the player's choice; zones may override it
         s.changed = true;
     }
 
@@ -240,7 +275,7 @@ public class World {
             s.snapBudget = Math.min(SNAP_TILES, s.snapBudget + TILES_PER_SECOND * TICK_MS / 1000);
             walk(s);
             if (ticks % 2 == 0 && (s.changed || now - s.sent >= 1000)) { // at most 10 per second
-                s.connection.send(Protocol.state(s.ackSeq, s.x, s.y, s.goalX, s.goalY));
+                s.connection.send(Protocol.state(s.ackSeq, s.x, s.y, s.goalX, s.goalY, gaitOf(s)));
                 s.changed = false;
                 s.sent = now;
             }
@@ -260,8 +295,10 @@ public class World {
             return;
         }
         bodies.clear();
-        heroes.forEach(h -> bodies.put(h.id(),
-                new Body(classNumber(h.heroClass()), h.mapId(), h.x(), h.y())));
+        heroes.forEach(h -> {
+            int[] at = placed(h.mapId(), h.x(), h.y());
+            bodies.put(h.id(), new Body(classNumber(h.heroClass()), h.mapId(), at[0], at[1]));
+        });
         bots.keySet().retainAll(bodies.keySet());
         botsNow.keySet().retainAll(bodies.keySet());
         sessions.values().forEach(s -> s.told.keySet().retainAll(bodies.keySet()));
@@ -270,14 +307,17 @@ public class World {
                 continue;
             }
             Bot bot = bots.get(h.id());
-            if (bot == null || bot.homeX != h.x() || bot.homeY != h.y() || bot.mapId != h.mapId()) {
+            if (bot == null || bot.savedX != h.x() || bot.savedY != h.y() || bot.mapId != h.mapId()) {
                 bot = new Bot(); // new, or moved by the admin
-                bot.homeX = bot.x = bot.goalX = h.x();
-                bot.homeY = bot.y = bot.goalY = h.y();
+                int[] at = placed(h.mapId(), h.x(), h.y());
+                bot.savedX = h.x();
+                bot.savedY = h.y();
+                bot.homeX = bot.x = bot.goalX = at[0];
+                bot.homeY = bot.y = bot.goalY = at[1];
                 bot.mapId = h.mapId();
                 bot.restUntil = System.currentTimeMillis() + random.nextInt(5000);
                 bots.put(h.id(), bot);
-                botsNow.put(h.id(), new Live(h.id(), h.mapId(), h.x(), h.y(), "BOT"));
+                botsNow.put(h.id(), new Live(h.id(), h.mapId(), at[0], at[1], "BOT"));
             }
         }
     }
@@ -292,11 +332,18 @@ public class World {
             }
             return;
         }
-        bot.progress += TILES_PER_SECOND * TICK_MS / 1000;
+        bot.progress += tilesPerSecond(maps.gait(bot.mapId, bot.x, bot.y, RUNNING)) * TICK_MS / 1000;
         int dx = Integer.signum(bot.goalX - bot.x);
         int dy = Integer.signum(bot.goalY - bot.y);
         double cost = dx != 0 && dy != 0 ? DIAGONAL : 1;
         if (bot.progress < cost) {
+            return;
+        }
+        if (!maps.walkable(bot.mapId, bot.x + dx, bot.y + dy)) {
+            bot.goalX = bot.x;
+            bot.goalY = bot.y;
+            bot.progress = 0;
+            bot.restUntil = now + 1000 + random.nextInt(3000);
             return;
         }
         bot.progress -= cost;
@@ -325,9 +372,9 @@ public class World {
                 Session other = played.get(id);
                 Bot bot = bots.get(id);
                 Seen seen = other != null
-                        ? new Seen(id, body.heroClass, other.mapId, other.x, other.y, other.goalX, other.goalY)
-                        : bot != null ? new Seen(id, body.heroClass, bot.mapId, bot.x, bot.y, bot.goalX, bot.goalY)
-                        : new Seen(id, body.heroClass, body.mapId, body.x, body.y, body.x, body.y);
+                        ? new Seen(id, body.heroClass, other.mapId, other.x, other.y, other.goalX, other.goalY, gaitOf(other))
+                        : bot != null ? new Seen(id, body.heroClass, bot.mapId, bot.x, bot.y, bot.goalX, bot.goalY, maps.gait(bot.mapId, bot.x, bot.y, RUNNING))
+                        : new Seen(id, body.heroClass, body.mapId, body.x, body.y, body.x, body.y, RUNNING);
                 if (seen.mapId == viewer.mapId && seen.distance(viewer) <= VIEW_TILES) {
                     near.add(seen);
                 } else {
@@ -337,14 +384,14 @@ public class World {
             near.sort(java.util.Comparator.comparingInt((Seen s) -> s.distance(viewer)).thenComparingLong(Seen::id));
             for (Seen seen : near.subList(0, Math.min(MOST_SHOWN, near.size()))) {
                 long id = seen.id;
-                int x = seen.x, y = seen.y, goalX = seen.goalX, goalY = seen.goalY;
+                int x = seen.x, y = seen.y, goalX = seen.goalX, goalY = seen.goalY, gait = seen.gait;
                 Told last = viewer.told.get(id);
-                if (last != null && last.x == x && last.y == y && last.goalX == goalX && last.goalY == goalY
+                if (last != null && last.x == x && last.y == y && last.goalX == goalX && last.goalY == goalY && last.gait == gait
                         && now - last.at < REPEAT_MS) {
                     continue;
                 }
-                viewer.told.put(id, new Told(x, y, goalX, goalY, now));
-                viewer.connection.send(Protocol.actor((int) (ticks & 0xFFFF), id, seen.heroClass, x, y, goalX, goalY));
+                viewer.told.put(id, new Told(x, y, goalX, goalY, gait, now));
+                viewer.connection.send(Protocol.actor((int) (ticks & 0xFFFF), id, seen.heroClass, x, y, goalX, goalY, gait));
             }
         }
     }
@@ -355,12 +402,19 @@ public class World {
             s.progress = 0;
             return;
         }
-        s.progress += TILES_PER_SECOND * TICK_MS / 1000;
+        s.progress += tilesPerSecond(gaitOf(s)) * TICK_MS / 1000;
         while (s.x != s.goalX || s.y != s.goalY) {
             int dx = Integer.signum(s.goalX - s.x);
             int dy = Integer.signum(s.goalY - s.y);
             double cost = dx != 0 && dy != 0 ? DIAGONAL : 1;
             if (s.progress < cost) {
+                return;
+            }
+            if (!maps.walkable(s.mapId, s.x + dx, s.y + dy)) {   // a wall, or deep water: stop here
+                s.goalX = s.x;
+                s.goalY = s.y;
+                s.progress = 0;
+                s.changed = true;
                 return;
             }
             s.progress -= cost;
@@ -369,6 +423,11 @@ public class World {
             s.dirty = s.changed = true;
             publish(s);
         }
+    }
+
+    /** What this hero walks at on its tile: zones decide on a map that has them, the player's choice elsewhere. */
+    private int gaitOf(Session s) {
+        return maps.gait(s.mapId, s.x, s.y, s.gait);
     }
 
     private void welcome(Session s) {
@@ -417,8 +476,9 @@ public class World {
     public void teleport(long heroId, int mapId, int x, int y) {
         loop.execute(() -> sessions.values().stream().filter(s -> s.heroId == heroId).forEach(s -> {
             s.mapId = mapId;
-            s.x = s.goalX = x;
-            s.y = s.goalY = y;
+            int[] at = placed(mapId, x, y);
+            s.x = s.goalX = at[0];
+            s.y = s.goalY = at[1];
             s.snapBudget = 0;
             s.changed = true;
             publish(s);

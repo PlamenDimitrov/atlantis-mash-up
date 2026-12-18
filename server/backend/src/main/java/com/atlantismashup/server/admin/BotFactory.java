@@ -17,23 +17,21 @@ final class BotFactory {
     /** A random bot. mapId null picks a map; number keeps the name apart from the others. */
     static Bot random(Integer mapId, long number) {
         var random = ThreadLocalRandom.current();
-        int map = mapId != null ? mapId : random.nextInt(1, 4);
+        int map = mapId != null ? mapId : random.nextInt(1, 4);   // the random pick keeps to the first three maps
         String name = FIRST.get(random.nextInt(FIRST.size())) + SECOND.get(random.nextInt(SECOND.size())) + number;
         int dx, dy;
-        if (map == 2) {
-            // UnderwaterCity: in the open rings of the bubble, or out in the sea; never among the shops.
-            double where = random.nextDouble();
-            double radius = where < 0.15 ? random.nextDouble(3, 6)
-                    : where < 0.30 ? random.nextDouble(23.5, 26) : random.nextDouble(33, 72);
-            double angle = random.nextDouble(Math.PI * 2);
-            dx = (int) Math.round(Math.cos(angle) * radius);
-            dy = (int) Math.round(Math.sin(angle) * radius);
+        int x, y;
+        if (map == 2 || map == 4) {
+            // WaterCity1 starts at the fountain square of Poseidonia, WaterCity2 at the warp. The server moves a bot
+            // that lands on a blocked tile to the map's spawn tile.
+            x = (map == 2 ? 43 : 20) + random.nextInt(-5, 6);
+            y = (map == 2 ? 46 : 17) + random.nextInt(-5, 6);
         } else {
-            dx = random.nextInt(-60, 61);
-            dy = random.nextInt(-60, 61);
+            x = MIDDLE + random.nextInt(-60, 61);
+            y = MIDDLE + random.nextInt(-60, 61);
         }
         HeroClass[] classes = HeroClass.values();
-        return new Bot(name, classes[random.nextInt(classes.length)], map, MIDDLE + dx, MIDDLE + dy,
+        return new Bot(name, classes[random.nextInt(classes.length)], map, x, y,
                 random.nextInt(1, 51));
     }
 

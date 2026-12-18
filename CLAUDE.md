@@ -16,6 +16,7 @@ Guidance for Claude Code in this workspace. Read this before changing anything.
 | `architecture/` | Game architecture rules, one subfolder per subject. **Read `architecture/movement/` before touching movement, `architecture/graphics/` before touching LODs, shadows or effects, and `architecture/communication/` before touching network code.** The game is strictly server authoritative and optimised for low traffic | Active |
 | `bugs/` | Open bugs that are not fixed or not yet understood, one subfolder per bug with a `README.md` (symptoms, reports, what we know, what to capture next time). **Read the bug's folder before touching the code it names, and add a new report there when it happens again.** Currently: `bugs/move-loop/` | Active |
 | `server/` | Backend (`backend/`, Java 25 + Spring Boot) and admin page (`admin-ui/`, Angular). How to run, plan and stack: `server/README.md` | Active: admin part built, game server planned |
+| `game/maps/<map>/` | The "high level idea" pictures of the maps, and their walk maps (`walkmap.bin`, from `build_walkmap.py`). `watercity1` and `watercity2` are the underwater maps (server map ids 2 and 4). Read `architecture/movement/` ("Walk maps and zones") first | Active |
 | `balance-manager/` | Static HTML/JS page for viewing balance tables, event logs and the changelog. No build. | Active |
 | `example lua/` | Reference Lua corpus from MU Immortal (1,477 files). Read-only reference for gameplay behaviour. | Reference only, never edit |
 | `research/`, `TASKS.md`, `unreal-instructions.txt` | Planning notes and the task checklist | Reference |
@@ -62,6 +63,17 @@ Use this so the editor does not have to be closed and relaunched for every chang
 5. Save with `SaveCurrentLevel` after each approved change, then read back to confirm.
 6. **Fallback:** when the editor is closed, use the headless `UnrealEditor-Cmd.exe` scripts in `game/unreal_export/`. A headless save fails while the editor holds the map file (Windows error 32), so never save headless while the editor is open.
 7. Never kill the Unreal process to free a file.
+
+### Restarting the editor for a C++ change (agreed December 2026)
+
+Claude may close, build and reopen the editor itself. This is the one exception to "never touch the editor process", and it is a **normal quit, never a process kill**.
+
+1. **Prefer Live Coding** (`LiveCoding.Compile`, Play stopped) for changes that add no new members and no reflected types. Only when it cannot do the change, restart.
+2. **Ask before each restart**, in one line: "restart now?" The user answers **restart now**, or **gather more features** (batch more C++ work first; restarting is slow, and risky changes are better tested together), or **test more** first.
+3. On "restart now": save the open level and changed assets through MCP; stop Play first if it is running (only the running game is lost); send the editor a normal quit (File > Exit equivalent, console `QUIT_EDITOR`). If a "save changes?" dialog appears, stop and ask the user.
+4. Wait until `UnrealEditor.exe` is gone from `tasklist` (30 to 60 s). Never kill it.
+5. Run the build command (see the build line in this file's memory/notes: `Build.bat AtlantisMashUpEditor Win64 Development -Project=... -WaitMutex`) and report errors.
+6. Reopen by starting `unreal/AtlantisMashUp/AtlantisMashUp.uproject` directly (no Epic launcher), wait for port 8000, and run `ModelContextProtocol.StartServer` if it is not listening.
 
 ## Character model workflow (must follow)
 

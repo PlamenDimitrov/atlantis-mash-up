@@ -113,5 +113,5 @@ Both sides offer the rest of the game the same three things: send replaceable, s
 - Login: `POST /game/api/login` returns a session key. UDP: port 8096, each packet starts with that key. TCP: `ws://127.0.0.1:8095/game/ws`.
 - UDP first, TCP after 2 seconds without an answer, or after 5 seconds of silence during play.
 - Instead of KCP, the one order that matters (`Move`) is numbered and resent until the server's state names its number.
-- Other heroes: every hero stands in the world, played or not. A player gets one numbered `Actor` message (13 bytes) per hero within 32 tiles on the same map, when it changes (at most 10 per second) and once a second otherwise. The client forgets a hero after 3 seconds of silence.
+- Other heroes: every hero stands in the world, played or not. A player gets one numbered `Actor` message (14 bytes, with the gait since version 3; `State` carries the player's own gait since version 4; gait 2 is swimming) per hero within 32 tiles on the same map, when it changes (at most 10 per second) and once a second otherwise. The client forgets a hero after 3 seconds of silence.
 - **Not built:** encryption, TLS, KCP, a test that compares example bytes on both sides. **The server listens on 127.0.0.1 only, and must stay so until UDP packets are encrypted.**

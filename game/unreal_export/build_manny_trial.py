@@ -1,4 +1,4 @@
-r"""Trial: the Rifle man or the Mage woman on Manny's skeleton, with only the bones they need.
+r"""Trial: the Rifle man, Mage woman, Warrior or Medic on Manny's skeleton, with only the bones they need.
 
 Reuses the parts of the current hero scripts. Manny's joints are moved (never rotated) to fit the hero, so
 bone orientations stay Manny's and his animations play directly. The current heroes are not changed.
@@ -9,6 +9,8 @@ Writes game/characters/<hero>/manny/<name>_manny_LOD{0,1,2}.fbx.
 Run from the repository root:
   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --python game\unreal_export\build_manny_trial.py -- rifle
   "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --python game\unreal_export\build_manny_trial.py -- mage
+  ... -- warrior   (the tank: as tall as the Rifle man, a little broader)
+  ... -- medic     (without her drone, which is its own prop: build_medic_drone.py)
 """
 import os
 import sys
@@ -23,6 +25,12 @@ HERO = sys.argv[-1]
 if HERO == "mage":
     import build_mage_female as hero
     NAME = "mage_female"
+elif HERO == "warrior":
+    import build_warrior_male as hero
+    NAME = "warrior_male"
+elif HERO == "medic":
+    import build_medic_female as hero
+    NAME = "medic_female"
 else:
     hero = base
     NAME = "rifle_male"
@@ -35,13 +43,25 @@ base.PALETTE_PATH = os.path.join(OUT_DIR, NAME + "_manny_palette.png")
 # Where Manny holds things, read from his animations, in his rest pose (Blender axes: front -Y, left +X).
 GRIP_OFFSET = Vector((-0.0189, -0.0383, -0.0605))           # grip point from the right wrist
 HOLD = {"rifle": ((-0.4133, -0.4374, -0.7986), (0.3043, -0.893, 0.3316)),     # muzzle, top
-        "mage": ((0.4574, 0.55, 0.6987), (0.6148, -0.7633, 0.1984))}          # orb, side
+        # Not read from animations. The mage's staff stands upright at her side (butt near the ground, orb above
+        # the head), the warrior's sword hangs point-down in front of him, the medic's wand points forward and up.
+        # Mage: the arm swings in the walk and jog clips, so the staff is not upright in the hand's rest frame. This
+        # direction is the one that stays most upright over her idle, walk and jog clips (mean tilt about 36 degrees).
+        "mage": ((0.393, -0.541, 0.743), (1.0, 0.0, 0.0)),
+        "warrior": ((0.0, -0.15, -1.0), (1.0, 0.0, 0.0)),
+        "medic": ((-0.10, -0.60, 0.80), (0.0, 0.0, 1.0))}
 # The point of the old weapon the hand closes on (old weapons lie along -Y at height 1.10).
-OLD_GRIP = {"rifle": Vector((0.0, -0.06, 1.03)), "mage": Vector((0.0, -0.15, 1.10))}
+OLD_GRIP = {"rifle": Vector((0.0, -0.06, 1.03)), "mage": Vector((0.0, -0.15, 1.10)),
+            "warrior": Vector((0.0, 0.06, 1.10)), "medic": Vector((0.0, 0.05, 1.10))}
 
 SPINE = ("spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "neck_01", "neck_02")
 KEEP = {"pelvis", "head", *SPINE} | {f"{b}_{s}" for s in "lr" for b in
                                      ("clavicle", "upperarm", "lowerarm", "hand", "thigh", "calf", "foot", "ball")}
+# Size of each hero before the fit (width, depth, height): the Rifle man is the yardstick (1.90 m).
+# The women are a little smaller; the Warrior is a tank, as tall as the Rifle man and broader.
+SIZE = {"rifle": (1.0, 1.0, 1.0), "mage": (0.99, 0.99, 0.99),
+        "warrior": (1.17, 1.17, 1.045), "medic": (0.975, 0.975, 0.975)}
+WEAPON_SCALE = min(SIZE[HERO])
 SIDE = {"L": "r", "R": "l"}     # the old scripts call the side on -X "L"; for Manny that is the right
 PELVIS_PARTS = ("Skirt", "Belt", "Buckle", "Tabard", "Pouch", "Hem", "Slit", "Panel")
 
@@ -130,10 +150,13 @@ def refit(parts, old, new):
     basis = lambda d, up: Matrix((d, up, d.cross(up))).transposed()
     weapon = (Matrix.Translation(new["hand_r"] + GRIP_OFFSET)
               @ (basis(d_new, up_new) @ basis(d_old, up_old).transposed()).to_4x4()
-              @ Matrix.Translation(-OLD_GRIP[HERO]))
+              @ Matrix.Translation(-OLD_GRIP[HERO] * WEAPON_SCALE))
     out = []
     for obj, colour, bone in parts:
         name = obj.name
+        if callable(bone):      # skirt, kilt, tunic, cape: weighted on the old rig, here one bone each
+            out.append((obj, colour, "spine_05" if name.startswith("Cape") else "pelvis"))
+            continue
         side = SIDE.get(bone[-1]) if bone[-2:] in ("_L", "_R") else None
         if bone == "rifle":
             obj.data.transform(weapon)
@@ -153,7 +176,7 @@ def refit(parts, old, new):
             target = f"upperarm_{side}"
         elif bone.startswith("forearm"):
             turn(obj, *old[bone], new[f"lowerarm_{side}"], new[f"hand_{side}"])
-            target = f"hand_{side}" if name.startswith("Hand") else f"lowerarm_{side}"
+            target = f"hand_{side}" if name.startswith(("Hand", "Fist")) else f"lowerarm_{side}"
         elif name.startswith(("Boot_", "ToeCap", "Sandal")):
             ankle = new[f"foot_{side}"] - old["calf_" + bone[-1]][1]
             obj.data.transform(Matrix.Translation((ankle.x, ankle.y, 0.0)))
@@ -188,15 +211,31 @@ def export(path, arm, mesh):
                              path_mode="COPY", embed_textures=False)
 
 
+def resize(parts, old):
+    """Scales the hero (body and old joints) to SIZE; the weapon only by the smallest factor."""
+    body = Matrix.Diagonal((*SIZE[HERO], 1.0))
+    weapon = Matrix.Scale(WEAPON_SCALE, 4)
+    for obj, _, bone in parts:
+        obj.data.transform(weapon if bone == "rifle" else body)
+    for name, (head, tail) in list(old.items()):
+        old[name] = (body @ head, body @ tail)
+
+
 def main():
     base.clear_scene()
     parts = hero.build_parts()
+    if HERO == "medic":     # the drone is a separate prop (build_medic_drone.py)
+        for obj, _, bone in parts:
+            if bone == "drone":
+                bpy.data.objects.remove(obj)
+        parts = [p for p in parts if p[2] != "drone"]
     bpy.ops.object.select_all(action="DESELECT")
     for obj, _, _ in parts:
         obj.select_set(True)
     bpy.context.view_layer.objects.active = parts[0][0]
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     old = old_joints()
+    resize(parts, old)
     arm = import_manny()
     new = fit_skeleton(arm, old)
     parts = refit(parts, old, new)

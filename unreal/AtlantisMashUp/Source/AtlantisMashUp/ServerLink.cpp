@@ -1,6 +1,7 @@
 #include "ServerLink.h"
 
 #include "GameProtocol.h"
+#include "HeroGear.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Common/UdpSocketBuilder.h"
@@ -26,7 +27,11 @@
 #include "UObject/UnrealType.h"
 #include "WebSocketsModule.h"
 #include "Widgets/Input/SButton.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "Widgets/Input/SCheckBox.h"
+#include "Widgets/Input/SComboBox.h"
+#include "Widgets/Input/SSlider.h"
+#include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Images/SImage.h"
@@ -45,8 +50,9 @@ namespace
 	constexpr double UdpPatience = 2.0;
 	constexpr double LostAfter = 5.0;
 
-	/** Level of each map id in the database (1 LandCity, 2 UnderwaterCity, 3 Dungeon). */
-	const TCHAR* MapNames[] = { TEXT("LandCity"), TEXT("UnderwaterCity"), TEXT("Dungeon") };
+	/** Level of each map id in the database (1 LandCity, 2 WaterCity1, 3 Dungeon). */
+	const TCHAR* MapNames[] = { TEXT("LandCity"), TEXT("WaterCity1"), TEXT("Dungeon") };
+	constexpr int32 TeleportMaps = 3;
 	const FLinearColor OnlineGreen(0.1f, 0.85f, 0.25f);
 	const FLinearColor OfflineGrey(0.25f, 0.25f, 0.28f);
 
@@ -99,85 +105,219 @@ void UServerLink::KeepPanelOnScreen()
 	PanelWorld = Current;
 }
 
+void UServerLink::SaveSettings() const
+{
+	GConfig->SetBool(ConfigSection, TEXT("Expanded"), bExpanded, GGameUserSettingsIni);
+	GConfig->SetInt(ConfigSection, TEXT("Tab"), Tab, GGameUserSettingsIni);
+	GConfig->SetFloat(ConfigSection, TEXT("Zoom"), Zoom, GGameUserSettingsIni);
+	GConfig->SetFloat(ConfigSection, TEXT("Yaw"), Yaw, GGameUserSettingsIni);
+	GConfig->SetFloat(ConfigSection, TEXT("Tilt"), Tilt, GGameUserSettingsIni);
+	GConfig->SetInt(ConfigSection, TEXT("Gait"), Gait, GGameUserSettingsIni);
+	GConfig->SetInt(ConfigSection, TEXT("Costume"), Costume, GGameUserSettingsIni);
+	GConfig->SetInt(ConfigSection, TEXT("TeleMap"), TeleMap, GGameUserSettingsIni);
+	GConfig->SetInt(ConfigSection, TEXT("TeleX"), TeleX, GGameUserSettingsIni);
+	GConfig->SetInt(ConfigSection, TEXT("TeleY"), TeleY, GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
+}
+
+void UServerLink::ApplyCamera()
+{
+	APawn* Pawn = Hero();
+	USpringArmComponent* Arm = Pawn ? Pawn->FindComponentByClass<USpringArmComponent>() : nullptr;
+	if (!Arm)
+	{
+		return;
+	}
+	Arm->TargetArmLength = 120000.f / FMath::Max(Zoom, 1.f); // 1200 at 100%
+	Arm->SetRelativeRotation(FRotator(-Tilt, Yaw, 0.f));     // the arm uses absolute rotation
+	CameraPawn = Pawn;
+}
+
+void UServerLink::ResetCamera()
+{
+	Zoom = 100.f;
+	Yaw = 45.f;
+	Tilt = 50.f;
+	ApplyCamera();
+	SaveSettings();
+}
+
+void UServerLink::ApplySpeed() const
+{
+	double Running = 492.0;
+	ReadNumber(TEXT("RunningSpeed"), Running);
+	// The server decides on a map with zones (walking in a safe zone, swimming outside); elsewhere it echoes the choice.
+	const uint8 Now = State == EState::Online ? ServerGait : Gait;
+	WriteNumber(TEXT("MoveSpeed"), Now == 1 ? Running * 0.5 : Running);
+	if (APawn* Pawn = Hero())
+	{
+		UHeroGear::SetSwimming(*Pawn, Now == 2);
+	}
+}
+
+void UServerLink::ApplyCostume()
+{
+	if (APawn* Pawn = Hero())
+	{
+		if (State == EState::Online) { UHeroGear::Dress(*Pawn, HeroClass, Costume); }
+	}
+	OtherHeroes::Dress(Costume);
+}
+
 void UServerLink::BuildPanel()
 {
 	FString Username, Password;
 	GConfig->GetString(ConfigSection, TEXT("Username"), Username, GGameUserSettingsIni);
 	GConfig->GetString(ConfigSection, TEXT("Password"), Password, GGameUserSettingsIni);
+	int32 SavedGait = 0, SavedCostume = 1;
+	GConfig->GetBool(ConfigSection, TEXT("Expanded"), bExpanded, GGameUserSettingsIni);
+	GConfig->GetInt(ConfigSection, TEXT("Tab"), Tab, GGameUserSettingsIni);
+	GConfig->GetFloat(ConfigSection, TEXT("Zoom"), Zoom, GGameUserSettingsIni);
+	GConfig->GetFloat(ConfigSection, TEXT("Yaw"), Yaw, GGameUserSettingsIni);
+	GConfig->GetFloat(ConfigSection, TEXT("Tilt"), Tilt, GGameUserSettingsIni);
+	GConfig->GetInt(ConfigSection, TEXT("Gait"), SavedGait, GGameUserSettingsIni);
+	GConfig->GetInt(ConfigSection, TEXT("Costume"), SavedCostume, GGameUserSettingsIni);
+	Gait = SavedGait == 1 ? 1 : 0;
+	Costume = SavedCostume == 0 ? 0 : 1;
+	Tab = FMath::Clamp(Tab, 0, 2);
+	GConfig->GetInt(ConfigSection, TEXT("TeleMap"), TeleMap, GGameUserSettingsIni);
+	GConfig->GetInt(ConfigSection, TEXT("TeleX"), TeleX, GGameUserSettingsIni);
+	GConfig->GetInt(ConfigSection, TEXT("TeleY"), TeleY, GGameUserSettingsIni);
+	TeleMap = FMath::Clamp(TeleMap, 1, 3);
+	TeleX = FMath::Clamp(TeleX, 0, 255);
+	TeleY = FMath::Clamp(TeleY, 0, 255);
 
 	TWeakObjectPtr<UServerLink> Self(this);
 	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 10);
+	const FLinearColor Selected(0.15f, 0.45f, 0.65f, 1.f), Idle(0.16f, 0.16f, 0.2f, 1.f);
 
+	UsernameBox = SNew(SEditableTextBox).HintText(FText::FromString(TEXT("Username"))).Text(FText::FromString(Username)).Font(Font);
+	PasswordBox = SNew(SEditableTextBox).HintText(FText::FromString(TEXT("Password"))).Text(FText::FromString(Password)).IsPassword(true).Font(Font);
+
+	auto TabButton = [Self, Font, Selected, Idle](const TCHAR* Label, int32 Index)
+	{
+		return SNew(SButton)
+			.IsFocusable(false)
+			.HAlign(HAlign_Center)
+			.ButtonColorAndOpacity_Lambda([Self, Index, Selected, Idle]() { return Self.IsValid() && Self->Tab == Index ? Selected : Idle; })
+			.OnClicked_Lambda([Self, Index]()
+			{
+				if (Self.IsValid()) { Self->Tab = Index; Self->SaveSettings(); }
+				return FReply::Handled();
+			})
+			[ SNew(STextBlock).Font(Font).Text(FText::FromString(Label)) ];
+	};
+
+	SAssignNew(HeroCombo, SComboBox<TSharedPtr<uint32>>)
+		.OptionsSource(&HeroOptions)
+		.OnGenerateWidget_Lambda([Self, Font](TSharedPtr<uint32> Item)
+		{
+			FString Text;
+			if (Self.IsValid() && Item.IsValid())
+			{
+				for (const FHeroEntry& Entry : Self->Heroes)
+				{
+					if (Entry.Id == *Item)
+					{
+						Text = FString::Printf(TEXT("%s%s  -  %s, level %d, %s"), Self->HeroId == Entry.Id ? TEXT("* ") : TEXT(""),
+							*Entry.Name, *Entry.Class, Entry.Level, *MapName(Entry.MapId));
+					}
+				}
+			}
+			return SNew(STextBlock).Font(Font).Text(FText::FromString(Text));
+		})
+		.OnSelectionChanged_Lambda([Self](TSharedPtr<uint32> Item, ESelectInfo::Type How)
+		{
+			if (Self.IsValid() && Item.IsValid() && How != ESelectInfo::Direct) { Self->ChooseHero(*Item); }
+		})
+		[
+			SNew(STextBlock).Font(Font)
+			.Text_Lambda([Self]()
+			{
+				if (!Self.IsValid()) { return FText(); }
+				for (const FHeroEntry& Entry : Self->Heroes)
+				{
+					if (Entry.Id == Self->HeroId && Self->HeroId != 0)
+					{
+						return FText::FromString(FString::Printf(TEXT("%s  -  %s, level %d"), *Entry.Name, *Entry.Class, Entry.Level));
+					}
+				}
+				return FText::FromString(Self->Heroes.Num() ? TEXT("Choose a hero...") : TEXT("Heroes (log in first)"));
+			})
+		];
+
+	// Collapsed: one button. Expanded: the dropdown and the two tabs. The root lets clicks past its empty
+	// corners; the panel itself keeps them, so a click on it never sends the hero walking.
 	SAssignNew(Panel, SBox)
 	.HAlign(HAlign_Left)
 	.VAlign(VAlign_Top)
-	.Padding(FMargin(20.f, 200.f, 0.f, 0.f))
+	.Padding(FMargin(10.f, 8.f, 0.f, 0.f))
+	.Visibility(EVisibility::SelfHitTestInvisible)
 	[
-		SNew(SBox).WidthOverride(230.f)
+		SNew(SBox).WidthOverride(250.f)
 		[
 			SNew(SBorder)
 			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-			.BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.85f))
-			.Padding(8.f)
+			.BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.88f))
+			.Padding(6.f)
+			.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
+			.OnMouseButtonUp_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 			[
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(2, 0, 6, 0)
 					[
 						SNew(SImage).Image(Circle())
 						.ColorAndOpacity_Lambda([Self]() { return FSlateColor(Self.IsValid() && Self->State == EState::Online ? OnlineGreen : OfflineGrey); })
 					]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					+ SHorizontalBox::Slot().FillWidth(1.f)
 					[
-						SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor::White)
-						.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->State == EState::Online ? TEXT("Online") : TEXT("Offline")); })
-					]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
-				[ SAssignNew(UsernameBox, SEditableTextBox).HintText(FText::FromString(TEXT("Username"))).Text(FText::FromString(Username)).Font(Font) ]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
-				[ SAssignNew(PasswordBox, SEditableTextBox).HintText(FText::FromString(TEXT("Password"))).Text(FText::FromString(Password)).IsPassword(true).Font(Font) ]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
-				[
-					SNew(SCheckBox)
-					.OnCheckStateChanged_Lambda([Self](ECheckBoxState Box) { if (Self.IsValid()) { Self->bForceTcp = Box == ECheckBoxState::Checked; } })
-					[ SNew(STextBlock).Text(FText::FromString(TEXT("Use TCP (skip UDP)"))).Font(Font).ColorAndOpacity(FLinearColor::White) ]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
-				[
-					SNew(SButton)
-					.IsFocusable(false)
-					.HAlign(HAlign_Center)
-					.OnClicked_Lambda([Self]()
-					{
-						if (Self.IsValid())
+						SNew(SButton)
+						.IsFocusable(false)
+						.OnClicked_Lambda([Self]()
 						{
-							if (Self->State == EState::Offline) { Self->Login(0); }
-							else { Self->Disconnect(TEXT("Disconnected")); }
-						}
-						return FReply::Handled();
-					})
-					[
-						SNew(STextBlock).Font(Font)
-						.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->State != EState::Offline ? TEXT("Disconnect") : TEXT("Connect")); })
+							if (Self.IsValid()) { Self->bExpanded = !Self->bExpanded; Self->SaveSettings(); }
+							return FReply::Handled();
+						})
+						[
+							SNew(STextBlock).Font(Font)
+							.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->bExpanded ? TEXT("Debug menu  (collapse)") : TEXT("Debug menu")); })
+						]
 					]
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
-				[
-					SNew(SButton)
-					.IsFocusable(false)
-					.HAlign(HAlign_Center)
-					.OnClicked_Lambda([Self]() { if (Self.IsValid()) { Self->Logout(); } return FReply::Handled(); })
-					[ SNew(STextBlock).Font(Font).Text(FText::FromString(TEXT("Logout (forget account)"))) ]
-				]
-				+ SVerticalBox::Slot().AutoHeight()
-				[ SAssignNew(HeroList, SVerticalBox) ]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SNew(STextBlock).Font(Font).AutoWrapText(true).ColorAndOpacity(FLinearColor(0.6f, 0.9f, 1.f))
-					.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() ? Self->Status : FString()); })
+					SNew(SVerticalBox)
+					.Visibility_Lambda([Self]() { return Self.IsValid() && Self->bExpanded ? EVisibility::Visible : EVisibility::Collapsed; })
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 4)
+					[ HeroCombo.ToSharedRef() ]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ TabButton(TEXT("Login"), 0) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 2, 0) [ TabButton(TEXT("Environment"), 1) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ TabButton(TEXT("Hero"), 2) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SBox)
+						.Visibility_Lambda([Self]() { return Self.IsValid() && Self->Tab == 0 ? EVisibility::Visible : EVisibility::Collapsed; })
+						[ BuildLoginTab() ]
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SBox)
+						.Visibility_Lambda([Self]() { return Self.IsValid() && Self->Tab == 1 ? EVisibility::Visible : EVisibility::Collapsed; })
+						[ BuildEnvironmentTab() ]
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SBox)
+						.Visibility_Lambda([Self]() { return Self.IsValid() && Self->Tab == 2 ? EVisibility::Visible : EVisibility::Collapsed; })
+						[ BuildHeroTab() ]
+					]
 				]
 			]
 		]
@@ -185,35 +325,260 @@ void UServerLink::BuildPanel()
 	RebuildHeroList();
 }
 
-void UServerLink::RebuildHeroList()
+TSharedRef<SWidget> UServerLink::BuildLoginTab()
 {
-	if (!HeroList)
-	{
-		return;
-	}
-	HeroList->ClearChildren();
 	TWeakObjectPtr<UServerLink> Self(this);
 	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 10);
-	for (const FHeroEntry& Entry : Heroes)
-	{
-		const uint32 Id = Entry.Id;
-		const FString Text = FString::Printf(TEXT("%s  -  %s, level %d\n%s"), *Entry.Name, *Entry.Class, Entry.Level, *MapName(Entry.MapId));
-		HeroList->AddSlot().AutoHeight().Padding(0, 2)
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2) [ UsernameBox.ToSharedRef() ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2) [ PasswordBox.ToSharedRef() ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
+		[
+			SNew(SCheckBox)
+			.OnCheckStateChanged_Lambda([Self](ECheckBoxState Box) { if (Self.IsValid()) { Self->bForceTcp = Box == ECheckBoxState::Checked; } })
+			[ SNew(STextBlock).Text(FText::FromString(TEXT("Use TCP (skip UDP)"))).Font(Font).ColorAndOpacity(FLinearColor::White) ]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
 		[
 			SNew(SButton)
 			.IsFocusable(false)
-			.OnClicked_Lambda([Self, Id]() { if (Self.IsValid()) { Self->ChooseHero(Id); } return FReply::Handled(); })
+			.HAlign(HAlign_Center)
+			.OnClicked_Lambda([Self]()
+			{
+				if (Self.IsValid())
+				{
+					if (Self->State == EState::Offline) { Self->Login(0); }
+					else { Self->Disconnect(TEXT("Disconnected")); }
+				}
+				return FReply::Handled();
+			})
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)
-				[
-					SNew(SImage).Image(Circle())
-					.ColorAndOpacity_Lambda([Self, Id]() { return FSlateColor(Self.IsValid() && Self->State == EState::Online && Self->HeroId == Id ? OnlineGreen : OfflineGrey); })
-				]
-				+ SHorizontalBox::Slot().FillWidth(1.f)
-				[ SNew(STextBlock).Font(Font).Text(FText::FromString(Text)) ]
+				SNew(STextBlock).Font(Font)
+				.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->State != EState::Offline ? TEXT("Disconnect") : TEXT("Connect")); })
 			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+		[
+			SNew(SButton)
+			.IsFocusable(false)
+			.HAlign(HAlign_Center)
+			.OnClicked_Lambda([Self]() { if (Self.IsValid()) { Self->Logout(); } return FReply::Handled(); })
+			[ SNew(STextBlock).Font(Font).Text(FText::FromString(TEXT("Logout (forget account)"))) ]
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(STextBlock).Font(Font).AutoWrapText(true).ColorAndOpacity(FLinearColor(0.6f, 0.9f, 1.f))
+			.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() ? Self->Status : FString()); })
 		];
+}
+
+TSharedRef<SWidget> UServerLink::BuildEnvironmentTab()
+{
+	TWeakObjectPtr<UServerLink> Self(this);
+	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 10);
+	const FLinearColor Selected(0.15f, 0.45f, 0.65f, 1.f), Idle(0.16f, 0.16f, 0.2f, 1.f);
+
+	auto Label = [Font, Self](TFunction<FString(UServerLink&)> Text)
+	{
+		return SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor::White)
+			.Text_Lambda([Self, Text]() { return Self.IsValid() ? FText::FromString(Text(*Self.Get())) : FText(); });
+	};
+	auto Slider = [Self](float Min, float Max, TFunction<float(UServerLink&)> Get, TFunction<void(UServerLink&, float)> Set)
+	{
+		return SNew(SSlider)
+			.MinValue(Min).MaxValue(Max)
+			.Value_Lambda([Self, Get]() { return Self.IsValid() ? Get(*Self.Get()) : 0.f; })
+			.OnValueChanged_Lambda([Self, Set](float Value)
+			{
+				if (Self.IsValid()) { Set(*Self.Get(), Value); Self->ApplyCamera(); }
+			})
+			.OnMouseCaptureEnd_Lambda([Self]() { if (Self.IsValid()) { Self->SaveSettings(); } });
+	};
+	auto GaitButton = [Self, Font, Selected, Idle](const TCHAR* Text, uint8 Value)
+	{
+		return SNew(SButton)
+			.IsFocusable(false)
+			.HAlign(HAlign_Center)
+			.ButtonColorAndOpacity_Lambda([Self, Value, Selected, Idle]() { return Self.IsValid() && Self->Gait == Value ? Selected : Idle; })
+			.OnClicked_Lambda([Self, Value]()
+			{
+				if (Self.IsValid()) { Self->Gait = Value; Self->ApplySpeed(); Self->SaveSettings(); }
+				return FReply::Handled();
+			})
+			[ SNew(STextBlock).Font(Font).Text(FText::FromString(Text)) ];
+	};
+
+	auto CostumeButton = [Self, Font, Selected, Idle](const TCHAR* Text, uint8 Value)
+	{
+		return SNew(SButton)
+			.IsFocusable(false)
+			.HAlign(HAlign_Center)
+			.ButtonColorAndOpacity_Lambda([Self, Value, Selected, Idle]() { return Self.IsValid() && Self->Costume == Value ? Selected : Idle; })
+			.OnClicked_Lambda([Self, Value]()
+			{
+				if (Self.IsValid()) { Self->Costume = Value; Self->ApplyCostume(); Self->SaveSettings(); }
+				return FReply::Handled();
+			})
+			[ SNew(STextBlock).Font(Font).Text(FText::FromString(Text)) ];
+	};
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
+		[ Label([](UServerLink& L) { return FString::Printf(TEXT("Zoom %d%%"), FMath::RoundToInt(L.Zoom)); }) ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[ Slider(85.f, 400.f, [](UServerLink& L) { return L.Zoom; },
+			[](UServerLink& L, float V) { L.Zoom = FMath::Abs(V - 100.f) < 6.f ? 100.f : V; }) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 2)
+		[ Label([](UServerLink& L) { return FString::Printf(TEXT("Rotate %d"), FMath::RoundToInt(L.Yaw)); }) ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[ Slider(-180.f, 180.f, [](UServerLink& L) { return L.Yaw; }, [](UServerLink& L, float V) { L.Yaw = V; }) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 2)
+		[ Label([](UServerLink& L) { return FString::Printf(TEXT("Tilt %d"), FMath::RoundToInt(L.Tilt)); }) ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[ Slider(15.f, 85.f, [](UServerLink& L) { return L.Tilt; }, [](UServerLink& L, float V) { L.Tilt = V; }) ]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 4)
+		[
+			SNew(SButton)
+			.IsFocusable(false)
+			.HAlign(HAlign_Center)
+			.OnClicked_Lambda([Self]() { if (Self.IsValid()) { Self->ResetCamera(); } return FReply::Handled(); })
+			[ SNew(STextBlock).Font(Font).Text(FText::FromString(TEXT("Reset to default camera"))) ]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 2)
+		[ SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor::White).Text(FText::FromString(TEXT("Move (WaterCity: the zone decides)"))) ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ GaitButton(TEXT("Running"), 0) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ GaitButton(TEXT("Walking (half speed)"), 1) ]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 2)
+		[ SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor::White).Text(FText::FromString(TEXT("Gear"))) ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ CostumeButton(TEXT("Naked (grade 0)"), 0) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ CostumeButton(TEXT("Grade 1"), 1) ]
+		];
+}
+
+TSharedRef<SWidget> UServerLink::BuildHeroTab()
+{
+	TWeakObjectPtr<UServerLink> Self(this);
+	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 10);
+	const FLinearColor Selected(0.15f, 0.45f, 0.65f, 1.f), Idle(0.16f, 0.16f, 0.2f, 1.f);
+	const FLinearColor AimOnColour(0.95f, 0.55f, 0.1f, 1.f);
+
+	auto MapButton = [Self, Font, Selected, Idle](int32 Id)
+	{
+		return SNew(SButton)
+			.IsFocusable(false)
+			.HAlign(HAlign_Center)
+			.ButtonColorAndOpacity_Lambda([Self, Id, Selected, Idle]() { return Self.IsValid() && Self->TeleMap == Id ? Selected : Idle; })
+			.OnClicked_Lambda([Self, Id]()
+			{
+				if (Self.IsValid()) { Self->TeleMap = Id; Self->SaveSettings(); }
+				return FReply::Handled();
+			})
+			[ SNew(STextBlock).Font(Font).Text(FText::FromString(MapNames[Id - 1])) ];
+	};
+	auto Tile = [Self, Font](bool bX)
+	{
+		return SNew(SSpinBox<int32>)
+			.Font(Font)
+			.MinValue(0).MaxValue(255).MinSliderValue(0).MaxSliderValue(255)
+			.Value_Lambda([Self, bX]() { return Self.IsValid() ? (bX ? Self->TeleX : Self->TeleY) : 0; })
+			.OnValueChanged_Lambda([Self, bX](int32 V) { if (Self.IsValid()) { (bX ? Self->TeleX : Self->TeleY) = V; } })
+			.OnValueCommitted_Lambda([Self, bX](int32 V, ETextCommit::Type)
+			{
+				if (Self.IsValid()) { (bX ? Self->TeleX : Self->TeleY) = V; Self->SaveSettings(); }
+			});
+	};
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
+		[
+			SNew(SButton)
+			.IsFocusable(false)
+			.HAlign(HAlign_Center)
+			.ButtonColorAndOpacity_Lambda([Self, AimOnColour, Idle]() { return Self.IsValid() && Self->IsAiming() ? AimOnColour : Idle; })
+			.OnClicked_Lambda([Self]() { if (Self.IsValid()) { Self->ToggleAim(); } return FReply::Handled(); })
+			[
+				SNew(STextBlock).Font(Font)
+				.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->IsAiming() ? TEXT("Aim ON (click to switch off)") : TEXT("Aim OFF (click to switch on)")); })
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 2)
+		[ SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor::White).Text(FText::FromString(TEXT("Teleport to map"))) ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ MapButton(1) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 2, 0) [ MapButton(2) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ MapButton(3) ]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 2)
+		[ SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor::White).Text(FText::FromString(TEXT("Tile X and Y (0 to 255, as on the walk map)"))) ]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ Tile(true) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ Tile(false) ]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 4)
+		[
+			SNew(SButton)
+			.IsFocusable(false)
+			.HAlign(HAlign_Center)
+			.IsEnabled_Lambda([Self]() { return Self.IsValid() && Self->State == EState::Online; })
+			.OnClicked_Lambda([Self]() { if (Self.IsValid()) { Self->SendTeleport(); } return FReply::Handled(); })
+			[ SNew(STextBlock).Font(Font).Text(FText::FromString(TEXT("Teleport"))) ]
+		];
+}
+
+void UServerLink::ToggleAim() const
+{
+	if (APawn* Pawn = Hero())
+	{
+		if (UFunction* Function = Pawn->FindFunction(TEXT("ToggleAim"))) { Pawn->ProcessEvent(Function, nullptr); }
+	}
+}
+
+bool UServerLink::IsAiming() const
+{
+	const APawn* Pawn = Hero();
+	if (!Pawn) { return false; }
+	for (const TCHAR* Name : { TEXT("bIsAiming"), TEXT("IsAiming") })
+	{
+		if (const FBoolProperty* Flag = CastField<FBoolProperty>(Pawn->GetClass()->FindPropertyByName(Name)))
+		{
+			return Flag->GetPropertyValue_InContainer(Pawn);
+		}
+	}
+	return false;
+}
+
+void UServerLink::SendTeleport()
+{
+	if (State != EState::Online) { return; }
+	GameProtocol::FTeleport Teleport;
+	Teleport.MapId = static_cast<uint8>(FMath::Clamp(TeleMap, 1, TeleportMaps));
+	Teleport.X = static_cast<uint8>(FMath::Clamp(TeleX, 0, 255));
+	Teleport.Y = static_cast<uint8>(FMath::Clamp(TeleY, 0, 255));
+	SaveSettings();
+	Send(Teleport.Write());
+}
+
+void UServerLink::RebuildHeroList()
+{
+	HeroOptions.Reset();
+	for (const FHeroEntry& Entry : Heroes)
+	{
+		HeroOptions.Add(MakeShared<uint32>(Entry.Id));
+	}
+	if (HeroCombo)
+	{
+		HeroCombo->RefreshOptions();
 	}
 }
 
@@ -496,6 +861,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	else if (Server.Read(Data, Length) && State == EState::Online)
 	{
 		LastHeard = Now;
+		ServerGait = Server.Gait;
 		if (bMoveUnacked && Server.AckSeq == Seq) { bMoveUnacked = false; }
 
 		int32 X = 0, Y = 0;
@@ -524,7 +890,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		{
 			OtherHeroes::Seen(*Own, Actor.HeroId, Actor.Seq, Actor.HeroClass,
 				FIntPoint(Actor.X - TileOffset, Actor.Y - TileOffset),
-				FIntPoint(Actor.GoalX - TileOffset, Actor.GoalY - TileOffset));
+				FIntPoint(Actor.GoalX - TileOffset, Actor.GoalY - TileOffset), Actor.Gait, Costume);
 		}
 	}
 	else if (Rejected.Read(Data, Length))
@@ -545,6 +911,11 @@ void UServerLink::Tick(float DeltaTime)
 		AutoLogin();
 	}
 	OtherHeroes::Tick();
+	if (APawn* Pawn = Hero())
+	{
+		if (Pawn != CameraPawn.Get()) { ApplyCamera(); } // a new level has a new hero with the default camera
+		ApplySpeed();
+	}
 	if (!TravelTo.IsEmpty())
 	{
 		LastHeard = Now; // loading a level can stall the game; that is not a lost connection
@@ -655,6 +1026,7 @@ void UServerLink::Follow(double Now)
 			APawn* Pawn = Hero();
 			UFunction* Event = Pawn && HeroClass < UE_ARRAY_COUNT(Classes) ? Pawn->FindFunction(FName(Classes[HeroClass])) : nullptr;
 			if (Event && Event->NumParms == 0) { Pawn->ProcessEvent(Event, nullptr); }
+			if (Pawn) { UHeroGear::Dress(*Pawn, HeroClass, Costume); }
 			PlaceHero(PendingPlace->X, PendingPlace->Y);
 			PendingPlace.Reset();
 		}
@@ -666,9 +1038,9 @@ void UServerLink::Follow(double Now)
 	{
 		return;
 	}
-	if (FIntPoint(GoalX, GoalY) != SentGoal)
+	if (FIntPoint(GoalX, GoalY) != SentGoal || (Gait != SentGait && FIntPoint(X, Y) != FIntPoint(GoalX, GoalY)))
 	{
-		SendMove(X, Y, GoalX, GoalY); // a new order
+		SendMove(X, Y, GoalX, GoalY); // a new order, or the same one at another speed
 	}
 	else if (!bStepping && Now - IdleSince > 0.3 && FIntPoint(X, Y) != SentGoal)
 	{
@@ -685,11 +1057,13 @@ void UServerLink::SendMove(int32 FromX, int32 FromY, int32 GoalX, int32 GoalY)
 	Move.FromY = Wire(FromY);
 	Move.GoalX = Wire(GoalX);
 	Move.GoalY = Wire(GoalY);
+	Move.Gait = Gait;
 	UE_LOG(LogTemp, Log, TEXT("ServerLink: move %d,%d -> %d,%d"), FromX, FromY, GoalX, GoalY);
 	LastMove = Move.Write();
 	LastMoveSent = FPlatformTime::Seconds();
 	bMoveUnacked = true;
 	SentGoal = FIntPoint(GoalX, GoalY);
+	SentGait = Gait;
 	Send(LastMove);
 }
 
@@ -741,6 +1115,26 @@ bool UServerLink::ReadTile(const TCHAR* Name, int32& Out) const
 	Out = Property->IsInteger() ? static_cast<int32>(Property->GetSignedIntPropertyValue(Address))
 		: FMath::RoundToInt32(Property->GetFloatingPointPropertyValue(Address));
 	return true;
+}
+
+bool UServerLink::ReadNumber(const TCHAR* Name, double& Out) const
+{
+	const APawn* Pawn = Hero();
+	const FNumericProperty* Property = Pawn ? FindFProperty<FNumericProperty>(Pawn->GetClass(), Name) : nullptr;
+	if (!Property) { return false; }
+	const void* Address = Property->ContainerPtrToValuePtr<void>(Pawn);
+	Out = Property->IsInteger() ? static_cast<double>(Property->GetSignedIntPropertyValue(Address)) : Property->GetFloatingPointPropertyValue(Address);
+	return true;
+}
+
+void UServerLink::WriteNumber(const TCHAR* Name, double Value) const
+{
+	APawn* Pawn = Hero();
+	const FNumericProperty* Property = Pawn ? FindFProperty<FNumericProperty>(Pawn->GetClass(), Name) : nullptr;
+	if (Property && !Property->IsInteger())
+	{
+		Property->SetFloatingPointPropertyValue(Property->ContainerPtrToValuePtr<void>(Pawn), Value);
+	}
 }
 
 void UServerLink::WriteTile(const TCHAR* Name, int32 Value) const

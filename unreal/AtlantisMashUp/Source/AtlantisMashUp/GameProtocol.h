@@ -6,7 +6,7 @@
 // Little-endian, fixed size per message. The first byte is the message id.
 namespace GameProtocol
 {
-	constexpr uint16 Version = 2;
+	constexpr uint16 Version = 5;
 
 	constexpr uint8 WrongVersion = 1;
 	constexpr uint8 BadSession = 2;
@@ -52,6 +52,7 @@ namespace GameProtocol
 		uint8 FromY = 0;
 		uint8 GoalX = 0;
 		uint8 GoalY = 0;
+		uint8 Gait = 0;
 
 		TArray<uint8> Write() const
 		{
@@ -62,6 +63,7 @@ namespace GameProtocol
 			Put<uint8>(Out, FromY);
 			Put<uint8>(Out, GoalX);
 			Put<uint8>(Out, GoalY);
+			Put<uint8>(Out, Gait);
 			return Out;
 		}
 	};
@@ -74,6 +76,24 @@ namespace GameProtocol
 		{
 			TArray<uint8> Out;
 			Out.Add(Id);
+			return Out;
+		}
+	};
+
+	struct FTeleport
+	{
+		static constexpr uint8 Id = 5;
+		uint8 MapId = 0;
+		uint8 X = 0;
+		uint8 Y = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint8>(Out, MapId);
+			Put<uint8>(Out, X);
+			Put<uint8>(Out, Y);
 			return Out;
 		}
 	};
@@ -120,16 +140,18 @@ namespace GameProtocol
 		uint8 Y = 0;
 		uint8 GoalX = 0;
 		uint8 GoalY = 0;
+		uint8 Gait = 0;
 
 		bool Read(const uint8* Data, int32 Length)
 		{
-			if (Length != 7 || Data[0] != Id) { return false; }
+			if (Length != 8 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			AckSeq = Get<uint16>(In);
 			X = Get<uint8>(In);
 			Y = Get<uint8>(In);
 			GoalX = Get<uint8>(In);
 			GoalY = Get<uint8>(In);
+			Gait = Get<uint8>(In);
 			return true;
 		}
 	};
@@ -158,10 +180,11 @@ namespace GameProtocol
 		uint8 Y = 0;
 		uint8 GoalX = 0;
 		uint8 GoalY = 0;
+		uint8 Gait = 0;
 
 		bool Read(const uint8* Data, int32 Length)
 		{
-			if (Length != 12 || Data[0] != Id) { return false; }
+			if (Length != 13 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			Seq = Get<uint16>(In);
 			HeroId = Get<uint32>(In);
@@ -170,6 +193,7 @@ namespace GameProtocol
 			Y = Get<uint8>(In);
 			GoalX = Get<uint8>(In);
 			GoalY = Get<uint8>(In);
+			Gait = Get<uint8>(In);
 			return true;
 		}
 	};

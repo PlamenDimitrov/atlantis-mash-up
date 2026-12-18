@@ -1,16 +1,18 @@
 {
-  "version": 2,
+  "version": 5,
+  "gaits": "gait: 0 running, 1 walking (half the speed), 2 swimming (running speed, swimming animation). Move: what the player chose, used on maps without zones; State and Actor: what that hero really moves at (zones decide on WaterCity maps: walking in a safe zone, swimming outside).",
   "comment": "The one definition of every game message. Edit here, then run: python protocol/generate.py",
   "messages": [
     {"name": "Enter",    "id": 1, "from": "client", "fields": [["version", "u16"], ["sessionKey", "u64"], ["heroId", "u32"]]},
-    {"name": "Move",     "id": 2, "from": "client", "fields": [["seq", "u16"], ["fromX", "u8"], ["fromY", "u8"], ["goalX", "u8"], ["goalY", "u8"]]},
+    {"name": "Move",     "id": 2, "from": "client", "fields": [["seq", "u16"], ["fromX", "u8"], ["fromY", "u8"], ["goalX", "u8"], ["goalY", "u8"], ["gait", "u8"]]},
     {"name": "Ping",     "id": 3, "from": "client", "fields": []},
+    {"name": "Teleport", "id": 5, "from": "client", "fields": [["mapId", "u8"], ["x", "u8"], ["y", "u8"]]},
     {"name": "Leave",    "id": 4, "from": "client", "fields": []},
 
     {"name": "Welcome",  "id": 65, "from": "server", "fields": [["heroId", "u32"], ["heroClass", "u8"], ["mapId", "u8"], ["x", "u8"], ["y", "u8"]]},
-    {"name": "State",    "id": 66, "from": "server", "fields": [["ackSeq", "u16"], ["x", "u8"], ["y", "u8"], ["goalX", "u8"], ["goalY", "u8"]]},
+    {"name": "State",    "id": 66, "from": "server", "fields": [["ackSeq", "u16"], ["x", "u8"], ["y", "u8"], ["goalX", "u8"], ["goalY", "u8"], ["gait", "u8"]]},
     {"name": "Rejected", "id": 67, "from": "server", "fields": [["reason", "u8"]]},
-    {"name": "Actor",    "id": 68, "from": "server", "fields": [["seq", "u16"], ["heroId", "u32"], ["heroClass", "u8"], ["x", "u8"], ["y", "u8"], ["goalX", "u8"], ["goalY", "u8"]]}
+    {"name": "Actor",    "id": 68, "from": "server", "fields": [["seq", "u16"], ["heroId", "u32"], ["heroClass", "u8"], ["x", "u8"], ["y", "u8"], ["goalX", "u8"], ["goalY", "u8"], ["gait", "u8"]]}
   ],
   "rejectReasons": {"WRONG_VERSION": 1, "BAD_SESSION": 2, "LOGGED_IN_ELSEWHERE": 3, "REMOVED_BY_ADMIN": 4, "BAD_DATA": 5}
 }

@@ -6,7 +6,7 @@ import java.nio.ByteBuffer;
 /** Little-endian, fixed size per message. The first byte is the message id. */
 final class Protocol {
 
-    static final int VERSION = 2;
+    static final int VERSION = 5;
 
     static final int WRONG_VERSION = 1;
     static final int BAD_SESSION = 2;
@@ -14,11 +14,12 @@ final class Protocol {
     static final int REMOVED_BY_ADMIN = 4;
     static final int BAD_DATA = 5;
 
-    sealed interface ClientMessage permits Enter, Move, Ping, Leave {}
+    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, Leave {}
 
     record Enter(int version, long sessionKey, long heroId) implements ClientMessage {}
-    record Move(int seq, int fromX, int fromY, int goalX, int goalY) implements ClientMessage {}
+    record Move(int seq, int fromX, int fromY, int goalX, int goalY, int gait) implements ClientMessage {}
     record Ping() implements ClientMessage {}
+    record Teleport(int mapId, int x, int y) implements ClientMessage {}
     record Leave() implements ClientMessage {}
 
     /** Returns null for anything that is not exactly one well-formed client message. */
@@ -30,8 +31,9 @@ final class Protocol {
         int id = in.get() & 0xFF;
         return switch (id) {
             case 1 -> in.remaining() == 14 ? new Enter(in.getShort() & 0xFFFF, in.getLong(), in.getInt() & 0xFFFFFFFFL) : null;
-            case 2 -> in.remaining() == 6 ? new Move(in.getShort() & 0xFFFF, in.get() & 0xFF, in.get() & 0xFF, in.get() & 0xFF, in.get() & 0xFF) : null;
+            case 2 -> in.remaining() == 7 ? new Move(in.getShort() & 0xFFFF, in.get() & 0xFF, in.get() & 0xFF, in.get() & 0xFF, in.get() & 0xFF, in.get() & 0xFF) : null;
             case 3 -> in.remaining() == 0 ? new Ping() : null;
+            case 5 -> in.remaining() == 3 ? new Teleport(in.get() & 0xFF, in.get() & 0xFF, in.get() & 0xFF) : null;
             case 4 -> in.remaining() == 0 ? new Leave() : null;
             default -> null;
         };
@@ -48,14 +50,15 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] state(int ackSeq, int x, int y, int goalX, int goalY) {
-        ByteBuffer out = ByteBuffer.allocate(7).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] state(int ackSeq, int x, int y, int goalX, int goalY, int gait) {
+        ByteBuffer out = ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 66);
         out.putShort((short) ackSeq);
         out.put((byte) x);
         out.put((byte) y);
         out.put((byte) goalX);
         out.put((byte) goalY);
+        out.put((byte) gait);
         return out.array();
     }
 
@@ -66,8 +69,8 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] actor(int seq, long heroId, int heroClass, int x, int y, int goalX, int goalY) {
-        ByteBuffer out = ByteBuffer.allocate(12).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] actor(int seq, long heroId, int heroClass, int x, int y, int goalX, int goalY, int gait) {
+        ByteBuffer out = ByteBuffer.allocate(13).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 68);
         out.putShort((short) seq);
         out.putInt((int) heroId);
@@ -76,6 +79,7 @@ final class Protocol {
         out.put((byte) y);
         out.put((byte) goalX);
         out.put((byte) goalY);
+        out.put((byte) gait);
         return out.array();
     }
 
