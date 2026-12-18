@@ -2,6 +2,7 @@
 
 #include "GameProtocol.h"
 #include "HeroGear.h"
+#include "PlayerHud.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Common/UdpSocketBuilder.h"
@@ -53,6 +54,11 @@ namespace
 	/** Level of each map id in the database (1 LandCity, 2 WaterCity1, 3 Dungeon). */
 	const TCHAR* MapNames[] = { TEXT("LandCity"), TEXT("WaterCity1"), TEXT("Dungeon") };
 	constexpr int32 TeleportMaps = 3;
+	FString HeroClassName(int32 Number)
+	{
+		static const TCHAR* Names[] = { TEXT("Rifle"), TEXT("Mage"), TEXT("Warrior"), TEXT("Medic") };
+		return Number >= 0 && Number <= 3 ? Names[Number] : TEXT("");
+	}
 	const FLinearColor OnlineGreen(0.1f, 0.85f, 0.25f);
 	const FLinearColor OfflineGrey(0.25f, 0.25f, 0.28f);
 
@@ -102,6 +108,12 @@ void UServerLink::KeepPanelOnScreen()
 	}
 	GEngine->GameViewport->RemoveViewportWidgetContent(Panel.ToSharedRef());
 	GEngine->GameViewport->AddViewportWidgetContent(Panel.ToSharedRef(), 10);
+	if (!Hud)
+	{
+		Hud = MakeShared<FPlayerHud>();
+		Hud->OnOpenInventory = [this]() { Send(GameProtocol::FInventoryRequest().Write()); };
+	}
+	if (State == EState::Online) { Hud->Attach(); } // the screen was cleared by the level change
 	PanelWorld = Current;
 }
 
@@ -113,7 +125,7 @@ void UServerLink::SaveSettings() const
 	GConfig->SetFloat(ConfigSection, TEXT("Yaw"), Yaw, GGameUserSettingsIni);
 	GConfig->SetFloat(ConfigSection, TEXT("Tilt"), Tilt, GGameUserSettingsIni);
 	GConfig->SetInt(ConfigSection, TEXT("Gait"), Gait, GGameUserSettingsIni);
-	GConfig->SetInt(ConfigSection, TEXT("Costume"), Costume, GGameUserSettingsIni);
+	GConfig->SetInt(ConfigSection, TEXT("GearGrade"), Costume, GGameUserSettingsIni);
 	GConfig->SetInt(ConfigSection, TEXT("TeleMap"), TeleMap, GGameUserSettingsIni);
 	GConfig->SetInt(ConfigSection, TEXT("TeleX"), TeleX, GGameUserSettingsIni);
 	GConfig->SetInt(ConfigSection, TEXT("TeleY"), TeleY, GGameUserSettingsIni);
@@ -169,14 +181,14 @@ void UServerLink::BuildPanel()
 	FString Username, Password;
 	GConfig->GetString(ConfigSection, TEXT("Username"), Username, GGameUserSettingsIni);
 	GConfig->GetString(ConfigSection, TEXT("Password"), Password, GGameUserSettingsIni);
-	int32 SavedGait = 0, SavedCostume = 1;
+	int32 SavedGait = 0, SavedCostume = 0;
 	GConfig->GetBool(ConfigSection, TEXT("Expanded"), bExpanded, GGameUserSettingsIni);
 	GConfig->GetInt(ConfigSection, TEXT("Tab"), Tab, GGameUserSettingsIni);
 	GConfig->GetFloat(ConfigSection, TEXT("Zoom"), Zoom, GGameUserSettingsIni);
 	GConfig->GetFloat(ConfigSection, TEXT("Yaw"), Yaw, GGameUserSettingsIni);
 	GConfig->GetFloat(ConfigSection, TEXT("Tilt"), Tilt, GGameUserSettingsIni);
 	GConfig->GetInt(ConfigSection, TEXT("Gait"), SavedGait, GGameUserSettingsIni);
-	GConfig->GetInt(ConfigSection, TEXT("Costume"), SavedCostume, GGameUserSettingsIni);
+	GConfig->GetInt(ConfigSection, TEXT("GearGrade"), SavedCostume, GGameUserSettingsIni);
 	Gait = SavedGait == 1 ? 1 : 0;
 	Costume = SavedCostume == 0 ? 0 : 1;
 	Tab = FMath::Clamp(Tab, 0, 2);
@@ -188,7 +200,7 @@ void UServerLink::BuildPanel()
 	TeleY = FMath::Clamp(TeleY, 0, 255);
 
 	TWeakObjectPtr<UServerLink> Self(this);
-	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 10);
+	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 12);
 	const FLinearColor Selected(0.15f, 0.45f, 0.65f, 1.f), Idle(0.16f, 0.16f, 0.2f, 1.f);
 
 	UsernameBox = SNew(SEditableTextBox).HintText(FText::FromString(TEXT("Username"))).Text(FText::FromString(Username)).Font(Font);
@@ -254,12 +266,12 @@ void UServerLink::BuildPanel()
 	.Padding(FMargin(10.f, 8.f, 0.f, 0.f))
 	.Visibility(EVisibility::SelfHitTestInvisible)
 	[
-		SNew(SBox).WidthOverride(250.f)
+		SNew(SBox).WidthOverride(340.f)
 		[
 			SNew(SBorder)
 			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 			.BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.88f))
-			.Padding(6.f)
+			.Padding(10.f)
 			.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 			.OnMouseButtonUp_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 			[
@@ -328,7 +340,7 @@ void UServerLink::BuildPanel()
 TSharedRef<SWidget> UServerLink::BuildLoginTab()
 {
 	TWeakObjectPtr<UServerLink> Self(this);
-	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 10);
+	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 12);
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2) [ UsernameBox.ToSharedRef() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2) [ PasswordBox.ToSharedRef() ]
@@ -375,7 +387,7 @@ TSharedRef<SWidget> UServerLink::BuildLoginTab()
 TSharedRef<SWidget> UServerLink::BuildEnvironmentTab()
 {
 	TWeakObjectPtr<UServerLink> Self(this);
-	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 10);
+	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 12);
 	const FLinearColor Selected(0.15f, 0.45f, 0.65f, 1.f), Idle(0.16f, 0.16f, 0.2f, 1.f);
 
 	auto Label = [Font, Self](TFunction<FString(UServerLink&)> Text)
@@ -457,7 +469,7 @@ TSharedRef<SWidget> UServerLink::BuildEnvironmentTab()
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ CostumeButton(TEXT("Naked (grade 0)"), 0) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ CostumeButton(TEXT("Grade 0 (leather)"), 0) ]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ CostumeButton(TEXT("Grade 1"), 1) ]
 		];
 }
@@ -465,7 +477,7 @@ TSharedRef<SWidget> UServerLink::BuildEnvironmentTab()
 TSharedRef<SWidget> UServerLink::BuildHeroTab()
 {
 	TWeakObjectPtr<UServerLink> Self(this);
-	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 10);
+	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 12);
 	const FLinearColor Selected(0.15f, 0.45f, 0.65f, 1.f), Idle(0.16f, 0.16f, 0.2f, 1.f);
 	const FLinearColor AimOnColour(0.95f, 0.55f, 0.1f, 1.f);
 
@@ -767,6 +779,7 @@ void UServerLink::Disconnect(const FString& Why)
 	bPickFirst = false;
 	CloseTransports();
 	OtherHeroes::Clear();
+	if (Hud) { Hud->Hide(); }
 	State = EState::Offline;
 	PendingPlace.Reset();
 	TravelTo.Reset();
@@ -850,6 +863,11 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		PendingPlace = Tile;
 		SentGoal = Tile;
 		bMoveUnacked = false;
+		if (Hud)
+		{
+			Hud->SetHero(HeroName, HeroClassName(Welcome.HeroClass));
+			Hud->Attach();
+		}
 		SetStatus(FString::Printf(TEXT("%s in %s, over %s"), *HeroName, *MapName(Welcome.MapId), Udp ? TEXT("UDP") : TEXT("TCP")));
 		const FString Level = TEXT("L_") + MapName(Welcome.MapId);
 		if (TravelTo.IsEmpty() && LevelName() != Level)
@@ -879,6 +897,21 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 				// Without this the server walks on and pulls the hero after it again and again.
 				SentGoal = FIntPoint(MAX_int32, MAX_int32);
 			}
+		}
+	}
+	else if (GameProtocol::FVitals Vitals; Vitals.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		if (Hud) { Hud->SetVitals(Vitals.Hp, Vitals.MaxHp, Vitals.Mana, Vitals.MaxMana); }
+	}
+	else if (GameProtocol::FInventoryItem Entry; Entry.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		if (Hud)
+		{
+			FPlayerHud::FItem Item;
+			Item.InstanceId = Entry.InstanceId; Item.Id = Entry.ItemId; Item.X = Entry.X; Item.Y = Entry.Y; Item.Quantity = Entry.Quantity; Item.bEquipped = Entry.Equipped != 0;
+			Hud->AddItem(Entry.Index, Entry.Count, Item);
 		}
 	}
 	else if (Actor.Read(Data, Length) && State == EState::Online)
@@ -966,6 +999,11 @@ void UServerLink::Tick(float DeltaTime)
 		{
 			LastMoveSent = Now;
 			Send(LastMove);
+		}
+		if (Hud && Hud->NeedsInventory() && Now - LastInventoryAsk > 1.0) // UDP can lose a message
+		{
+			LastInventoryAsk = Now;
+			Send(GameProtocol::FInventoryRequest().Write());
 		}
 		if (TravelTo.IsEmpty()) { Follow(Now); }
 		break;

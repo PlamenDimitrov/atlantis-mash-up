@@ -9,6 +9,7 @@ class FSocket;
 class FInternetAddr;
 class IWebSocket;
 class SWidget;
+class FPlayerHud;
 class SEditableTextBox;
 class SVerticalBox;
 template <typename ItemType> class SComboBox;
@@ -100,6 +101,9 @@ private:
 	EState State = EState::Offline;
 	FString Status = TEXT("Not connected");
 	TSharedPtr<SWidget> Panel;
+	/** Health and mana, the Inventory button and the inventory window. */
+	TSharedPtr<FPlayerHud> Hud;
+	double LastInventoryAsk = 0;
 	TSharedPtr<SEditableTextBox> UsernameBox, PasswordBox;
 	TArray<TSharedPtr<uint32>> HeroOptions;
 	TSharedPtr<SComboBox<TSharedPtr<uint32>>> HeroCombo;
@@ -114,7 +118,7 @@ private:
 	float Tilt = 50.f;             // degrees looking down: 15..85
 	uint8 Gait = 0;                // the player's choice on a map without zones: 0 running, 1 walking (half the speed)
 	uint8 ServerGait = 0;          // what the server says the hero moves at: 0 running, 1 walking, 2 swimming (WaterCity zones)
-	uint8 Costume = 1;             // 0 naked (grade 0), 1 grade 1 gear (see HeroGear.h)
+	uint8 Costume = 0;             // gear grade worn: 0 basic leather (the default), 1 the first armour set (see HeroGear.h)
 	TWeakObjectPtr<APawn> CameraPawn;
 	TWeakObjectPtr<UWorld> PanelWorld;
 	TArray<FHeroEntry> Heroes;

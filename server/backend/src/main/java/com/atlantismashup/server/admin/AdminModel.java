@@ -17,11 +17,41 @@ final class AdminModel {
 
     record GameMap(int id, String name) {}
 
-    record Meta(List<GameMap> maps, HeroClass[] heroClasses, int maxHeroes) {}
+    record Meta(List<GameMap> maps, HeroClass[] heroClasses, int maxHeroes, int inventoryWidth, int inventoryHeight) {}
 
     /** online is null when the hero is not in the world, else "UDP" or "TCP". */
     record Hero(long id, long accountId, int slot, String name, HeroClass heroClass, int mapId, int tileX, int tileY, int level,
-            String online) {}
+            int hp, int maxHp, int mana, int maxMana, String online) {}
+
+    record Stats(
+            @Min(1) @Max(999) Integer level,
+            @NotNull @Min(1) @Max(100000) Integer maxHp,
+            @NotNull @Min(0) Integer hp,
+            @NotNull @Min(0) @Max(100000) Integer maxMana,
+            @NotNull @Min(0) Integer mana) {} // level unchanged when left out
+
+    enum Slot { HELM, ARMOR, GLOVES, PANTS, BOOTS, WEAPON, OFFHAND, POTION }
+
+    /**
+     * heroClass is null when every hero can use the item (potions). Grade 0 is the basic clothes under the gear: listed,
+     * but never equipped. Width and height are the cells the item takes in the inventory grid.
+     */
+    record Item(int id, String code, String name, String description, HeroClass heroClass, Slot slot, int grade,
+            int width, int height, boolean equippable, long imageVersion) {}
+
+    record ItemEdit(
+            @NotNull @Size(min = 1, max = 40, message = "must be 1-40 characters") String name,
+            @NotNull @Size(max = 300, message = "must be at most 300 characters") String description) {}
+
+    /** One item a hero carries. */
+    /** x and y are the top left cell in the inventory grid; null while the item is worn. */
+    record Carried(long id, int itemId, boolean equipped, int quantity, Integer x, Integer y) {}
+
+    record Cell(@NotNull @Min(0) @Max(15) Integer x, @NotNull @Min(0) @Max(39) Integer y) {}
+
+    record Give(@NotNull Integer itemId) {}
+
+    record Equip(@NotNull Boolean equipped) {}
 
     record User(long id, String username, Instant createdAt, List<Hero> heroes) {}
 

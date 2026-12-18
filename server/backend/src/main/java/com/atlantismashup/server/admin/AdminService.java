@@ -110,6 +110,15 @@ class AdminService {
         world.teleport(id, to.mapId(), to.tileX(), to.tileY());
     }
 
+    /** Level, health and mana. Health and mana cannot be above their maximum. */
+    void setStats(long id, AdminModel.Stats stats) {
+        if (stats.hp() > stats.maxHp() || stats.mana() > stats.maxMana()) {
+            throw new ResponseStatusException(BAD_REQUEST, "Health and mana cannot be above their maximum");
+        }
+        require(db.sql("UPDATE hero SET level = coalesce(?, level), max_hp = ?, hp = ?, max_mana = ?, mana = ? WHERE id = ?")
+                .params(stats.level(), stats.maxHp(), stats.hp(), stats.maxMana(), stats.mana(), id).update(), "Character");
+    }
+
     void deleteHero(long id) {
         require(db.sql("DELETE FROM hero WHERE id = ?").param(id).update(), "Character");
         world.kickHero(id);
@@ -121,7 +130,7 @@ class AdminService {
                 .stream().map(h -> {
                     World.Live at = world.bots().get(h.id());
                     return at == null ? h : new Hero(h.id(), 0, 0, h.name(), h.heroClass(), at.mapId(), at.x(), at.y(),
-                            h.level(), null);
+                            h.level(), h.hp(), h.maxHp(), h.mana(), h.maxMana(), null);
                 }).toList();
     }
 
@@ -171,13 +180,14 @@ class AdminService {
     private static Hero hero(ResultSet rs, int row) throws SQLException {
         return new Hero(rs.getLong("id"), rs.getLong("account_id"), rs.getInt("slot"), rs.getString("name"),
                 HeroClass.valueOf(rs.getString("hero_class")),
-                rs.getInt("map_id"), rs.getInt("tile_x"), rs.getInt("tile_y"), rs.getInt("level"), null);
+                rs.getInt("map_id"), rs.getInt("tile_x"), rs.getInt("tile_y"), rs.getInt("level"),
+                rs.getInt("hp"), rs.getInt("max_hp"), rs.getInt("mana"), rs.getInt("max_mana"), null);
     }
 
     /** A hero in the world is newer in memory than in the database. */
     private Hero live(Hero h) {
         World.Live live = world.online().get(h.id());
         return live == null ? h : new Hero(h.id(), h.accountId(), h.slot(), h.name(), h.heroClass(),
-                live.mapId(), live.x(), live.y(), h.level(), live.transport());
+                live.mapId(), live.x(), live.y(), h.level(), h.hp(), h.maxHp(), h.mana(), h.maxMana(), live.transport());
     }
 }

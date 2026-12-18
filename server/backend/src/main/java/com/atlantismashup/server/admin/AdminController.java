@@ -10,10 +10,14 @@ import com.atlantismashup.server.admin.AdminModel.NewUser;
 import com.atlantismashup.server.admin.AdminModel.Position;
 import com.atlantismashup.server.admin.AdminModel.User;
 import jakarta.validation.Valid;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -34,14 +38,16 @@ import org.springframework.web.server.ResponseStatusException;
 class AdminController {
 
     private final AdminService service;
+    private final ItemService items;
 
-    AdminController(AdminService service) {
+    AdminController(AdminService service, ItemService items) {
         this.service = service;
+        this.items = items;
     }
 
     @GetMapping("/meta")
     Meta meta() {
-        return new Meta(service.maps(), HeroClass.values(), AdminModel.MAX_HEROES);
+        return new Meta(service.maps(), HeroClass.values(), AdminModel.MAX_HEROES, ItemService.GRID_W, ItemService.GRID_H);
     }
 
     @GetMapping("/users")
@@ -71,6 +77,76 @@ class AdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void moveHero(@PathVariable long id, @Valid @RequestBody Position to) {
         service.moveHero(id, to);
+    }
+
+    @PutMapping("/characters/{id}/stats")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void stats(@PathVariable long id, @Valid @RequestBody AdminModel.Stats stats) {
+        service.setStats(id, stats);
+    }
+
+    @GetMapping("/characters/{id}/items")
+    List<AdminModel.Carried> carried(@PathVariable long id) {
+        return items.carried(id);
+    }
+
+    @PostMapping("/characters/{id}/items")
+    @ResponseStatus(HttpStatus.CREATED)
+    void give(@PathVariable long id, @Valid @RequestBody AdminModel.Give give) {
+        items.give(id, give.itemId());
+    }
+
+    @DeleteMapping("/characters/{id}/items/{instanceId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void take(@PathVariable long id, @PathVariable long instanceId) {
+        items.take(id, instanceId);
+    }
+
+    @PutMapping("/characters/{id}/items/{instanceId}/equipped")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void equip(@PathVariable long id, @PathVariable long instanceId, @Valid @RequestBody AdminModel.Equip equip) {
+        items.equip(id, instanceId, equip.equipped());
+    }
+
+    @PutMapping("/characters/{id}/items/{instanceId}/position")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void move(@PathVariable long id, @PathVariable long instanceId, @Valid @RequestBody AdminModel.Cell to) {
+        items.move(id, instanceId, to.x(), to.y());
+    }
+
+    @GetMapping("/items")
+    List<AdminModel.Item> items() {
+        return items.items();
+    }
+
+    @PutMapping("/items/{id}")
+    AdminModel.Item editItem(@PathVariable int id, @Valid @RequestBody AdminModel.ItemEdit edit) {
+        return items.edit(id, edit);
+    }
+
+    @GetMapping("/items/{id}/thumb")
+    ResponseEntity<byte[]> thumb(@PathVariable int id) {
+        return picture(items.picture(id, true));
+    }
+
+    @GetMapping("/items/{id}/image")
+    ResponseEntity<byte[]> image(@PathVariable int id) {
+        return picture(items.picture(id, false));
+    }
+
+    /** The body is the picture file itself (PNG or JPEG). */
+    @PutMapping(value = "/items/{id}/image", consumes = MediaType.ALL_VALUE)
+    AdminModel.Item setImage(@PathVariable int id, @RequestBody byte[] file) {
+        return items.setPicture(id, file);
+    }
+
+    private static ResponseEntity<byte[]> picture(byte[] bytes) {
+        if (bytes == null) {
+            return ResponseEntity.notFound().build();
+        }
+        // The page asks with ?v=<version>, so a new picture has a new address and the old one can be kept for long.
+        return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.maxAge(Duration.ofDays(30)))
+                .body(bytes);
     }
 
     @DeleteMapping("/characters/{id}")

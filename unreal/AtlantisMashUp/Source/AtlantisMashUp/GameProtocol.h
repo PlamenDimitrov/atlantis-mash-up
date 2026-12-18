@@ -6,7 +6,7 @@
 // Little-endian, fixed size per message. The first byte is the message id.
 namespace GameProtocol
 {
-	constexpr uint16 Version = 5;
+	constexpr uint16 Version = 7;
 
 	constexpr uint8 WrongVersion = 1;
 	constexpr uint8 BadSession = 2;
@@ -98,6 +98,18 @@ namespace GameProtocol
 		}
 	};
 
+	struct FInventoryRequest
+	{
+		static constexpr uint8 Id = 6;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			return Out;
+		}
+	};
+
 	struct FLeave
 	{
 		static constexpr uint8 Id = 4;
@@ -166,6 +178,54 @@ namespace GameProtocol
 			if (Length != 2 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			Reason = Get<uint8>(In);
+			return true;
+		}
+	};
+
+	struct FVitals
+	{
+		static constexpr uint8 Id = 69;
+		uint32 Hp = 0;
+		uint32 MaxHp = 0;
+		uint32 Mana = 0;
+		uint32 MaxMana = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 17 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			Hp = Get<uint32>(In);
+			MaxHp = Get<uint32>(In);
+			Mana = Get<uint32>(In);
+			MaxMana = Get<uint32>(In);
+			return true;
+		}
+	};
+
+	struct FInventoryItem
+	{
+		static constexpr uint8 Id = 70;
+		uint16 Index = 0;
+		uint16 Count = 0;
+		uint32 InstanceId = 0;
+		uint16 ItemId = 0;
+		uint8 X = 0;
+		uint8 Y = 0;
+		uint16 Quantity = 0;
+		uint8 Equipped = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 16 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			Index = Get<uint16>(In);
+			Count = Get<uint16>(In);
+			InstanceId = Get<uint32>(In);
+			ItemId = Get<uint16>(In);
+			X = Get<uint8>(In);
+			Y = Get<uint8>(In);
+			Quantity = Get<uint16>(In);
+			Equipped = Get<uint8>(In);
 			return true;
 		}
 	};

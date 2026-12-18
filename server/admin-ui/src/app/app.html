@@ -1,138 +1,74 @@
 <header>
   <h1>Atlantis MashUp <span>Admin</span></h1>
-  <nav>
-    <button type="button" [class.active]="tab() === 'users'" (click)="show('users')">Users</button>
-    <button type="button" [class.active]="tab() === 'bots'" (click)="show('bots')">Bots</button>
+  <nav aria-label="Sections">
+    <button type="button" [class.active]="tab() === 'users'" (click)="show('users')"><b aria-hidden="true">&#9786;</b>Users</button>
+    <button type="button" [class.active]="tab() === 'bots'" (click)="show('bots')"><b aria-hidden="true">&#9881;</b>Bots</button>
+    <button type="button" [class.active]="tab() === 'items'" (click)="show('items')"><b aria-hidden="true">&#9876;</b>Items</button>
   </nav>
-  <button type="button" [disabled]="busy()" (click)="refresh()">Refresh</button>
-  <p role="status" [class.error]="message()?.error">{{ message()?.text }}</p>
+  <button type="button" class="refresh" [disabled]="busy()" (click)="refresh()">Refresh</button>
 </header>
+@if (message(); as m) {
+  <p role="status" class="toast" [class.error]="m.error">{{ m.text }}</p>
+}
 
 @if (tab() === 'users') {
-<main>
-  <section class="users">
-    <h2>Users <small>{{ users().length }}</small></h2>
-    <form (ngSubmit)="addUser()" #userForm="ngForm">
-      <input name="username" aria-label="Username" placeholder="Username" autocomplete="off"
-        [(ngModel)]="newUser.username" required pattern="[A-Za-z0-9_]{3,20}" />
-      <input name="password" aria-label="Password" placeholder="Password" type="password" autocomplete="new-password"
-        [(ngModel)]="newUser.password" required minlength="4" maxlength="64" />
-      <p class="hint">Name: 3-20 letters, digits or _. Password: at least 4 characters.</p>
-      <button class="primary" [disabled]="busy() || userForm.invalid">Add user</button>
-    </form>
-
-    <input class="search" type="search" aria-label="Search users and characters" placeholder="Search user or character"
-      [ngModel]="search()" (ngModelChange)="search.set($event)" />
-    <ul>
-      @for (user of shown(); track user.id) {
-        <li>
-          <button class="row" [class.active]="user.id === selectedId()" (click)="select(user.id)">
-            <span>{{ user.username }}</span>
-            <span>
-              @if (isOnline(user)) {
-                <span class="online">●</span>
-              }
-              <small>{{ user.heroes.length }}/{{ meta().maxHeroes }}</small>
-            </span>
-          </button>
-        </li>
-      } @empty {
-        <li class="hint">{{ users().length ? 'Nothing found.' : 'No users yet. Add the first one above.' }}</li>
-      }
-    </ul>
-  </section>
-
-  <section class="detail">
-    @if (selected(); as user) {
+<main [class.has-detail]="selected()" [class.single]="true">
+  @if (!selected()) {
+    <section class="users">
       <div class="title">
-        <h2>{{ user.username }} <small>{{ user.heroes.length }} of {{ meta().maxHeroes }} characters</small></h2>
+        <h2>Users <small>{{ users().length }}</small></h2>
+        <button class="primary" (click)="openAddUser()">+ Add user</button>
+      </div>
+      <ul>
+        @for (user of users(); track user.id) {
+          <li>
+            <button class="row" (click)="select(user.id)">
+              <span>{{ user.username }}</span>
+              <span>
+                @if (isOnline(user)) { <span class="online">●</span> }
+                <small>{{ user.heroes.length }}/{{ meta().maxHeroes }} heroes ›</small>
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="hint">No users yet. Add the first one with the button above.</li>
+        }
+      </ul>
+    </section>
+  } @else if (selected(); as user) {
+    <section class="detail">
+      <button type="button" class="back show" (click)="select(null)">&#8249; All users</button>
+      <div class="title">
+        <h2>{{ user.username }} <small>{{ user.heroes.length }} of {{ meta().maxHeroes }} heroes</small></h2>
         <button class="danger" [disabled]="busy()" (click)="deleteUser(user)">
-          {{ confirming() === 'user' + user.id ? 'Delete user and all characters?' : 'Delete user' }}
+          {{ confirming() === 'user' + user.id ? 'Sure?' : 'Delete user' }}
         </button>
       </div>
-
-      @if (user.heroes.length) {
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr><th>Slot</th><th>Name</th><th>Class</th><th>Level</th><th>Map</th><th>X</th><th>Y</th><th></th></tr>
-            </thead>
-            <tbody>
-              @for (hero of user.heroes; track hero.id) {
-                <tr>
-                  <td>{{ hero.slot }}</td>
-                  <td>
-                    <strong>{{ hero.name }}</strong>
-                    @if (hero.online) {
-                      <span class="online">● online ({{ hero.online }})</span>
-                    }
-                  </td>
-                  <td>{{ title(hero.heroClass) }}</td>
-                  <td><input type="number" min="1" max="999" [attr.aria-label]="'Level of ' + hero.name" [(ngModel)]="hero.level" /></td>
-                  <td>
-                    <select [attr.aria-label]="'Map of ' + hero.name" [(ngModel)]="hero.mapId">
-                      @for (map of meta().maps; track map.id) {
-                        <option [ngValue]="map.id">{{ map.name }}</option>
-                      }
-                    </select>
-                  </td>
-                  <td><input type="number" min="0" max="255" [attr.aria-label]="'X of ' + hero.name" [(ngModel)]="hero.tileX" /></td>
-                  <td><input type="number" min="0" max="255" [attr.aria-label]="'Y of ' + hero.name" [(ngModel)]="hero.tileY" /></td>
-                  <td class="actions">
-                    <button [disabled]="busy()" (click)="saveHero(hero)">Save</button>
-                    <button class="danger" [disabled]="busy()" (click)="deleteHero(hero)">
-                      {{ confirming() === 'hero' + hero.id ? 'Really delete?' : 'Delete' }}
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      } @else {
-        <p class="hint">This user has no characters yet.</p>
-      }
-
-      @if (freeSlots() > 0) {
-        <h3>Add character</h3>
-        <form class="hero" (ngSubmit)="addHero(user)" #heroForm="ngForm">
-          <label>Name
-            <input name="name" autocomplete="off" [(ngModel)]="newHero.name" required pattern="[A-Za-z0-9]{3,16}" />
-          </label>
-          <label>Class
-            <select name="heroClass" [(ngModel)]="newHero.heroClass">
-              @for (c of meta().heroClasses; track c) {
-                <option [ngValue]="c">{{ title(c) }}</option>
-              }
-            </select>
-          </label>
-          <label>Map
-            <select name="mapId" [(ngModel)]="newHero.mapId">
-              @for (map of meta().maps; track map.id) {
-                <option [ngValue]="map.id">{{ map.name }}</option>
-              }
-            </select>
-          </label>
-          <label>X <input name="tileX" type="number" min="0" max="255" required [(ngModel)]="newHero.tileX" /></label>
-          <label>Y <input name="tileY" type="number" min="0" max="255" required [(ngModel)]="newHero.tileY" /></label>
-          <button class="primary" [disabled]="busy() || heroForm.invalid">Add character</button>
-        </form>
-        <p class="hint">Name: 3-16 letters or digits. X and Y are tiles, 0 to 255; 128 is the middle of the map.</p>
-      } @else {
-        <p class="hint">All {{ meta().maxHeroes }} character slots are used.</p>
-      }
-    } @else {
-      <p class="hint">Select a user to see their characters.</p>
-    }
-  </section>
+      <div class="herogrid">
+        @for (hero of user.heroes; track hero.id) {
+          <button type="button" class="herobox" (click)="openEdit(hero)" [attr.aria-label]="'Edit ' + hero.name">
+            <strong>{{ hero.name }}</strong>
+            <span class="tag">{{ title(hero.heroClass) }}</span>
+            <small>Level {{ hero.level }}</small>
+            <small>{{ mapName(hero.mapId) }} · {{ hero.tileX }}, {{ hero.tileY }}</small>
+            @if (hero.online) { <span class="online">● {{ hero.online }}</span> }
+          </button>
+        }
+        <button type="button" class="herobox add" [disabled]="busy() || freeSlots() === 0" (click)="openAddHero()">
+          <strong>+</strong><small>Add hero</small>
+        </button>
+      </div>
+      <p class="hint">Tap a hero to edit it.</p>
+    </section>
+  }
 </main>
-} @else {
+} @else if (tab() === 'bots') {
 <main class="wide">
   <section>
     <h2>Bots <small>{{ bots().length }}</small></h2>
-    <form class="hero bots" (ngSubmit)="generateBots()" #botForm="ngForm">
+    <form class="fields bots" (ngSubmit)="generateBots()" #botForm="ngForm">
       <label>How many
-        <input name="count" type="number" min="1" max="200" required [(ngModel)]="botCount" />
+        <input name="count" type="number" inputmode="numeric" min="1" max="200" required [(ngModel)]="botCount" />
       </label>
       <label>Map
         <select name="map" [(ngModel)]="botMap">
@@ -147,42 +83,277 @@
     <p class="hint">Up to 200 at a time, 1000 in all. Name, class, level and place are random. Bots wander near their place.</p>
 
     @if (bots().length) {
-      <div class="title bots">
+      <div class="buttons">
         <button class="danger" [disabled]="busy() || !ticked().size" (click)="deleteTicked()">
           {{ confirming() === 'ticked' ? 'Really delete ' + ticked().size + '?' : 'Delete selected (' + ticked().size + ')' }}
         </button>
         <button class="danger" [disabled]="busy()" (click)="deleteAllBots()">
           {{ confirming() === 'allbots' ? 'Really delete all ' + bots().length + '?' : 'Delete all' }}
         </button>
+        <label class="check"><input type="checkbox" [checked]="ticked().size === bots().length"
+          (change)="tickAll($any($event.target).checked)" /> Select all</label>
       </div>
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th><input type="checkbox" aria-label="Select all bots" [checked]="ticked().size === bots().length"
-                (change)="tickAll($any($event.target).checked)" /></th>
-              <th>Name</th><th>Class</th><th>Level</th><th>Map</th><th>X</th><th>Y</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (bot of bots(); track bot.id) {
-              <tr>
-                <td><input type="checkbox" [attr.aria-label]="'Select ' + bot.name" [checked]="ticked().has(bot.id)"
-                  (change)="tick(bot.id, $any($event.target).checked)" /></td>
-                <td>{{ bot.name }}</td>
-                <td>{{ title(bot.heroClass) }}</td>
-                <td>{{ bot.level }}</td>
-                <td>{{ mapName(bot.mapId) }}</td>
-                <td>{{ bot.tileX }}</td>
-                <td>{{ bot.tileY }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+      <ul class="botlist">
+        @for (bot of bots(); track bot.id) {
+          <li>
+            <label class="botrow">
+              <input type="checkbox" [attr.aria-label]="'Select ' + bot.name" [checked]="ticked().has(bot.id)"
+                (change)="tick(bot.id, $any($event.target).checked)" />
+              <strong>{{ bot.name }}</strong>
+              <span class="tag">{{ title(bot.heroClass) }}</span>
+              <small>level {{ bot.level }} · {{ mapName(bot.mapId) }} {{ bot.tileX }},{{ bot.tileY }}</small>
+            </label>
+          </li>
+        }
+      </ul>
     } @else {
       <p class="hint">No bots yet.</p>
     }
   </section>
 </main>
+} @else {
+<main class="wide items">
+  @if (editing(); as item) {
+    <section class="editor">
+      <button type="button" class="back show" (click)="edit(null)">&#8249; All items</button>
+      <div class="title">
+        <h2>{{ item.name }} <small>{{ title(item.heroClass) }} · {{ item.slot.toLowerCase() }} · grade {{ item.grade }}</small></h2>
+      </div>
+      <div class="edit-view">
+        <figure class="big">
+          @if (item.imageVersion) {
+            <a [href]="image(item)" target="_blank" rel="noopener" title="Open the full picture">
+              <img [src]="image(item)" [alt]="item.name" />
+            </a>
+          } @else {
+            <div class="nopic">No picture yet</div>
+          }
+          <figcaption>
+            <label class="upload">
+              <input type="file" accept="image/png,image/jpeg" #file (change)="uploadPicture(item, file)" [disabled]="busy()" />
+              <span class="button primary">{{ item.imageVersion ? 'Upload a new picture' : 'Upload a picture' }}</span>
+            </label>
+            <small>PNG or JPEG, square works best. Kept up to 1024 px; the 128 px thumbnail is made from it.</small>
+          </figcaption>
+        </figure>
+        <div class="form">
+          <label>Name
+            <input [(ngModel)]="draft.name" maxlength="40" autocomplete="off" />
+          </label>
+          <label>Description
+            <textarea [(ngModel)]="draft.description" rows="4" maxlength="300"></textarea>
+          </label>
+          <dl>
+            <dt>Class</dt><dd>{{ title(item.heroClass) }}</dd>
+            <dt>Slot</dt><dd>{{ item.slot.toLowerCase() }}</dd>
+            <dt>Grade</dt><dd>{{ item.grade }}</dd>
+            <dt>Inventory size</dt><dd><span class="cells" [style.--w]="item.width" [style.--h]="item.height"></span> {{ item.width }} wide × {{ item.height }} high</dd>
+            <dt>Can be equipped</dt><dd>{{ item.equippable ? 'yes' : 'no: grade 0 is the basic clothes under the gear' }}</dd>
+            <dt>Unreal asset</dt><dd><code>{{ item.code }}</code></dd>
+          </dl>
+          <div class="buttons">
+            <button class="primary" [disabled]="busy() || !draft.name.trim()" (click)="saveItem(item)">Save</button>
+            <button (click)="edit(null)">Close</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <section>
+      <h2>Items <small>{{ shownItems().length }} of {{ items().length }}</small></h2>
+      <div class="filters">
+        <input class="search" type="search" aria-label="Search items" placeholder="Search items"
+          [ngModel]="itemSearch()" (ngModelChange)="itemSearch.set($event)" />
+        <select aria-label="Class" [ngModel]="itemClass()" (ngModelChange)="itemClass.set($event)">
+          <option value="">All classes</option>
+          @for (c of meta().heroClasses; track c) {
+            <option [value]="c">{{ title(c) }}</option>
+          }
+        </select>
+        <select aria-label="Slot" [ngModel]="itemSlot()" (ngModelChange)="itemSlot.set($event)">
+          <option value="">All slots</option>
+          @for (s of slots; track s) {
+            <option [value]="s">{{ title(s) }}</option>
+          }
+        </select>
+        <select aria-label="Grade" [ngModel]="itemGrade()" (ngModelChange)="itemGrade.set($event)">
+          <option value="">All grades</option>
+          <option value="0">Grade 0 (not equippable)</option>
+          <option value="1">Grade 1</option>
+        </select>
+      </div>
+      <div class="grid">
+        @for (item of shownItems(); track item.id) {
+          <button type="button" class="tile" [class.base]="!item.equippable" (click)="edit(item)">
+            @if (item.imageVersion) {
+              <img class="thumb" [src]="thumb(item)" [alt]="item.name" width="128" height="128" loading="lazy" />
+            } @else {
+              <span class="thumb nopic">no picture</span>
+            }
+            <strong>{{ item.name }}</strong>
+            <small>{{ item.heroClass ? title(item.heroClass) : 'all' }} · {{ item.slot.toLowerCase() }} · {{ item.width }}×{{ item.height }}</small>
+            <span class="grade" [class.g0]="item.grade === 0">grade {{ item.grade }}{{ item.grade === 0 ? ' · base' : '' }}</span>
+          </button>
+        } @empty {
+          <p class="hint">No items match.</p>
+        }
+      </div>
+      <p class="hint">Sizes are cells in the inventory grid: armour pieces 2×2, weapons 1×3, shields 2×2, the pistol 1×2, potions 1×1. Grade 0 is the basic leather clothes every hero wears: listed, never equipped, the server refuses it. Tap an item to edit it and change its picture.</p>
+    </section>
+  }
+</main>
+}
+
+@if (modal()) {
+  <div class="backdrop" (click)="closeModal()">
+    <div class="sheet" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      @switch (modal()) {
+        @case ('user') {
+          <div class="sheet-head"><h2>Add user</h2><button class="x" aria-label="Close" (click)="closeModal()">&#10005;</button></div>
+          <form class="form" (ngSubmit)="addUser()" #userForm="ngForm">
+            <label>Username
+              <input name="username" autocomplete="off" [(ngModel)]="newUser.username" required pattern="[A-Za-z0-9_]{3,20}" />
+            </label>
+            <label>Password
+              <input name="password" type="password" autocomplete="new-password" [(ngModel)]="newUser.password" required minlength="4" maxlength="64" />
+            </label>
+            <p class="hint">Name: 3-20 letters, digits or _. Password: at least 4 characters.</p>
+            <div class="buttons">
+              <button class="primary" [disabled]="busy() || userForm.invalid">Add user</button>
+              <button type="button" (click)="closeModal()">Cancel</button>
+            </div>
+          </form>
+        }
+        @case ('hero') {
+          <div class="sheet-head"><h2>Add character</h2><button class="x" aria-label="Close" (click)="closeModal()">&#10005;</button></div>
+          @if (selected(); as user) {
+            <form class="form" (ngSubmit)="addHero(user)" #heroForm="ngForm">
+              <label>Name
+                <input name="name" autocomplete="off" [(ngModel)]="newHero.name" required pattern="[A-Za-z0-9]{3,16}" />
+              </label>
+              <div class="fields two">
+                <label>Class
+                  <select name="heroClass" [(ngModel)]="newHero.heroClass">
+                    @for (c of meta().heroClasses; track c) {
+                      <option [ngValue]="c">{{ title(c) }}</option>
+                    }
+                  </select>
+                </label>
+                <label>Map
+                  <select name="mapId" [(ngModel)]="newHero.mapId">
+                    @for (map of meta().maps; track map.id) {
+                      <option [ngValue]="map.id">{{ map.name }}</option>
+                    }
+                  </select>
+                </label>
+                <label>X <input name="tileX" type="number" inputmode="numeric" min="0" max="255" required [(ngModel)]="newHero.tileX" /></label>
+                <label>Y <input name="tileY" type="number" inputmode="numeric" min="0" max="255" required [(ngModel)]="newHero.tileY" /></label>
+              </div>
+              <p class="hint">Name: 3-16 letters or digits. X and Y are tiles, 0 to 255; 128 is the middle. New characters start with 300 health and 300 mana.</p>
+              <div class="buttons">
+                <button class="primary" [disabled]="busy() || heroForm.invalid">Add character</button>
+                <button type="button" (click)="closeModal()">Cancel</button>
+              </div>
+            </form>
+          }
+        }
+        @case ('edit') {
+          @if (editHero(); as h) {
+            <div class="sheet-head">
+              <h2>{{ h.name }} <span class="tag">{{ title(h.heroClass) }}</span>
+                @if (h.online) { <span class="online">● online ({{ h.online }})</span> }</h2>
+              <button class="x" aria-label="Close" (click)="closeModal()">&#10005;</button>
+            </div>
+            <div class="form">
+              <h3>Status</h3>
+              <div class="fields two">
+                <label>Level <input type="number" inputmode="numeric" min="1" max="999" [(ngModel)]="h.level" /></label>
+                <label>Map
+                  <select [(ngModel)]="h.mapId">
+                    @for (map of meta().maps; track map.id) {
+                      <option [ngValue]="map.id">{{ map.name }}</option>
+                    }
+                  </select>
+                </label>
+                <label>X <input type="number" inputmode="numeric" min="0" max="255" [(ngModel)]="h.tileX" /></label>
+                <label>Y <input type="number" inputmode="numeric" min="0" max="255" [(ngModel)]="h.tileY" /></label>
+              </div>
+
+              <div class="invlayout">
+                <div class="doll">
+                  <h3>Equipment</h3>
+                  <div class="dollgrid">
+                    @for (d of doll; track d.slot) {
+                      @let w = wornIn(d.slot);
+                      <button type="button" class="dslot {{ d.slot.toLowerCase() }}" [class.on]="w" [class.sel]="w && w.id === picked()"
+                        [attr.aria-label]="d.label + (w ? ': ' + w.item.name : ': empty')" [title]="w ? w.item.name : d.label"
+                        [disabled]="!w" (click)="w && pick(w.id, $event)">
+                        @if (w) {
+                          <img [src]="thumb(w.item)" [alt]="" loading="lazy" onerror="this.style.display='none'" />
+                        }
+                        <span>{{ d.label }}</span>
+                      </button>
+                    }
+                  </div>
+                  <p class="hint">Empty means the hero wears the basic leather clothes, which never come off.</p>
+                </div>
+                <div class="backpack">
+                  <h3>Backpack <small>{{ pack().length }} items · {{ meta().inventoryWidth }}×{{ meta().inventoryHeight }} cells</small></h3>
+                  <div class="packbar">
+                    @if (pickedEntry(); as e) {
+                      <div class="what">
+                        <strong>{{ e.item.name }}{{ e.quantity > 1 ? ' ×' + e.quantity : '' }}</strong>
+                        <small>
+                          <span class="cells" [style.--w]="e.item.width" [style.--h]="e.item.height"></span>
+                          {{ e.item.width }}×{{ e.item.height }} · id {{ e.id }}{{ e.equipped ? ' · worn' : ' · tap a cell to move it' }}
+                        </small>
+                      </div>
+                      @if (e.item.slot !== 'POTION') {
+                        <button [disabled]="busy()" (click)="equip(h, e.id, !e.equipped)">{{ e.equipped ? 'Take off' : 'Equip' }}</button>
+                      }
+                      <button class="danger" [disabled]="busy()" (click)="take(h, e.id)">{{ e.quantity > 1 ? 'Remove one' : 'Remove' }}</button>
+                    } @else {
+                      <span class="hint">Tap an item, then a cell to move it.</span>
+                    }
+                  </div>
+                  <div class="packwrap">
+                    <div class="pack" (click)="moveTo(h, $event)" [style.--cols]="meta().inventoryWidth" [style.--rows]="meta().inventoryHeight">
+                      @for (e of pack(); track e.id) {
+                        <button type="button" class="pitem" [class.sel]="e.id === picked()"
+                          [style.left.%]="(100 * e.x!) / meta().inventoryWidth" [style.top.%]="(100 * e.y!) / meta().inventoryHeight"
+                          [style.width.%]="(100 * e.item.width) / meta().inventoryWidth" [style.height.%]="(100 * e.item.height) / meta().inventoryHeight"
+                          [attr.aria-label]="e.item.name" [title]="e.item.name" (click)="pick(e.id, $event)">
+                          <img [src]="thumb(e.item)" [alt]="" loading="lazy" onerror="this.style.display='none'" />
+                          <span>{{ e.item.name }}</span>
+                          @if (e.quantity > 1) { <b>×{{ e.quantity }}</b> }
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="give">
+                <select aria-label="Item to give" [(ngModel)]="giveId">
+                  <option [ngValue]="null">Give an item…</option>
+                  @for (item of giveable(h); track item.id) {
+                    <option [ngValue]="item.id">{{ item.name }} ({{ item.width }}×{{ item.height }}, {{ item.slot.toLowerCase() }}{{ item.slot === 'POTION' ? '' : ', grade ' + item.grade }})</option>
+                  }
+                </select>
+                <button class="primary" [disabled]="busy() || giveId == null" (click)="give(h)">Give</button>
+              </div>
+              <p class="hint">Every item is its own thing with its own id. Grade 0 (basic clothes) is never given: every hero always wears it. Worn items leave the backpack. Items change at once; Save is for the status above.</p>
+
+              <div class="buttons sticky">
+                <button class="primary" [disabled]="busy()" (click)="saveHero()">Save status</button>
+                <button class="danger" [disabled]="busy()" (click)="deleteHero(h)">
+                  {{ confirming() === 'hero' + h.id ? 'Really delete?' : 'Delete character' }}
+                </button>
+                <button (click)="closeModal()">Close</button>
+              </div>
+            </div>
+          }
+        }
+      }
+    </div>
+  </div>
 }

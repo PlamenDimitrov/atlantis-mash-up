@@ -13,7 +13,11 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetRenderingLibrary.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
+#include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBox.h"
@@ -340,6 +344,114 @@ namespace
 		TFunction<bool(FVector2D&)> Target;
 	};
 
+	/** A round close button, big enough for a thumb: a dark disc with a light ring and an X drawn from two bars. */
+	class SCloseButton : public SLeafWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SCloseButton) {}
+			SLATE_EVENT(FSimpleDelegate, OnClose)
+		SLATE_END_ARGS()
+
+		static constexpr float Size = 52.f;
+		FSimpleDelegate OnClose;
+		bool bDown = false;
+
+		void Construct(const FArguments& Args) { OnClose = Args._OnClose; }
+		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(Size, Size); }
+
+		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override { bDown = true; return FReply::Handled().CaptureMouse(AsShared()); }
+		virtual FReply OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event) override { return Release(Geometry, Event); }
+		virtual FReply OnTouchStarted(const FGeometry&, const FPointerEvent&) override { bDown = true; return FReply::Handled().CaptureMouse(AsShared()); }
+		virtual FReply OnTouchEnded(const FGeometry& Geometry, const FPointerEvent& Event) override { return Release(Geometry, Event); }
+
+		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
+			int32 Layer, const FWidgetStyle&, bool) const override
+		{
+			static const FSlateRoundedBoxBrush Disc(FLinearColor::White, Size / 2.f, FLinearColor(0.75f, 0.8f, 0.85f, 1.f), 2.f, FVector2f(Size, Size));
+			static const FSlateRoundedBoxBrush Bar(FLinearColor::White, 2.f, FVector2f(4.f, 4.f));
+			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(Size, Size), FSlateLayoutTransform()), &Disc,
+				ESlateDrawEffect::None, bDown ? FLinearColor(0.55f, 0.12f, 0.12f, 0.95f) : FLinearColor(0.04f, 0.06f, 0.08f, 0.9f));
+			// The X: two bars, turned a quarter eighth either way, crossing in the middle.
+			const float Length = 22.f, Thick = 4.f;
+			for (const float Degrees : { 45.f, -45.f })
+			{
+				FSlateDrawElement::MakeRotatedBox(Out, Layer + 1,
+					Geometry.ToPaintGeometry(FVector2f(Length, Thick), FSlateLayoutTransform(FVector2f((Size - Length) / 2.f, (Size - Thick) / 2.f))),
+					&Bar, ESlateDrawEffect::None, FMath::DegreesToRadians(Degrees), TOptional<FVector2f>(), FSlateDrawElement::RelativeToElement, FLinearColor::White);
+			}
+			return Layer + 2;
+		}
+
+	private:
+		FReply Release(const FGeometry& Geometry, const FPointerEvent& Event)
+		{
+			const bool bInside = Geometry.IsUnderLocation(Event.GetScreenSpacePosition());
+			bDown = false;
+			if (bInside) { OnClose.ExecuteIfBound(); }
+			return FReply::Handled().ReleaseMouseCapture();
+		}
+	};
+
+	/**
+	 * A sliding switch with two labels, Tap on the left and Ghost on the right: a pill whose knob glides over to the
+	 * chosen side. A tap anywhere on it flips it.
+	 */
+	class SModeSwitch : public SLeafWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SModeSwitch) {}
+			SLATE_ARGUMENT(TFunction<bool()>, IsRight)
+			SLATE_ARGUMENT(TFunction<void()>, OnFlip)
+		SLATE_END_ARGS()
+
+		static constexpr float Width = 128.f, Height = 44.f;
+		TFunction<bool()> IsRight;
+		TFunction<void()> OnFlip;
+		float Position = 0.f; // 0 left, 1 right: the knob glides
+
+		void Construct(const FArguments& Args) { IsRight = Args._IsRight; OnFlip = Args._OnFlip; }
+		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(Width, Height); }
+
+		virtual void Tick(const FGeometry&, const double, const float DeltaTime) override
+		{
+			const float Goal = IsRight && IsRight() ? 1.f : 0.f;
+			Position = FMath::FInterpConstantTo(Position, Goal, DeltaTime, 7.f);
+		}
+
+		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override { Flip(); return FReply::Handled(); }
+		virtual FReply OnTouchStarted(const FGeometry&, const FPointerEvent&) override { Flip(); return FReply::Handled(); }
+
+		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
+			int32 Layer, const FWidgetStyle&, bool) const override
+		{
+			static const FSlateRoundedBoxBrush Track(FLinearColor::White, Height / 2.f, FLinearColor(0.75f, 0.8f, 0.85f, 1.f), 2.f, FVector2f(Width, Height));
+			static const FSlateRoundedBoxBrush Knob(FLinearColor::White, (Height - 8.f) / 2.f, FVector2f(Width / 2.f - 4.f, Height - 8.f));
+			const float Eased = Position * Position * (3.f - 2.f * Position);
+			const bool bRight = IsRight && IsRight();
+			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(Width, Height), FSlateLayoutTransform()), &Track,
+				ESlateDrawEffect::None, FLinearColor(0.04f, 0.06f, 0.08f, 0.9f));
+			const FLinearColor Left(0.15f, 0.55f, 0.85f, 1.f), Right(0.55f, 0.45f, 0.85f, 1.f);
+			FSlateDrawElement::MakeBox(Out, Layer + 1,
+				Geometry.ToPaintGeometry(FVector2f(Width / 2.f - 4.f, Height - 8.f), FSlateLayoutTransform(FVector2f(4.f + Eased * (Width / 2.f), 4.f))),
+				&Knob, ESlateDrawEffect::None, FMath::Lerp(Left, Right, Eased));
+			const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 12);
+			TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+			auto Label = [&](const TCHAR* Text, float CenterX, bool bOn)
+			{
+				const FVector2D Size = Measure->Measure(Text, Font);
+				FSlateDrawElement::MakeText(Out, Layer + 2,
+					Geometry.ToPaintGeometry(FVector2f(Size), FSlateLayoutTransform(FVector2f(CenterX - Size.X / 2.f, (Height - Size.Y) / 2.f))),
+					Text, Font, ESlateDrawEffect::None, bOn ? FLinearColor::White : FLinearColor(0.6f, 0.65f, 0.7f));
+			};
+			Label(TEXT("Tap"), Width * 0.25f, !bRight);
+			Label(TEXT("Ghost"), Width * 0.75f, bRight);
+			return Layer + 3;
+		}
+
+	private:
+		void Flip() { if (OnFlip) { OnFlip(); } }
+	};
+
 	/**
 	 * Small map, big map (tap to walk) or ghost map (see-through, taps go to the ground), and the
 	 * buttons between them. It also walks the hero along the corners of a tapped route.
@@ -365,18 +477,10 @@ namespace
 			Small->Owner = Big->Owner = InOwner;
 			Small->Picture = Big->Picture = Picture;
 
-			const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 12);
-			auto Button = [this, Font](TAttribute<FText> Text, TFunction<void()> Click)
-			{
-				return SNew(SButton).IsFocusable(false).ContentPadding(FMargin(14.f, 8.f))
-					.OnClicked_Lambda([Click]() { Click(); return FReply::Handled(); })
-					[ SNew(STextBlock).Font(Font).Text(Text) ];
-			};
-
 			ChildSlot
 			[
 				SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
-				+ SOverlay::Slot().Padding(20.f, 70.f, 20.f, 20.f) // the buttons sit above it
+				+ SOverlay::Slot().Padding(20.f, 20.f, 20.f + 52.f + 12.f, 20.f) // the buttons sit in a column at the right
 				[
 					SNew(SBox)
 					.Visibility_Lambda([this]()
@@ -394,14 +498,16 @@ namespace
 				]
 				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 20.f, 20.f, 0.f)
 				[
-					SNew(SHorizontalBox)
+					// Close on top, the mode switch under it. The switch is wider than the button: it hangs to the left.
+					SNew(SVerticalBox)
 					.Visibility_Lambda([this]() { return Mode == EMode::Small ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 8.f, 0.f)
-					[ Button(FText::FromString(TEXT("Collapse")), [this]() { Mode = EMode::Small; }) ]
-					+ SHorizontalBox::Slot().AutoWidth()
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+					[ SNew(SCloseButton).OnClose(FSimpleDelegate::CreateLambda([this]() { Mode = EMode::Small; })) ]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0.f, 12.f, 0.f, 0.f)
 					[
-						Button(TAttribute<FText>::CreateLambda([this]() { return FText::FromString(Mode == EMode::Ghost ? TEXT("TapMap") : TEXT("Ghost")); }),
-							[this]() { Mode = Mode == EMode::Ghost ? EMode::Big : EMode::Ghost; })
+						SNew(SModeSwitch)
+						.IsRight([this]() { return Mode == EMode::Ghost; })
+						.OnFlip([this]() { Mode = Mode == EMode::Ghost ? EMode::Big : EMode::Ghost; })
 					]
 				]
 			];

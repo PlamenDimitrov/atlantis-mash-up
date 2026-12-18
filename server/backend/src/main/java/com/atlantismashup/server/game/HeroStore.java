@@ -19,13 +19,16 @@ import org.springframework.stereotype.Component;
 class HeroStore {
 
     record StoredHero(long id, long accountId, int slot, String name, String heroClass, int mapId, int x, int y,
-            int level) {}
+            int level, long hp, long maxHp, long mana, long maxMana) {}
+
+    /** x and y are 255 while the item is worn (it lies in no cell). */
+    record StoredItem(long id, int itemId, int x, int y, int quantity, boolean equipped) {}
 
     record Account(long id, String passwordHash) {}
 
     private static final Logger log = LoggerFactory.getLogger(HeroStore.class);
     private static final String SELECT =
-            "SELECT id, coalesce(account_id, 0) AS account_id, coalesce(slot, 0) AS slot, name, hero_class, map_id, tile_x AS x, tile_y AS y, level FROM hero ";
+            "SELECT id, coalesce(account_id, 0) AS account_id, coalesce(slot, 0) AS slot, name, hero_class, map_id, tile_x AS x, tile_y AS y, level, hp, max_hp, mana, max_mana FROM hero ";
 
     private final JdbcClient db;
     private final ExecutorService thread = Executors.newSingleThreadExecutor(r -> new Thread(r, "hero-store"));
@@ -47,6 +50,13 @@ class HeroStore {
         return CompletableFuture.supplyAsync(
                 () -> db.sql(SELECT + "WHERE id = ?").param(heroId).query(StoredHero.class).optional().orElse(null),
                 thread);
+    }
+
+    /** What a hero carries, for the client's inventory window. */
+    CompletableFuture<List<StoredItem>> inventory(long heroId) {
+        return CompletableFuture.supplyAsync(() -> db.sql(
+                "SELECT id, item_id, coalesce(x, 255) AS x, coalesce(y, 255) AS y, quantity, equipped FROM item_instance WHERE hero_id = ? ORDER BY id")
+                .param(heroId).query(StoredItem.class).list(), thread);
     }
 
     /** Every hero there is: they all stand in the world, whether someone is playing them or not. */

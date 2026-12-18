@@ -79,6 +79,7 @@ public class World {
         GameConnection connection;
         long heroId;
         int heroClass, mapId, x, y, goalX, goalY, ackSeq, gait;
+        long hp = -1, maxHp, mana, maxMana;     // what the client was last told (hp -1: nothing yet)
         boolean seqSeen, dirty, changed;
         final Map<Long, Told> told = new HashMap<>();
         double progress;
@@ -175,6 +176,7 @@ public class World {
         session.dirty = at[0] != hero.x() || at[1] != hero.y();
         publish(session);
         welcome(session);
+        sendVitals(session, hero);
         log.info("Hero {} is online over {} at {},{}", hero.name(), session.connection.transport(), hero.x(), hero.y());
     }
 
@@ -206,9 +208,40 @@ public class World {
                 case Protocol.Leave leave -> remove(session);
                 case Protocol.Ping ping -> { }
                 case Protocol.Teleport tp -> debugTeleport(session, tp);
+                case Protocol.InventoryRequest request -> sendInventory(session);
                 case Protocol.Enter enter -> { }
             }
         });
+    }
+
+    /** The client's inventory window: one message per item, all numbered, and one empty message when there is nothing. */
+    private void sendInventory(Session s) {
+        long heroId = s.heroId;
+        store.inventory(heroId).whenCompleteAsync((items, error) -> {
+            if (error != null || sessions.get(s.key) != s || s.heroId != heroId) {
+                return;
+            }
+            if (items.isEmpty()) {
+                s.connection.send(Protocol.inventoryItem(0, 0, 0, 0, 255, 255, 0, 0));
+            }
+            for (int i = 0; i < items.size(); i++) {
+                HeroStore.StoredItem it = items.get(i);
+                s.connection.send(Protocol.inventoryItem(i, items.size(), it.id(), it.itemId(), it.x(), it.y(), it.quantity(),
+                        it.equipped() ? 1 : 0));
+            }
+        }, loop);
+    }
+
+    /** Tells the client its health and mana when they are new or changed (the admin edits them in the database). */
+    private void sendVitals(Session s, HeroStore.StoredHero h) {
+        if (s.hp == h.hp() && s.maxHp == h.maxHp() && s.mana == h.mana() && s.maxMana == h.maxMana()) {
+            return;
+        }
+        s.hp = h.hp();
+        s.maxHp = h.maxHp();
+        s.mana = h.mana();
+        s.maxMana = h.maxMana();
+        s.connection.send(Protocol.vitals(s.hp, s.maxHp, s.mana, s.maxMana));
     }
 
     /** Debug menu: the hero asks to be moved to a map and tile. Maps 1 to 4 only; a blocked tile becomes the map's spawn. */
@@ -295,6 +328,12 @@ public class World {
             return;
         }
         bodies.clear();
+        for (HeroStore.StoredHero h : heroes) {
+            Session playing = sessions.values().stream().filter(s -> s.heroId == h.id()).findFirst().orElse(null);
+            if (playing != null) {
+                sendVitals(playing, h);
+            }
+        }
         heroes.forEach(h -> {
             int[] at = placed(h.mapId(), h.x(), h.y());
             bodies.put(h.id(), new Body(classNumber(h.heroClass()), h.mapId(), at[0], at[1]));
@@ -431,6 +470,7 @@ public class World {
     }
 
     private void welcome(Session s) {
+        s.hp = -1; // the vitals follow again, after a new welcome
         s.connection.send(Protocol.welcome(s.heroId, s.heroClass, s.mapId, s.x, s.y));
     }
 

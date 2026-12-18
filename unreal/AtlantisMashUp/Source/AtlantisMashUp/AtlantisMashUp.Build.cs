@@ -8,7 +8,7 @@ public class AtlantisMashUp : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
 			"Core", "CoreUObject", "Engine", "InputCore", "Slate", "SlateCore",
-			"Sockets", "Networking", "WebSockets", "HTTP", "Json"
+			"Sockets", "Networking", "WebSockets", "HTTP", "Json", "ImageWrapper"
 		});
 	}
 }

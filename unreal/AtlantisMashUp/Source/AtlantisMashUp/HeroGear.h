@@ -24,7 +24,7 @@ class UHeroGear : public UActorComponent
 	GENERATED_BODY()
 
 public:
-	/** Hero class: 0 rifle, 1 mage, 2 warrior, 3 medic. Costume: 0 naked (grade 0), 1 grade 1. */
+	/** Hero class: 0 rifle, 1 mage, 2 warrior, 3 medic. Costume: 0 basic leather (grade 0), 1 grade 1. */
 	static void Dress(APawn& Pawn, uint8 HeroClass, uint8 Costume);
 
 	/**

@@ -1,9 +1,10 @@
-r"""Splits a hero on Manny's skeleton into body-region items, and builds its naked set.
+r"""Splits a hero on Manny's skeleton into body-region items, and builds its basic leather set.
 
 Regions (each item replaces one region of the body, as in MU): head (always there), helm, armor (neck, torso,
 upper arms), gloves (forearms, hands), pants (hips, thighs), boots (calves, feet), weapon (right hand).
-Grade 1 ("G1") is the gear the hero wears now, cut apart. Grade 0 ("G0") is the naked set: skin, plain underwear
-(shorts, a bandeau for the women), light gloves and light boots.
+Grade 1 ("G1") is the gear the hero wears now, cut apart. Grade 0 ("G0") is the basic leather set every hero wears until
+armour is equipped: a leather tunic with short sleeves and a belt, trousers, light gloves and light boots. Neck, forearms
+and the head are bare skin.
 
 Every item is a skeletal mesh on the same 26 Manny bones as the body, so in the game they follow the body's
 animation (a leader pose). Writes game/characters/<hero>/gear/<name>_<item>.fbx.
@@ -28,7 +29,9 @@ base.OUT_DIR = OUT_DIR
 base.PALETTE_PATH = os.path.join(OUT_DIR, NAME + "_gear_palette.png")
 
 FEMALE = HERO in ("mage", "medic")
-CLOTH_NAME = {"rifle": "leather", "warrior": "leather", "mage": "blue_dark", "medic": "cream"}[HERO]
+# Grade 0 colours, added at the end of the hero's palette so the colours of its other parts keep their places.
+base.PALETTE.append(("g0_leather", (118, 78, 48), 0))
+base.PALETTE.append(("g0_trim", (64, 40, 26), 0))
 # Parts of the head that are worn, not grown.
 HELM = {"rifle": ("Helmet", "BrowPlate", "Goggle", "WingRoot", "Feather"), "mage": ("Tiara",),
         "medic": ("HairBand",), "warrior": ()}[HERO]
@@ -115,8 +118,8 @@ def half_width(parts, name):
     return None
 
 
-def naked_parts(old, parts, skin, cloth):
-    """Skin and plain underwear for every region, in the hero's own (old) coordinates."""
+def naked_parts(old, parts, skin, cloth, trim):
+    """The leather set (and bare skin where it shows) for every region, in the hero's own (old) coordinates."""
     out = []
 
     def add(obj, col, bone):
@@ -136,15 +139,13 @@ def naked_parts(old, parts, skin, cloth):
         (hip_z - 0.08, tx * 1.6, 0.10), (hip_z + 0.03, tx * 1.5, 0.095),
         (mid(0.35), tx * (1.15 if FEMALE else 1.35), 0.085), (mid(0.70), sw * (0.80 if FEMALE else 0.92), 0.105),
         (shoulder_z - 0.03, sw * (0.85 if FEMALE else 0.98), 0.10), (shoulder_z + 0.05, sw * 0.55, 0.075),
-        (shoulder_z + 0.09, 0.06, 0.06)]), skin, "spine")
+        (shoulder_z + 0.09, 0.06, 0.06)]), cloth, "spine")
     if not has_skin("Neck"):
         add(limb("NkNeck", (0, 0, shoulder_z + 0.04), (0, 0, head_z), ((0, 0.055 * f), (1, 0.05 * f))), skin, "spine")
-    if FEMALE:      # a plain band across the chest
-        add(body_loft("NkTop", [(shoulder_z - 0.16, sw * 0.80 + 0.012, 0.112), (shoulder_z - 0.03, sw * 0.84 + 0.012, 0.108)]),
-            cloth, "spine")
-    # Underwear: hips, and short legs down the thighs.
+    # A tunic hem over the hips, and a belt.
     add(body_loft("NkPelvis", [(hip_z + 0.05, tx * 1.62, 0.102), (hip_z - 0.06, tx * 1.72, 0.108), (hip_z - 0.14, tx * 1.4, 0.09)]),
         cloth, "spine")
+    add(body_loft("NkBelt", [(hip_z + 0.07, tx * 1.66, 0.108), (hip_z + 0.115, tx * 1.62, 0.106)]), trim, "spine")
 
     for side in "LR":
         shoulder, elbow, wrist = old[f"upper_arm_{side}"][0], old[f"forearm_{side}"][0], old[f"forearm_{side}"][1]
@@ -153,25 +154,22 @@ def naked_parts(old, parts, skin, cloth):
         thigh_r = max(0.055, min(0.085, thigh_r)) if thigh_r else 0.075 * f
         calf_r = 0.05 * f
         if not has_skin(f"UpperArm_{side}"):
-            add(limb(f"NkUpperArm_{side}", shoulder, elbow, ((0, 0.055 * f), (1, 0.045 * f))), skin, f"upper_arm_{side}")
+            add(limb(f"NkUpperArm_{side}", shoulder, elbow, ((0, 0.060 * f), (1, 0.050 * f))), cloth, f"upper_arm_{side}")
         if not has_skin(f"Forearm_{side}"):
             add(limb(f"NkForearm_{side}", elbow, wrist, ((0, 0.044 * f), (1, 0.034 * f))), skin, f"forearm_{side}")
         if not has_skin(f"Thigh_{side}"):
-            add(limb(f"NkThigh_{side}", hip, knee, ((0, thigh_r * 0.95), (1, thigh_r * 0.7))), skin, f"thigh_{side}")
+            add(limb(f"NkThigh_{side}", hip, knee, ((0, thigh_r * 1.0), (1, thigh_r * 0.78))), cloth, f"thigh_{side}")
         if not has_skin(f"Calf_{side}"):
-            add(limb(f"NkCalf_{side}", knee, ankle, ((0, calf_r), (0.45, calf_r * 1.04), (1, calf_r * 0.7))), skin, f"calf_{side}")
+            add(limb(f"NkCalf_{side}", knee, ankle, ((0, calf_r * 1.05), (0.45, calf_r * 1.08), (1, calf_r * 0.8))), cloth, f"calf_{side}")
         # Light gloves: a cuff on the wrist and a mitten over the hand.
         along = (wrist - elbow).normalized()
-        add(limb(f"NkCuff_{side}", wrist - along * 0.10, wrist + along * 0.01, ((0, 0.046 * f), (1, 0.042 * f))), cloth, f"forearm_{side}")
-        add(ball(f"Hand_NkGlove_{side}", wrist + along * 0.055, (0.05 * f, 0.062 * f, 0.05 * f)), cloth, f"forearm_{side}")
-        # Underwear legs.
-        add(limb(f"NkShort_{side}", hip + Vector((0, 0, 0.01)), hip.lerp(knee, 0.40),
-                 ((0, thigh_r * 1.0 + 0.012), (1, thigh_r * 0.9 + 0.012))), cloth, f"thigh_{side}")
+        add(limb(f"NkCuff_{side}", wrist - along * 0.10, wrist + along * 0.01, ((0, 0.046 * f), (1, 0.042 * f))), trim, f"forearm_{side}")
+        add(ball(f"Hand_NkGlove_{side}", wrist + along * 0.055, (0.05 * f, 0.062 * f, 0.05 * f)), trim, f"forearm_{side}")
         # Light boots: a short shaft up the calf and a shoe.
         shaft_top = ankle.lerp(knee, 0.30)
-        add(limb(f"NkBootShaft_{side}", shaft_top, ankle - Vector((0, 0, 0.0)), ((0, calf_r * 0.85 + 0.012), (1, calf_r * 0.75 + 0.016))),
-            cloth, f"calf_{side}")
-        add(box(f"Boot_NkFoot_{side}", (ankle.x, ankle.y - 0.05, 0.05), (calf_r + 0.028, 0.125, 0.05)), cloth, f"calf_{side}")
+        add(limb(f"NkBootShaft_{side}", shaft_top, ankle - Vector((0, 0, 0.0)), ((0, calf_r * 0.85 + 0.022), (1, calf_r * 0.75 + 0.026))),
+            trim, f"calf_{side}")
+        add(box(f"Boot_NkFoot_{side}", (ankle.x, ankle.y - 0.05, 0.05), (calf_r + 0.028, 0.125, 0.05)), trim, f"calf_{side}")
     return out
 
 
@@ -221,8 +219,8 @@ def main():
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
     old = mt.old_joints()
-    skin, cloth = colour("skin"), colour(CLOTH_NAME)
-    extra = naked_parts(old, parts, skin, cloth)
+    skin, cloth, trim = colour("skin"), colour("g0_leather"), colour("g0_trim")
+    extra = naked_parts(old, parts, skin, cloth, trim)
     bpy.ops.object.select_all(action="DESELECT")
     for obj, _, _ in extra:
         obj.select_set(True)
@@ -230,7 +228,7 @@ def main():
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
     everything = parts + extra
-    mt.PELVIS_PARTS = mt.PELVIS_PARTS + ("NkPelvis",)
+    mt.PELVIS_PARTS = mt.PELVIS_PARTS + ("NkPelvis", "NkBelt")
     mt.resize(everything, old)
     arm = mt.import_manny()
     new = mt.fit_skeleton(arm, old)
@@ -247,7 +245,8 @@ def main():
             groups.setdefault(f"{r}_g1" if r not in ("head",) else "head", []).append((obj, col, target))
         # Grade 0: bare skin of the region (existing skin limbs and neck), plus what was made above.
         if r in ("armor", "gloves", "pants", "boots") and (id(obj) in naked_only or skin_names(obj, col)):
-            groups.setdefault(f"{r}_g0", []).append((obj, col, target))
+            dressed = col == skin and obj.name.startswith(("Thigh", "Calf", "UpperArm"))      # bare limbs get the leather
+            groups.setdefault(f"{r}_g0", []).append((obj, cloth if dressed else col, target))
     # An existing skin hand or fist is replaced by the light glove, so it is not in gloves_g0 (not a skin name above).
 
     os.makedirs(OUT_DIR, exist_ok=True)

@@ -84,6 +84,6 @@ Three LODs per hero, made by the build scripts in `game/unreal_export/`. Triangl
 
 ## Hero gear (items)
 
-- A hero is the head mesh plus one skeletal mesh per region (helm, armor, gloves, pants, boots, right weapon), all on Manny's skeleton and following the body through a leader pose. Naked (grade 0) and grade 1 items exist per hero: `/Game/Items/<Hero>/SKM_<Hero>_<Slot>_G<grade>`.
+- A hero is the head mesh plus one skeletal mesh per region (helm, armor, gloves, pants, boots, right weapon), all on Manny's skeleton and following the body through a leader pose. Basic leather (grade 0, worn by default) and grade 1 items exist per hero: `/Game/Items/<Hero>/SKM_<Hero>_<Slot>_G<grade>`.
 - Built by `game/unreal_export/build_gear.py`, imported by `import_gear.py`, applied by `HeroGear.cpp`.
 - **Open cost:** a dressed hero is about 7 skeletal mesh components. Before a crowd of 40 heroes, merge the pieces into one mesh at runtime (or LOD them to fewer pieces) and measure on the test phone. Items are LOD0 only for now.
