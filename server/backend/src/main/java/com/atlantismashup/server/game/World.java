@@ -18,7 +18,8 @@ import org.springframework.stereotype.Component;
 /**
  * The whole live game, in memory. One thread owns it: everything that reads or changes a session is
  * queued onto that thread, so no locks are needed and two logins can never both win.
- * The database is only touched on enter, on leave and every half minute.
+ * Every hero stands in the world, played or not, and a player is told about the ones nearby.
+ * The database is touched on enter, on leave, every half minute, and to reread the hero list.
  */
 @Component
 public class World {
@@ -28,14 +29,41 @@ public class World {
 
     private static final Logger log = LoggerFactory.getLogger(World.class);
     private static final int TICK_MS = 50;
-    private static final double TILES_PER_SECOND = 6; // the client walks 600 Unreal units per second
+    /** The one walking state, "running": 18% slower than the old 6 tiles per second. The hero Blueprint's RunningSpeed must match (100 Unreal units per tile). */
+    private static final double RUNNING_TILES_PER_SECOND = 6 * (1 - 0.18);
+    private static final double TILES_PER_SECOND = RUNNING_TILES_PER_SECOND;
     private static final double DIAGONAL = Math.sqrt(2);
     private static final int SNAP_TILES = 3;
     private static final long TIMEOUT_MS = 10_000;
     private static final long TICKET_MS = 60_000;
     private static final long SAVE_MS = 30_000;
+    private static final int VIEW_TILES = 32;       // how far a player is told about other heroes
+    private static final long REPEAT_MS = 1000;     // a standing hero is mentioned again this often
+    private static final int ROSTER_TICKS = 40;     // the hero list is reread this often (admin changes)
+    private static final int MOST_SHOWN = 40;       // a player hears of the nearest heroes only: a phone must draw them
+    private static final int WANDER_TILES = 4;      // how far a bot strays from where it was made
 
     private record Ticket(long accountId, long expires) {}
+
+    /** A hero standing in the world while nobody plays it. */
+    private record Body(int heroClass, int mapId, int x, int y) {}
+
+    /** Another hero as it is right now. */
+    private record Seen(long id, int heroClass, int mapId, int x, int y, int goalX, int goalY) {
+        int distance(Session from) {
+            return Math.max(Math.abs(x - from.x), Math.abs(y - from.y));
+        }
+    }
+
+    /** A bot: a hero without an account, walked around its home tile by the server. Never saved. */
+    private static final class Bot {
+        int homeX, homeY, mapId, x, y, goalX, goalY;
+        double progress;
+        long restUntil;
+    }
+
+    /** What a player was last told about another hero. */
+    private record Told(int x, int y, int goalX, int goalY, long at) {}
 
     private static final class Session {
         final long key;
@@ -44,6 +72,7 @@ public class World {
         long heroId;
         int heroClass, mapId, x, y, goalX, goalY, ackSeq;
         boolean seqSeen, dirty, changed;
+        final Map<Long, Told> told = new HashMap<>();
         double progress;
         double snapBudget = SNAP_TILES; // how far a client may claim to be ahead; refills with walking speed
         long heard = System.currentTimeMillis(), sent, saved = System.currentTimeMillis();
@@ -62,6 +91,9 @@ public class World {
     private final Map<Long, Live> online = new ConcurrentHashMap<>(); // copy for other threads
     private final ScheduledExecutorService loop =
             Executors.newSingleThreadScheduledExecutor(r -> new Thread(r, "world"));
+    private final Map<Long, Body> bodies = new HashMap<>(); // every hero, by id
+    private final Map<Long, Bot> bots = new HashMap<>();
+    private final Map<Long, Live> botsNow = new ConcurrentHashMap<>(); // copy for other threads
     private long ticks;
 
     World(HeroStore store) {
@@ -125,7 +157,7 @@ public class World {
             return;
         }
         session.heroId = hero.id();
-        session.heroClass = List.of("RIFLE", "MAGE", "WARRIOR", "MEDIC").indexOf(hero.heroClass());
+        session.heroClass = classNumber(hero.heroClass());
         session.mapId = hero.mapId();
         session.x = session.goalX = hero.x();
         session.y = session.goalY = hero.y();
@@ -193,6 +225,9 @@ public class World {
         long now = System.currentTimeMillis();
         ticks++;
         tickets.values().removeIf(t -> t.expires < now);
+        if (ticks % ROSTER_TICKS == 1) {
+            store.all().whenCompleteAsync(this::roster, loop);
+        }
         for (Session s : new ArrayList<>(sessions.values())) {
             if (now - s.heard > TIMEOUT_MS) {
                 log.info("Session of hero {} timed out", s.heroId);
@@ -211,6 +246,105 @@ public class World {
             }
             if (s.dirty && now - s.saved >= SAVE_MS) {
                 save(s);
+            }
+        }
+        bots.forEach((id, bot) -> wander(id, bot, now));
+        if (ticks % 2 == 0) {
+            tellAboutOthers(now);
+        }
+    }
+
+    private void roster(List<HeroStore.StoredHero> heroes, Throwable error) {
+        if (error != null) {
+            log.error("Could not read the heroes", error);
+            return;
+        }
+        bodies.clear();
+        heroes.forEach(h -> bodies.put(h.id(),
+                new Body(classNumber(h.heroClass()), h.mapId(), h.x(), h.y())));
+        bots.keySet().retainAll(bodies.keySet());
+        botsNow.keySet().retainAll(bodies.keySet());
+        sessions.values().forEach(s -> s.told.keySet().retainAll(bodies.keySet()));
+        for (HeroStore.StoredHero h : heroes) {
+            if (h.accountId() != 0) {
+                continue;
+            }
+            Bot bot = bots.get(h.id());
+            if (bot == null || bot.homeX != h.x() || bot.homeY != h.y() || bot.mapId != h.mapId()) {
+                bot = new Bot(); // new, or moved by the admin
+                bot.homeX = bot.x = bot.goalX = h.x();
+                bot.homeY = bot.y = bot.goalY = h.y();
+                bot.mapId = h.mapId();
+                bot.restUntil = System.currentTimeMillis() + random.nextInt(5000);
+                bots.put(h.id(), bot);
+                botsNow.put(h.id(), new Live(h.id(), h.mapId(), h.x(), h.y(), "BOT"));
+            }
+        }
+    }
+
+    /** Stand a while, walk somewhere close to home, stand again. Same path rule as players. */
+    private void wander(long id, Bot bot, long now) {
+        if (bot.x == bot.goalX && bot.y == bot.goalY) {
+            if (now >= bot.restUntil) {
+                bot.goalX = Math.clamp(bot.homeX + random.nextInt(-WANDER_TILES, WANDER_TILES + 1), 0, 255);
+                bot.goalY = Math.clamp(bot.homeY + random.nextInt(-WANDER_TILES, WANDER_TILES + 1), 0, 255);
+                bot.progress = 0;
+            }
+            return;
+        }
+        bot.progress += TILES_PER_SECOND * TICK_MS / 1000;
+        int dx = Integer.signum(bot.goalX - bot.x);
+        int dy = Integer.signum(bot.goalY - bot.y);
+        double cost = dx != 0 && dy != 0 ? DIAGONAL : 1;
+        if (bot.progress < cost) {
+            return;
+        }
+        bot.progress -= cost;
+        bot.x += dx;
+        bot.y += dy;
+        botsNow.put(id, new Live(id, bot.mapId, bot.x, bot.y, "BOT"));
+        if (bot.x == bot.goalX && bot.y == bot.goalY) {
+            bot.restUntil = now + 2000 + random.nextInt(6000);
+        }
+    }
+
+    private static int classNumber(String heroClass) {
+        return List.of("RIFLE", "MAGE", "WARRIOR", "MEDIC").indexOf(heroClass);
+    }
+
+    /** Sent when it changes, and once a second otherwise, so a lost packet or a newcomer is covered. */
+    private void tellAboutOthers(long now) {
+        Map<Long, Session> played = new HashMap<>();
+        sessions.values().stream().filter(s -> s.heroId != 0).forEach(s -> played.put(s.heroId, s));
+        for (Session viewer : played.values()) {
+            List<Seen> near = new ArrayList<>();
+            bodies.forEach((id, body) -> {
+                if (id == viewer.heroId) {
+                    return;
+                }
+                Session other = played.get(id);
+                Bot bot = bots.get(id);
+                Seen seen = other != null
+                        ? new Seen(id, body.heroClass, other.mapId, other.x, other.y, other.goalX, other.goalY)
+                        : bot != null ? new Seen(id, body.heroClass, bot.mapId, bot.x, bot.y, bot.goalX, bot.goalY)
+                        : new Seen(id, body.heroClass, body.mapId, body.x, body.y, body.x, body.y);
+                if (seen.mapId == viewer.mapId && seen.distance(viewer) <= VIEW_TILES) {
+                    near.add(seen);
+                } else {
+                    viewer.told.remove(id); // the client forgets it after a few seconds of silence
+                }
+            });
+            near.sort(java.util.Comparator.comparingInt((Seen s) -> s.distance(viewer)).thenComparingLong(Seen::id));
+            for (Seen seen : near.subList(0, Math.min(MOST_SHOWN, near.size()))) {
+                long id = seen.id;
+                int x = seen.x, y = seen.y, goalX = seen.goalX, goalY = seen.goalY;
+                Told last = viewer.told.get(id);
+                if (last != null && last.x == x && last.y == y && last.goalX == goalX && last.goalY == goalY
+                        && now - last.at < REPEAT_MS) {
+                    continue;
+                }
+                viewer.told.put(id, new Told(x, y, goalX, goalY, now));
+                viewer.connection.send(Protocol.actor((int) (ticks & 0xFFFF), id, seen.heroClass, x, y, goalX, goalY));
             }
         }
     }
@@ -255,6 +389,10 @@ public class World {
         if (s.heroId != 0) {
             save(s);
             online.remove(s.heroId);
+            Body body = bodies.get(s.heroId);
+            if (body != null) { // it stays where the player left it
+                bodies.put(s.heroId, new Body(body.heroClass, s.mapId, s.x, s.y));
+            }
         }
         sessions.remove(s.key);
         byAccount.remove(s.accountId, s);
@@ -269,6 +407,11 @@ public class World {
 
     public Map<Long, Live> online() {
         return online;
+    }
+
+    /** Where the wandering bots are right now. */
+    public Map<Long, Live> bots() {
+        return botsNow;
     }
 
     public void teleport(long heroId, int mapId, int x, int y) {

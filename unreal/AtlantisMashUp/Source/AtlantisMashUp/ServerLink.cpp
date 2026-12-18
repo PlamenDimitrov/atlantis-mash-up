@@ -13,6 +13,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HttpModule.h"
 #include "Kismet/GameplayStatics.h"
+#include "OtherHeroes.h"
 #include "IWebSocket.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
@@ -38,6 +39,8 @@ namespace
 	const TCHAR* ConfigSection = TEXT("AtlantisDebugLogin");
 	const TCHAR* LoginUrl = TEXT("http://127.0.0.1:8095/game/api/login");
 	const TCHAR* TcpUrl = TEXT("ws://127.0.0.1:8095/game/ws");
+	const TCHAR* TopMap = TEXT("Lvl_TopDown");                    // where the game starts and logout returns to
+	const TCHAR* TopMapPath = TEXT("/Game/TopDown/Lvl_TopDown");
 	constexpr int32 TileOffset = 128; // server tile = client tile + 128
 	constexpr double UdpPatience = 2.0;
 	constexpr double LostAfter = 5.0;
@@ -161,6 +164,14 @@ void UServerLink::BuildPanel()
 						.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->State != EState::Offline ? TEXT("Disconnect") : TEXT("Connect")); })
 					]
 				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+				[
+					SNew(SButton)
+					.IsFocusable(false)
+					.HAlign(HAlign_Center)
+					.OnClicked_Lambda([Self]() { if (Self.IsValid()) { Self->Logout(); } return FReply::Handled(); })
+					[ SNew(STextBlock).Font(Font).Text(FText::FromString(TEXT("Logout (forget account)"))) ]
+				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[ SAssignNew(HeroList, SVerticalBox) ]
 				+ SVerticalBox::Slot().AutoHeight()
@@ -219,6 +230,7 @@ void UServerLink::ChooseHero(uint32 Id)
 		Send(Leave.Write()); // the old character leaves before the next one enters
 	}
 	CloseTransports();
+	OtherHeroes::Clear();
 	PendingPlace.Reset();
 	TravelTo.Reset();
 	Login(Id); // every entry uses a fresh session key
@@ -295,6 +307,12 @@ void UServerLink::OnLogin(const FString& Body, int32 Code, uint32 Wanted)
 		}
 	}
 	RebuildHeroList();
+	if (HeroId == 0 && bPickFirst && Heroes.Num())
+	{
+		HeroId = Heroes[0].Id;
+		HeroName = Heroes[0].Name;
+	}
+	bPickFirst = false;
 	if (HeroId == 0)
 	{
 		State = EState::Choosing;
@@ -381,13 +399,43 @@ void UServerLink::Disconnect(const FString& Why)
 		Send(Leave.Write());
 	}
 	++Attempt;
+	bPickFirst = false;
 	CloseTransports();
+	OtherHeroes::Clear();
 	State = EState::Offline;
 	PendingPlace.Reset();
 	TravelTo.Reset();
 	Heroes.Reset();
 	RebuildHeroList();
 	SetStatus(Why);
+}
+
+void UServerLink::AutoLogin()
+{
+	bAutoTried = true;
+	// Only with an account saved by an earlier Connect. With the server down the status says so and the
+	// game stays on the map it started on.
+	if (!UsernameBox || !PasswordBox || UsernameBox->GetText().IsEmpty() || PasswordBox->GetText().IsEmpty())
+	{
+		return;
+	}
+	bPickFirst = true;
+	Login(0);
+}
+
+void UServerLink::Logout()
+{
+	Disconnect(TEXT("Logged out"));
+	bAutoTried = true;
+	GConfig->RemoveKey(ConfigSection, TEXT("Username"), GGameUserSettingsIni);
+	GConfig->RemoveKey(ConfigSection, TEXT("Password"), GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
+	if (UsernameBox) { UsernameBox->SetText(FText::GetEmpty()); }
+	if (PasswordBox) { PasswordBox->SetText(FText::GetEmpty()); }
+	if (World() && LevelName() != TopMap)
+	{
+		UGameplayStatics::OpenLevel(World(), FName(TopMapPath));
+	}
 }
 
 void UServerLink::SendEnter()
@@ -426,8 +474,10 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	GameProtocol::FWelcome Welcome;
 	GameProtocol::FState Server;
 	GameProtocol::FRejected Rejected;
+	GameProtocol::FActor Actor;
 	if (Welcome.Read(Data, Length))
 	{
+		OtherHeroes::Remove(Welcome.HeroId); // it is the player now
 		LastHeard = Now;
 		State = EState::Online;
 		HeroClass = Welcome.HeroClass;
@@ -456,11 +506,25 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 			const bool bServerStopped = Server.X == Server.GoalX && Server.Y == Server.GoalY;
 			if (Off > 4 || (Off > 1 && bServerStopped && !IsStepping() && Now - IdleSince > 0.5))
 			{
+				UE_LOG(LogTemp, Warning, TEXT("ServerLink: put back from %d,%d to %d,%d (server goal %d,%d, off %d)"),
+					X, Y, Truth.X, Truth.Y, Server.GoalX - TileOffset, Server.GoalY - TileOffset, Off);
 				PendingPlace = Truth; // the server is right
 				// Forget the old order, so once placed the hero tells the server to stop there too.
 				// Without this the server walks on and pulls the hero after it again and again.
 				SentGoal = FIntPoint(MAX_int32, MAX_int32);
 			}
+		}
+	}
+	else if (Actor.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		// Not while the hero's level is still loading: they would be put into the old one.
+		APawn* Own = Hero();
+		if (Own && TravelTo.IsEmpty() && !PendingPlace && Actor.HeroId != HeroId)
+		{
+			OtherHeroes::Seen(*Own, Actor.HeroId, Actor.Seq, Actor.HeroClass,
+				FIntPoint(Actor.X - TileOffset, Actor.Y - TileOffset),
+				FIntPoint(Actor.GoalX - TileOffset, Actor.GoalY - TileOffset));
 		}
 	}
 	else if (Rejected.Read(Data, Length))
@@ -476,6 +540,11 @@ void UServerLink::Tick(float DeltaTime)
 {
 	const double Now = FPlatformTime::Seconds();
 	KeepPanelOnScreen();
+	if (!bAutoTried && Panel && PanelWorld.IsValid() && State == EState::Offline)
+	{
+		AutoLogin();
+	}
+	OtherHeroes::Tick();
 	if (!TravelTo.IsEmpty())
 	{
 		LastHeard = Now; // loading a level can stall the game; that is not a lost connection
@@ -542,6 +611,28 @@ void UServerLink::Follow(double Now)
 		SetStatus(TEXT("Online, but the hero has no TileX/GoalX variables"));
 		return;
 	}
+	// The map has tiles -128..127 (server 0..255). A hero outside it cannot be described to the server: it is
+	// put on the nearest tile inside, once it stands still. (The server's tile is the truth, never the client's.)
+	const FIntPoint Inside(FMath::Clamp(X, -TileOffset, 255 - TileOffset), FMath::Clamp(Y, -TileOffset, 255 - TileOffset));
+	if (!PendingPlace && FIntPoint(X, Y) != Inside)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("ServerLink: hero at %d,%d is outside the map, put on %d,%d"), X, Y, Inside.X, Inside.Y);
+		PendingPlace = Inside;
+		SentGoal = FIntPoint(MAX_int32, MAX_int32);
+	}
+
+	// A goal outside would be squeezed to the edge on the wire, so the two sides would disagree about
+	// where the hero is going. Never aim past the edge.
+	const int32 ClampedX = FMath::Clamp(GoalX, -TileOffset, 255 - TileOffset);
+	const int32 ClampedY = FMath::Clamp(GoalY, -TileOffset, 255 - TileOffset);
+	if (ClampedX != GoalX || ClampedY != GoalY)
+	{
+		GoalX = ClampedX;
+		GoalY = ClampedY;
+		WriteTile(TEXT("GoalX"), GoalX);
+		WriteTile(TEXT("GoalY"), GoalY);
+	}
+
 	const bool bStepping = IsStepping();
 	if (bStepping) { IdleSince = Now; }
 
@@ -550,8 +641,13 @@ void UServerLink::Follow(double Now)
 		// Never in the middle of a step: ask the hero to stop at the next tile first.
 		if (bStepping)
 		{
-			WriteTile(TEXT("GoalX"), X);
-			WriteTile(TEXT("GoalY"), Y);
+			// Stop at the tile it is walking TO. TileX/TileY is the tile it is leaving: ordering that one
+			// sends the hero back at the end of the step, and again and again (the "move loop").
+			int32 NextX = X, NextY = Y;
+			ReadTile(TEXT("NextX"), NextX);
+			ReadTile(TEXT("NextY"), NextY);
+			WriteTile(TEXT("GoalX"), NextX);
+			WriteTile(TEXT("GoalY"), NextY);
 		}
 		else
 		{
@@ -565,6 +661,11 @@ void UServerLink::Follow(double Now)
 		return;
 	}
 
+	// At most 10 orders a second, whatever the hero's state does: a flickering goal must never flood the server.
+	if (Now - LastMoveSent < 0.1)
+	{
+		return;
+	}
 	if (FIntPoint(GoalX, GoalY) != SentGoal)
 	{
 		SendMove(X, Y, GoalX, GoalY); // a new order
@@ -584,6 +685,7 @@ void UServerLink::SendMove(int32 FromX, int32 FromY, int32 GoalX, int32 GoalY)
 	Move.FromY = Wire(FromY);
 	Move.GoalX = Wire(GoalX);
 	Move.GoalY = Wire(GoalY);
+	UE_LOG(LogTemp, Log, TEXT("ServerLink: move %d,%d -> %d,%d"), FromX, FromY, GoalX, GoalY);
 	LastMove = Move.Write();
 	LastMoveSent = FPlatformTime::Seconds();
 	bMoveUnacked = true;

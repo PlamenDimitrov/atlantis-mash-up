@@ -43,5 +43,12 @@ final class AdminModel {
             @NotNull @Min(0) @Max(255) Integer tileY,
             @Min(1) @Max(999) Integer level) {} // unchanged when left out
 
+    static final int MAX_BOTS = 1000;
+
+    /** mapId null spreads the bots over all maps. */
+    record NewBots(@NotNull @Min(1) @Max(200) Integer count, Integer mapId) {}
+
+    record BotIds(@NotNull @Size(min = 1, message = "choose at least one") List<Long> ids) {}
+
     private AdminModel() {}
 }

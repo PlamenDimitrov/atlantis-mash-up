@@ -46,3 +46,9 @@ input[type='number'] { width: 76px; }
 .hero label input, .hero label select { font-size: 15px; color: var(--text); }
 @media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); padding: 12px; } }
 .online { color: light-dark(#1a7f37, #5fd37a); font-size: 13px; margin-left: 6px; white-space: nowrap; }
+nav { display: flex; gap: 4px; }
+nav button.active { border-color: var(--accent); color: var(--accent); }
+main.wide { grid-template-columns: minmax(0, 1fr); }
+form.bots { margin-top: 12px; }
+.title.bots { justify-content: flex-start; margin: 16px 0 8px; }
+input[type='checkbox'] { min-height: 0; width: 18px; height: 18px; accent-color: var(--accent); }

@@ -51,6 +51,10 @@ private:
 	void Login(uint32 Wanted);
 	void ChooseHero(uint32 Id);
 	void Disconnect(const FString& Why);
+	/** Forgets the saved account and goes back to the top map. */
+	void Logout();
+	/** Once per Play: logs in with the saved account and enters its first hero. */
+	void AutoLogin();
 	void OnLogin(const FString& Body, int32 Code, uint32 Wanted);
 	void StartUdp();
 	void StartTcp();
@@ -81,6 +85,9 @@ private:
 	FString TravelTo;
 	uint8 HeroClass = 0;
 	bool bForceTcp = false;
+	bool bAutoTried = false;
+	/** The next login enters the account's first hero without asking. */
+	bool bPickFirst = false;
 	/** Raised on every connect and disconnect, so late answers from an old attempt are ignored. */
 	uint32 Attempt = 0;
 

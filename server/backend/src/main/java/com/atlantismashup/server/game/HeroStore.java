@@ -25,7 +25,7 @@ class HeroStore {
 
     private static final Logger log = LoggerFactory.getLogger(HeroStore.class);
     private static final String SELECT =
-            "SELECT id, account_id, slot, name, hero_class, map_id, tile_x AS x, tile_y AS y, level FROM hero ";
+            "SELECT id, coalesce(account_id, 0) AS account_id, coalesce(slot, 0) AS slot, name, hero_class, map_id, tile_x AS x, tile_y AS y, level FROM hero ";
 
     private final JdbcClient db;
     private final ExecutorService thread = Executors.newSingleThreadExecutor(r -> new Thread(r, "hero-store"));
@@ -47,6 +47,11 @@ class HeroStore {
         return CompletableFuture.supplyAsync(
                 () -> db.sql(SELECT + "WHERE id = ?").param(heroId).query(StoredHero.class).optional().orElse(null),
                 thread);
+    }
+
+    /** Every hero there is: they all stand in the world, whether someone is playing them or not. */
+    CompletableFuture<List<StoredHero>> all() {
+        return CompletableFuture.supplyAsync(() -> db.sql(SELECT).query(StoredHero.class).list(), thread);
     }
 
     void savePosition(long heroId, int mapId, int x, int y) {

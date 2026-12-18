@@ -5,6 +5,7 @@ import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 import com.atlantismashup.server.admin.AdminModel.GameMap;
+import com.atlantismashup.server.admin.AdminModel.NewBots;
 import com.atlantismashup.server.admin.AdminModel.Hero;
 import com.atlantismashup.server.admin.AdminModel.HeroClass;
 import com.atlantismashup.server.admin.AdminModel.NewHero;
@@ -49,7 +50,7 @@ class AdminService {
 
     @Transactional(readOnly = true)
     public List<User> users() {
-        Map<Long, List<Hero>> heroes = db.sql("SELECT * FROM hero ORDER BY slot")
+        Map<Long, List<Hero>> heroes = db.sql("SELECT * FROM hero WHERE account_id IS NOT NULL ORDER BY slot")
                 .query(AdminService::hero).list().stream().map(this::live).collect(Collectors.groupingBy(Hero::accountId));
         return db.sql("SELECT id, username, created_at FROM account ORDER BY lower(username)")
                 .query((rs, n) -> new AccountRow(rs.getLong("id"), rs.getString("username"),
@@ -112,6 +113,47 @@ class AdminService {
     void deleteHero(long id) {
         require(db.sql("DELETE FROM hero WHERE id = ?").param(id).update(), "Character");
         world.kickHero(id);
+    }
+
+    /** Bots are heroes without an account. Their place is the live one while they wander. */
+    List<Hero> bots() {
+        return db.sql("SELECT * FROM hero WHERE account_id IS NULL ORDER BY id").query(AdminService::hero).list()
+                .stream().map(h -> {
+                    World.Live at = world.bots().get(h.id());
+                    return at == null ? h : new Hero(h.id(), 0, 0, h.name(), h.heroClass(), at.mapId(), at.x(), at.y(),
+                            h.level(), null);
+                }).toList();
+    }
+
+    @Transactional
+    public int addBots(NewBots wanted) {
+        if (wanted.mapId() != null) {
+            requireMap(wanted.mapId());
+        }
+        long existing = db.sql("SELECT count(*) FROM hero WHERE account_id IS NULL").query(Long.class).single();
+        if (existing + wanted.count() > AdminModel.MAX_BOTS) {
+            throw new ResponseStatusException(CONFLICT,
+                    "At most " + AdminModel.MAX_BOTS + " bots; there are " + existing);
+        }
+        long number = db.sql("SELECT coalesce(max(id), 0) FROM hero").query(Long.class).single();
+        int made = 0;
+        for (int tries = 0; made < wanted.count() && tries < wanted.count() * 3; tries++) {
+            BotFactory.Bot bot = BotFactory.random(wanted.mapId(), ++number);
+            made += db.sql("""
+                    INSERT INTO hero (name, hero_class, map_id, tile_x, tile_y, level)
+                    VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""")
+                    .params(bot.name(), bot.heroClass().name(), bot.mapId(), bot.tileX(), bot.tileY(), bot.level())
+                    .update();
+        }
+        return made;
+    }
+
+    int deleteBots(List<Long> ids) {
+        return db.sql("DELETE FROM hero WHERE account_id IS NULL AND id IN (:ids)").param("ids", ids).update();
+    }
+
+    int deleteAllBots() {
+        return db.sql("DELETE FROM hero WHERE account_id IS NULL").update();
     }
 
     private void requireMap(int mapId) {

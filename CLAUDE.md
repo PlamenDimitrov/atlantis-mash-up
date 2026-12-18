@@ -14,6 +14,7 @@ Guidance for Claude Code in this workspace. Read this before changing anything.
 | `game/props/<name>/` | Exported FBX and palette of map props (for example `edelweiss`) | Active |
 | `unreal-mcp/` | How to drive the open editor through MCP (`README.md`), the client, and the event-driven rule (`EVENT_DRIVEN.md`) | Active |
 | `architecture/` | Game architecture rules, one subfolder per subject. **Read `architecture/movement/` before touching movement, `architecture/graphics/` before touching LODs, shadows or effects, and `architecture/communication/` before touching network code.** The game is strictly server authoritative and optimised for low traffic | Active |
+| `bugs/` | Open bugs that are not fixed or not yet understood, one subfolder per bug with a `README.md` (symptoms, reports, what we know, what to capture next time). **Read the bug's folder before touching the code it names, and add a new report there when it happens again.** Currently: `bugs/move-loop/` | Active |
 | `server/` | Backend (`backend/`, Java 25 + Spring Boot) and admin page (`admin-ui/`, Angular). How to run, plan and stack: `server/README.md` | Active: admin part built, game server planned |
 | `balance-manager/` | Static HTML/JS page for viewing balance tables, event logs and the changelog. No build. | Active |
 | `example lua/` | Reference Lua corpus from MU Immortal (1,477 files). Read-only reference for gameplay behaviour. | Reference only, never edit |
@@ -134,5 +135,5 @@ The working checklist is `ROADMAP.md`. Tick a milestone only when its **Done whe
 
 - No single build command for the game. Unreal is built and run from the editor; the checks are optional for now (the user tests manually); run them for final models only. Balance export is the one script to keep in regular use.
 - The Android build is planned early (roadmap M5). The Android SDK is installed under `%LOCALAPPDATA%\Android\Sdk`, but `ANDROID_HOME` is not set in the shell.
-- The server has the admin part, login and movement, on localhost only and without encryption. Other players, combat and bots are not built.
+- The server has the admin part, login and movement, on localhost only and without encryption. Other heroes are visible and bots wander (managed on the admin page). Combat is not built.
 - The Unreal project has a C++ module (`Source/AtlantisMashUp`): debug login panel and server link. Compile it with the editor closed. `GameProtocol.h` and `Protocol.java` are generated from `server/protocol/messages.json`; do not edit them by hand.

@@ -53,5 +53,10 @@ export class AdminApi {
     this.http.post<Hero>(`${this.base}/users/${userId}/characters`, hero);
   moveHero = (id: number, to: Position) =>
     this.http.put<void>(`${this.base}/characters/${id}/position`, to);
+  bots = () => this.http.get<Hero[]>(`${this.base}/bots`);
+  addBots = (count: number, mapId: number | null) =>
+    this.http.post<{ count: number }>(`${this.base}/bots`, { count, mapId });
+  deleteBots = (ids: number[]) => this.http.post<{ count: number }>(`${this.base}/bots/delete`, { ids });
+  deleteAllBots = () => this.http.delete<{ count: number }>(`${this.base}/bots`);
   deleteHero = (id: number) => this.http.delete<void>(`${this.base}/characters/${id}`);
 }

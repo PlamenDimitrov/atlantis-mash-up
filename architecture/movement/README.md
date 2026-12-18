@@ -44,15 +44,16 @@ Unreal's `CharacterMovement` and the navmesh are **not** used to move the hero. 
 - **One floor per tile.** Two walkable levels on the same x and y (a bridge over a path) need a different answer.
 - **The server will need the same ground data** (a height and walk map per tile) to make the same decisions. Not built.
 - **The order function is called more often than a server message should be.** A held joystick refreshes the goal every frame, so the network layer must send only changes (see above).
-- **Walk speed is open.** The client walks 6 tiles per second; the movement research assumes about 3. Diagonal steps take 1.41 times as long, so speed is the same in every direction.
+- **Walk speed is one named state, "running": 4.92 tiles per second** (the old 6, made 18% slower on 2026-12-18). Server: `RUNNING_TILES_PER_SECOND` in `World.java`. Client: `RunningSpeed` (492 Unreal units per second) in `BP_TopDownCharacter`. Change both together. The movement research assumed about 3. Diagonal steps take 1.41 times as long, so speed is the same in every direction. OpenMU does it the same way: no separate run state, one speed value times a factor, and a step delay proportional to the step length (read for ideas only).
 - **Not measured on a phone or tablet.**
 
 ## Server side (built, localhost only)
 
 - The client still walks by itself. The C++ link (`Source/AtlantisMashUp/ServerLink.cpp`) sends a `Move(from tile, goal tile)` only when the goal changes, or when the hero stopped short.
-- The server walks the same path (diagonal first) at 6 tiles per second and sends its tile at most 10 times per second.
+- The server walks the same path (diagonal first) at the running speed (4.92 tiles per second) and sends its tile at most 10 times per second.
 - A client may claim to be up to 3 tiles ahead (a budget that refills at walking speed). Beyond that the server keeps its own tile.
 - The client is put back when it is more than 4 tiles off, or more than 1 tile off while standing still.
+- Other heroes are copies of the hero character that nobody controls (`OtherHeroes.cpp`). They get the reported goal as a walk order and are moved directly only when far off. Bots are heroes without an account (made and removed on the admin page); the server wanders each within 4 tiles of its home, and their positions are not saved. A player hears of at most the 40 nearest heroes.
 - **Not built:** the server has no ground or walk map, so it does not know walls. It learns about a wall only when the client stops.
 
 ## Compared with OpenMU (read for ideas only)

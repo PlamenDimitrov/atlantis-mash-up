@@ -1,9 +1,14 @@
 <header>
   <h1>Atlantis MashUp <span>Admin</span></h1>
+  <nav>
+    <button type="button" [class.active]="tab() === 'users'" (click)="show('users')">Users</button>
+    <button type="button" [class.active]="tab() === 'bots'" (click)="show('bots')">Bots</button>
+  </nav>
   <button type="button" [disabled]="busy()" (click)="refresh()">Refresh</button>
   <p role="status" [class.error]="message()?.error">{{ message()?.text }}</p>
 </header>
 
+@if (tab() === 'users') {
 <main>
   <section class="users">
     <h2>Users <small>{{ users().length }}</small></h2>
@@ -121,3 +126,63 @@
     }
   </section>
 </main>
+} @else {
+<main class="wide">
+  <section>
+    <h2>Bots <small>{{ bots().length }}</small></h2>
+    <form class="hero bots" (ngSubmit)="generateBots()" #botForm="ngForm">
+      <label>How many
+        <input name="count" type="number" min="1" max="200" required [(ngModel)]="botCount" />
+      </label>
+      <label>Map
+        <select name="map" [(ngModel)]="botMap">
+          <option [ngValue]="null">Any map</option>
+          @for (map of meta().maps; track map.id) {
+            <option [ngValue]="map.id">{{ map.name }}</option>
+          }
+        </select>
+      </label>
+      <button class="primary" [disabled]="busy() || botForm.invalid">Auto generate</button>
+    </form>
+    <p class="hint">Up to 200 at a time, 1000 in all. Name, class, level and place are random. Bots wander near their place.</p>
+
+    @if (bots().length) {
+      <div class="title bots">
+        <button class="danger" [disabled]="busy() || !ticked().size" (click)="deleteTicked()">
+          {{ confirming() === 'ticked' ? 'Really delete ' + ticked().size + '?' : 'Delete selected (' + ticked().size + ')' }}
+        </button>
+        <button class="danger" [disabled]="busy()" (click)="deleteAllBots()">
+          {{ confirming() === 'allbots' ? 'Really delete all ' + bots().length + '?' : 'Delete all' }}
+        </button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th><input type="checkbox" aria-label="Select all bots" [checked]="ticked().size === bots().length"
+                (change)="tickAll($any($event.target).checked)" /></th>
+              <th>Name</th><th>Class</th><th>Level</th><th>Map</th><th>X</th><th>Y</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bot of bots(); track bot.id) {
+              <tr>
+                <td><input type="checkbox" [attr.aria-label]="'Select ' + bot.name" [checked]="ticked().has(bot.id)"
+                  (change)="tick(bot.id, $any($event.target).checked)" /></td>
+                <td>{{ bot.name }}</td>
+                <td>{{ title(bot.heroClass) }}</td>
+                <td>{{ bot.level }}</td>
+                <td>{{ mapName(bot.mapId) }}</td>
+                <td>{{ bot.tileX }}</td>
+                <td>{{ bot.tileY }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="hint">No bots yet.</p>
+    }
+  </section>
+</main>
+}

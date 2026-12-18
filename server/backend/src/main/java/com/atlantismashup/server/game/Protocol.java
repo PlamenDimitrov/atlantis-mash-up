@@ -6,7 +6,7 @@ import java.nio.ByteBuffer;
 /** Little-endian, fixed size per message. The first byte is the message id. */
 final class Protocol {
 
-    static final int VERSION = 1;
+    static final int VERSION = 2;
 
     static final int WRONG_VERSION = 1;
     static final int BAD_SESSION = 2;
@@ -63,6 +63,19 @@ final class Protocol {
         ByteBuffer out = ByteBuffer.allocate(2).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 67);
         out.put((byte) reason);
+        return out.array();
+    }
+
+    static byte[] actor(int seq, long heroId, int heroClass, int x, int y, int goalX, int goalY) {
+        ByteBuffer out = ByteBuffer.allocate(12).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 68);
+        out.putShort((short) seq);
+        out.putInt((int) heroId);
+        out.put((byte) heroClass);
+        out.put((byte) x);
+        out.put((byte) y);
+        out.put((byte) goalX);
+        out.put((byte) goalY);
         return out.array();
     }
 

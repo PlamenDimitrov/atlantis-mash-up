@@ -13,6 +13,13 @@ import { AdminApi, Hero, Meta, NewHero, User } from './admin-api';
 export class App {
   private readonly api = inject(AdminApi);
 
+  readonly tab = signal<'users' | 'bots'>('users');
+  readonly bots = signal<Hero[]>([]);
+  /** Ids of the ticked bots. */
+  readonly ticked = signal<ReadonlySet<number>>(new Set());
+  botCount = 10;
+  botMap: number | null = null;
+
   readonly meta = signal<Meta>({ maps: [], heroClasses: [], maxHeroes: 5 });
   readonly users = signal<User[]>([]);
   readonly selectedId = signal<number | null>(null);
@@ -34,6 +41,46 @@ export class App {
   readonly freeSlots = computed(
     () => this.meta().maxHeroes - (this.selected()?.heroes.length ?? 0),
   );
+
+  show(tab: 'users' | 'bots'): void {
+    this.tab.set(tab);
+    this.confirming.set('');
+    this.message.set(null);
+  }
+
+  mapName(id: number): string {
+    return this.meta().maps.find((m) => m.id === id)?.name ?? String(id);
+  }
+
+  tick(id: number, on: boolean): void {
+    const next = new Set(this.ticked());
+    if (on) next.add(id);
+    else next.delete(id);
+    this.ticked.set(next);
+    this.confirming.set('');
+  }
+
+  tickAll(on: boolean): void {
+    this.ticked.set(new Set(on ? this.bots().map((b) => b.id) : []));
+    this.confirming.set('');
+  }
+
+  generateBots(): Promise<void> {
+    return this.change(`${this.botCount} bots made`, this.api.addBots(this.botCount, this.botMap));
+  }
+
+  deleteTicked(): void {
+    if (this.confirmed('ticked')) {
+      const ids = [...this.ticked()];
+      void this.change(`${ids.length} bots deleted`, this.api.deleteBots(ids));
+    }
+  }
+
+  deleteAllBots(): void {
+    if (this.confirmed('allbots')) {
+      void this.change('All bots deleted', this.api.deleteAllBots());
+    }
+  }
 
   isOnline(user: User): boolean {
     return user.heroes.some((h) => h.online);
@@ -119,6 +166,9 @@ export class App {
 
   private async load(): Promise<void> {
     this.users.set(await firstValueFrom(this.api.users()));
+    this.bots.set(await firstValueFrom(this.api.bots()));
+    const left = new Set(this.bots().map((b) => b.id));
+    this.ticked.set(new Set([...this.ticked()].filter((id) => left.has(id))));
   }
 
   private async run(work: () => Promise<void>): Promise<void> {

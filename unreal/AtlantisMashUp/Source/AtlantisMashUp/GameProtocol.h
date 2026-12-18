@@ -6,7 +6,7 @@
 // Little-endian, fixed size per message. The first byte is the message id.
 namespace GameProtocol
 {
-	constexpr uint16 Version = 1;
+	constexpr uint16 Version = 2;
 
 	constexpr uint8 WrongVersion = 1;
 	constexpr uint8 BadSession = 2;
@@ -144,6 +144,32 @@ namespace GameProtocol
 			if (Length != 2 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			Reason = Get<uint8>(In);
+			return true;
+		}
+	};
+
+	struct FActor
+	{
+		static constexpr uint8 Id = 68;
+		uint16 Seq = 0;
+		uint32 HeroId = 0;
+		uint8 HeroClass = 0;
+		uint8 X = 0;
+		uint8 Y = 0;
+		uint8 GoalX = 0;
+		uint8 GoalY = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 12 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			Seq = Get<uint16>(In);
+			HeroId = Get<uint32>(In);
+			HeroClass = Get<uint8>(In);
+			X = Get<uint8>(In);
+			Y = Get<uint8>(In);
+			GoalX = Get<uint8>(In);
+			GoalY = Get<uint8>(In);
 			return true;
 		}
 	};

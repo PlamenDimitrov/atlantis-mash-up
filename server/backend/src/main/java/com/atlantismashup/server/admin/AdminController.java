@@ -1,8 +1,10 @@
 package com.atlantismashup.server.admin;
 
+import com.atlantismashup.server.admin.AdminModel.BotIds;
 import com.atlantismashup.server.admin.AdminModel.Hero;
 import com.atlantismashup.server.admin.AdminModel.HeroClass;
 import com.atlantismashup.server.admin.AdminModel.Meta;
+import com.atlantismashup.server.admin.AdminModel.NewBots;
 import com.atlantismashup.server.admin.AdminModel.NewHero;
 import com.atlantismashup.server.admin.AdminModel.NewUser;
 import com.atlantismashup.server.admin.AdminModel.Position;
@@ -75,6 +77,27 @@ class AdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteHero(@PathVariable long id) {
         service.deleteHero(id);
+    }
+
+    @GetMapping("/bots")
+    List<Hero> bots() {
+        return service.bots();
+    }
+
+    @PostMapping("/bots")
+    @ResponseStatus(HttpStatus.CREATED)
+    Map<String, Integer> addBots(@Valid @RequestBody NewBots wanted) {
+        return Map.of("count", service.addBots(wanted));
+    }
+
+    @PostMapping("/bots/delete")
+    Map<String, Integer> deleteBots(@Valid @RequestBody BotIds chosen) {
+        return Map.of("count", service.deleteBots(chosen.ids()));
+    }
+
+    @DeleteMapping("/bots")
+    Map<String, Integer> deleteAllBots() {
+        return Map.of("count", service.deleteAllBots());
     }
 
     @ExceptionHandler
