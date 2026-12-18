@@ -36,3 +36,7 @@ desktop.ini
 
 # ---- Claude Code: personal settings ----
 .claude/settings.local.json
+
+# ---- Python bytecode, and Epic's mannequin exported from the project for the Manny build scripts (re-export it) ----
+__pycache__/
+game/characters/manny/SKM_Manny_Simple.fbx
