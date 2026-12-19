@@ -37,6 +37,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -266,6 +267,8 @@ void UServerLink::BuildPanel()
 	.Padding(FMargin(10.f, 8.f, 0.f, 0.f))
 	.Visibility(EVisibility::SelfHitTestInvisible)
 	[
+		SNew(SDPIScaler).DPIScale(1.4f)          // the whole debug window is 1.4x bigger
+		[
 		SNew(SBox).WidthOverride(340.f)
 		[
 			SNew(SBorder)
@@ -332,6 +335,7 @@ void UServerLink::BuildPanel()
 					]
 				]
 			]
+		]
 		]
 	];
 	RebuildHeroList();

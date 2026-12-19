@@ -5,7 +5,7 @@ import { Game, WorkbenchStore } from '../services/workbench.store';
 import { UiService } from '../services/ui.service';
 import { fmtDate, isHttpUrl, statusClass } from '../shared/helpers';
 
-// Details: name, link, platforms, year, status and the game's notes. Also delete the game.
+// Details: name, link, platforms, year, status and notes. Also copy and delete the game.
 @Component({
   selector: 'app-game-details',
   imports: [FormsModule],
@@ -13,7 +13,7 @@ import { fmtDate, isHttpUrl, statusClass } from '../shared/helpers';
     @if (game(); as g) {
       <div class="page-head">
         <h2 style="margin:0 0 4px">Details</h2>
-        <p class="small muted" style="margin:0">Last updated {{ fmt(g.lastUpdated) }}. Editing content marks the game "user-edited" unless you pick a status.</p>
+        <p class="small muted" style="margin:0">Last updated {{ fmt(g.lastUpdated) }}.</p>
       </div>
 
       <div class="card">
@@ -38,7 +38,10 @@ import { fmtDate, isHttpUrl, statusClass } from '../shared/helpers';
           <div class="msg err"><ul>@for (e of errors(); track $index) { <li>{{ e }}</li> }</ul></div>
         }
         <div class="row" style="justify-content:space-between;margin-top:6px">
-          <button class="btn danger" (click)="remove(g)">Delete game</button>
+          <div class="row">
+            <button class="btn danger" (click)="remove(g)">Delete game</button>
+            <button class="btn ghost" (click)="copy(g)">Copy game</button>
+          </div>
           <div class="row">
             <button class="btn ghost" (click)="reset(g)">Discard</button>
             <button class="btn" id="saveDetails" (click)="save(g)">Save details</button>
@@ -46,8 +49,6 @@ import { fmtDate, isHttpUrl, statusClass } from '../shared/helpers';
         </div>
       </div>
       <p class="tiny muted" style="margin-top:10px">Current status: <span class="badge" [class]="'badge ' + statusClass(g.status)">{{ g.status }}</span></p>
-    } @else {
-      <div class="msg err">No game with id "{{ id() }}".</div>
     }
   `
 })
@@ -63,7 +64,7 @@ export class GameDetailsTab {
   readonly statusClass = statusClass;
   draft = { name: '', link: '', platforms: '', year: null as number | null, status: '', notes: '' };
 
-  readonly game = computed(() => this.store.references().find(r => r.id === this.id()));
+  readonly game = computed(() => this.store.gameById(Number(this.id())));
 
   constructor() {
     // A different game was opened (switcher or route): reload the form from that game.
@@ -82,28 +83,46 @@ export class GameDetailsTab {
     if (notify) this.ui.toast('Changes discarded');
   }
 
-  save(g: Game): void {
+  async save(g: Game): Promise<void> {
     const errs: string[] = [];
     const name = this.draft.name.trim(), link = this.draft.link.trim();
     const year = this.draft.year === null || (this.draft.year as any) === '' ? null : Number(this.draft.year);
     if (!name) errs.push('Name is required.');
-    if (!isHttpUrl(link)) errs.push('Link must start with http:// or https://');
+    if (link && !isHttpUrl(link)) errs.push('Link must start with http:// or https://');
     if (year !== null && !(Number.isInteger(year) && year >= 1970 && year <= 2100)) errs.push('Release year must be a whole year between 1970 and 2100.');
     this.errors.set(errs);
     if (errs.length) return;
-    this.store.saveGame(g.id, {
-      name, link,
-      platforms: this.draft.platforms.split(',').map(x => x.trim()).filter(Boolean),
-      releaseYear: year, status: this.draft.status, notes: this.draft.notes
-    });
-    this.ui.toast('Details saved');
+    try {
+      await this.store.updateGame(g.id, {
+        name, link,
+        platforms: this.draft.platforms.split(',').map(x => x.trim()).filter(Boolean),
+        releaseYear: year, status: this.draft.status, notes: this.draft.notes
+      });
+      this.ui.toast('Details saved');
+    } catch (e) {
+      this.errors.set([(e as Error).message]);
+    }
+  }
+
+  async copy(g: Game): Promise<void> {
+    try {
+      const copy = await this.store.copyGame(g.id);
+      this.ui.toast('Copied as "' + copy.name + '"');
+      this.router.navigate(['/games', copy.id, 'details']);
+    } catch (e) {
+      this.ui.toast((e as Error).message);
+    }
   }
 
   remove(g: Game): void {
-    this.ui.confirm('Delete "' + g.name + '"?', 'This removes the game, its scores, notes and sourced facts from this workbench.', 'Delete', () => {
-      this.store.deleteGame(g.id);
-      this.ui.toast('Deleted "' + g.name + '"');
-      this.router.navigate(['/games']);
+    this.ui.confirm('Delete "' + g.name + '"?', 'This removes the game and all its heroes and items.', 'Delete', async () => {
+      try {
+        await this.store.deleteGame(g.id);
+        this.ui.toast('Deleted "' + g.name + '"');
+        this.router.navigate(['/games']);
+      } catch (e) {
+        this.ui.toast((e as Error).message);
+      }
     });
   }
 }

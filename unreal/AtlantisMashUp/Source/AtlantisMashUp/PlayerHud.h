@@ -48,7 +48,8 @@ public:
 private:
 	struct FInfo
 	{
-		FString Name, Slot;
+		FString Name, Slot, HeroClass;
+		int32 Grade = 0;
 		int32 Width = 1, Height = 1;
 		TSharedPtr<FSlateDynamicImageBrush> Thumb;
 		bool bAsked = false;
@@ -58,6 +59,11 @@ private:
 	void FetchCatalogue();
 	void FetchThumb(int32 ItemId);
 	void ToggleWindow();
+	const FItem* WornIn(const FString& Slot) const;
+	const FItem* Find(uint32 InstanceId) const;
+	FText Describe() const;
+	/** The tapped item (an instance id), shown in the detail panel; 0 = none. */
+	uint32 Selected = 0;
 
 	TSharedPtr<SWidget> Root;
 	TSharedPtr<SWidget> Window;

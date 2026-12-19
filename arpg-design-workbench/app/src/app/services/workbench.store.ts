@@ -1,259 +1,234 @@
-import { Injectable, computed, signal } from '@angular/core';
-import Core from '../core/workbench-core';
+import { Injectable, inject, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
-// The pure core is plain JS (unit-tested in Node). It returns plain objects, so it is typed loosely here.
-const C: any = Core;
-const Model = C.Model, Scoring = C.Scoring, Conflicts = C.Conflicts, Prompt = C.Prompt;
+// Data lives in the embedded SQLite database behind the API (server/data/workbench.db).
+export const STATUSES = ['not researched', 'researched', 'user-edited'];
+export const PRIMARY_ATTRIBUTES = ['STR', 'AGI', 'DEX', 'VIT', 'INT', 'UNI'];
 
-export const STORE_KEY = 'arpgwb.state.v1';
-
-export type Flag = 'subjective' | 'verified';
-export interface Dimension { note: string; score: number | null; sourceUrl: string; flag: Flag; }
-export interface Fact { id: string; title: string; note: string; sourceUrl: string; flag: Flag; }
 export interface Game {
-  id: string; name: string; link: string; platforms: string[]; releaseYear: number | null;
-  status: string; sample?: boolean; notes?: string; lastUpdated: string | null;
-  dimensions: Record<string, Dimension>; topics?: Record<string, Fact[]>;
+  id: number; name: string; link: string; platforms: string[]; releaseYear: number | null;
+  status: string; notes: string; lastUpdated: string;
 }
-export interface Note { id: string; title: string; body: string; updated: string; }
-export interface Item { id: string; name: string; type: string; notes: string; }
-export interface Config {
-  platform: string; upgradeRisk: number; tradeFreedom: number; autoPlay: number;
-  monetization: number; campaignSpeed: number; endgameDepth: number;
+export interface GameInput {
+  name: string; link: string; platforms: string[]; releaseYear: number | null; status: string; notes: string;
 }
-export interface MyGame { name: string; pitch: string; config: Config; items: Item[]; plans: Note[]; strategies: Note[]; notes: Note[]; }
-export interface WorkbenchState {
-  schema: string; version: number; references: Game[]; myGame: MyGame; weights: Record<string, number>;
-  selectedRefs: string[]; ideas: string; promptCategory: string; promptExamples: number;
-  seededResearch: string[]; seededTopics: boolean;
+export interface Hero {
+  id: number; gameId: number; name: string; heroClass: string; description: string;
+  primaryAttribute: string; lastUpdated: string;
 }
-export interface Derived {
-  ranking: any[]; conflicts: any[]; recs: any[]; risks: any[]; profile: Record<string, number>; selected: string[];
+export interface HeroInput { name: string; heroClass: string; description: string; primaryAttribute: string; }
+export interface Item {
+  id: number; gameId: number; heroId: number | null; heroName: string | null; name: string;
+  description: string; dmgMin: number; dmgMax: number; options: string; lastUpdated: string;
 }
-
-const nowIso = () => new Date().toISOString();
-
-// Fill optional parts missing from an older or partial saved state (same rules as the single-file app).
-function fill(obj: any): WorkbenchState {
-  const d = Model.defaultState(nowIso());
-  let refs: Game[] = Model.dropSamples(obj.references);
-  const sd = Model.seedResearched(refs, obj.seededResearch, nowIso());
-  refs = sd.references;
-  if (!obj.seededTopics) {
-    const t = Model.researchedTopics();
-    refs.forEach((r: Game) => { if (!r.topics && t[r.id]) r.topics = JSON.parse(JSON.stringify(t[r.id])); });
-  }
-  return {
-    schema: Model.SCHEMA, version: Model.VERSION, references: refs, seededResearch: sd.seeded, seededTopics: true,
-    myGame: obj.myGame || d.myGame, weights: obj.weights || d.weights, selectedRefs: obj.selectedRefs || [],
-    ideas: typeof obj.ideas === 'string' ? obj.ideas : '',
-    promptCategory: Prompt.CATEGORIES.indexOf(obj.promptCategory) >= 0 ? obj.promptCategory : 'Items',
-    promptExamples: typeof obj.promptExamples === 'number' && obj.promptExamples >= 0 ? obj.promptExamples : Prompt.DEFAULT_EXAMPLES
-  };
+export interface ItemInput {
+  name: string; heroId: number | null; description: string; dmgMin: number; dmgMax: number; options: string;
 }
 
-function uid(prefix: string): string {
-  return prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+export interface Skill {
+  id: number; gameId: number; heroId: number | null; heroName: string | null; name: string;
+  description: string; lastUpdated: string;
+}
+export interface SkillInput { name: string; heroId: number | null; description: string; }
+export interface TypeEntry {
+  id: number; gameId: number; group: string; name: string; description: string; lastUpdated: string;
+}
+export interface TypeInput { group: string; name: string; description: string; }
+
+export interface StatProgress {
+  id: number; gameId: number; heroId: number | null; heroClass: string; level: number;
+  statName: string; statValue: number; lastUpdated: string;
+}
+export interface StatProgressInput {
+  heroId: number | null; heroClass: string; level: number; statName: string; statValue: number;
 }
 
-// Everything except status and lastUpdated: decides whether a save counts as an edit.
-function contentOf(g: Game): string {
-  return JSON.stringify(Object.assign({}, g, { status: null, lastUpdated: null }));
+export interface TalentNode {
+  id: number; gameId: number; heroClass: string; nodeId: string; name: string;
+  description: string; x: number; y: number; type: string;
+  statModifiers: any[]; isStarting: boolean; lastUpdated: string;
 }
+export interface TalentNodeInput {
+  nodeId: string; name: string; description: string; x: number; y: number;
+  type: string; statModifiers: any[]; isStarting: boolean;
+}
+export interface TalentConnection {
+  id: number; gameId: number; heroClass: string; fromNode: string; toNode: string;
+  lastUpdated: string;
+}
+export interface TalentConnectionInput { fromNode: string; toNode: string; }
 
 @Injectable({ providedIn: 'root' })
 export class WorkbenchStore {
-  readonly storageOk = signal(true);
-  readonly state = signal<WorkbenchState>(this.load());
+  private readonly http = inject(HttpClient);
 
-  readonly references = computed(() => this.state().references);
-  readonly myGame = computed(() => this.state().myGame);
-  readonly categories: string[] = Prompt.CATEGORIES;
-  readonly dimensions: any[] = Model.DIMENSIONS;
-  readonly sliders: any[] = Model.SLIDERS;
-  readonly weightKeys: string[] = Model.WEIGHT_KEYS;
-  readonly topics: any[] = Model.TOPICS;
-  readonly itemTypes: string[] = Model.ITEM_TYPES;
-  readonly statuses: string[] = Model.STATUSES;
-  readonly flags: string[] = Model.FLAGS;
-  readonly platforms: string[] = Model.TARGET_PLATFORMS;
+  readonly games = signal<Game[]>([]);
+  readonly loaded = signal(false);
+  readonly statuses = STATUSES;
+  readonly attributes = PRIMARY_ATTRIBUTES;
 
-  readonly derived = computed<Derived>(() => {
-    const s = this.state(), cfg = s.myGame.config;
-    const ranking = Scoring.rank(cfg, s.references, s.weights);
-    const conflicts = Conflicts.evaluate(cfg);
-    const recs = Conflicts.recommend(cfg, { ranking });
-    return {
-      ranking, conflicts, recs,
-      risks: conflicts.concat(recs).slice(0, 2),
-      profile: Scoring.profileFromParams(cfg),
-      selected: Prompt.selectedIds(s, ranking)
-    };
-  });
-
-  gameById(id: string): Game | undefined {
-    return this.state().references.find(r => r.id === id);
+  gameById(id: number): Game | undefined {
+    return this.games().find(g => g.id === id);
   }
 
-  // ---- Games: create, update, delete ----
-  addGame(name: string, link: string): Game {
-    const s = this.state();
-    const game: Game = Model.makeReference(name, link, s.references.map(r => r.id), nowIso());
-    this.commit({ ...s, references: [...s.references, game] });
+  async refresh(): Promise<void> {
+    this.games.set(await this.call<Game[]>('GET', '/api/games'));
+    this.loaded.set(true);
+  }
+
+  // ---- Games ----
+  async addGame(input: GameInput): Promise<Game> {
+    const game = await this.call<Game>('POST', '/api/games', input);
+    await this.refresh();
     return game;
   }
 
-  // Merges a patch into a game. Content changes on a game whose status was not picked by the user become "user-edited".
-  saveGame(id: string, patch: Partial<Game>): void {
-    const s = this.state();
-    const before = s.references.find(r => r.id === id);
-    if (!before) return;
-    const next: Game = { ...before, ...patch };
-    const changed = contentOf(before) !== contentOf(next);
-    if (changed && (patch.status === undefined || patch.status === before.status)) next.status = 'user-edited';
-    if (changed || next.status !== before.status) next.lastUpdated = nowIso();
-    this.commit({ ...s, references: s.references.map(r => (r.id === id ? next : r)) });
+  async updateGame(id: number, input: GameInput): Promise<void> {
+    await this.call<Game>('PUT', `/api/games/${id}`, input);
+    await this.refresh();
   }
 
-  deleteGame(id: string): void {
-    const s = this.state();
-    this.commit({ ...s, references: s.references.filter(r => r.id !== id), selectedRefs: s.selectedRefs.filter(x => x !== id) });
+  async deleteGame(id: number): Promise<void> {
+    await this.call<null>('DELETE', `/api/games/${id}`);
+    await this.refresh();
   }
 
-  // ---- Sourced topic facts (heroes, items, upgrades, potions) ----
-  addFact(gameId: string, topic: string, fact: Omit<Fact, 'id'>): void {
-    const g = this.gameById(gameId);
-    if (!g) return;
-    const list = [...((g.topics && g.topics[topic]) || []), { id: uid('fact'), ...fact }];
-    this.saveGame(gameId, { topics: { ...(g.topics || Model.emptyTopics()), [topic]: list }, lastUpdated: nowIso() });
+  async copyGame(id: number): Promise<Game> {
+    const game = await this.call<Game>('POST', `/api/games/${id}/copy`);
+    await this.refresh();
+    return game;
   }
 
-  deleteFact(gameId: string, topic: string, factId: string): void {
-    const g = this.gameById(gameId);
-    if (!g || !g.topics) return;
-    const list = (g.topics[topic] || []).filter(f => f.id !== factId);
-    this.saveGame(gameId, { topics: { ...g.topics, [topic]: list }, lastUpdated: nowIso() });
+  // ---- Heroes ----
+  heroes(gameId: number): Promise<Hero[]> {
+    return this.call<Hero[]>('GET', `/api/games/${gameId}/heroes`);
   }
 
-  // ---- My game ----
-  patchMyGame(patch: Partial<MyGame>): void {
-    const s = this.state();
-    this.commit({ ...s, myGame: { ...s.myGame, ...patch } });
+  createHero(gameId: number, input: HeroInput): Promise<Hero> {
+    return this.call<Hero>('POST', `/api/games/${gameId}/heroes`, input);
   }
 
-  setConfig(key: keyof Config, value: any): void {
-    const s = this.state();
-    this.commit({ ...s, myGame: { ...s.myGame, config: { ...s.myGame.config, [key]: value } } });
+  updateHero(id: number, input: HeroInput): Promise<Hero> {
+    return this.call<Hero>('PUT', `/api/heroes/${id}`, input);
   }
 
-  saveItem(item: Item): void {
-    const g = this.myGame();
-    const exists = g.items.some(i => i.id === item.id);
-    const items = exists ? g.items.map(i => (i.id === item.id ? item : i)) : [...g.items, { ...item, id: item.id || uid('item') }];
-    this.patchMyGame({ items });
+  deleteHero(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/heroes/${id}`);
   }
 
-  deleteItem(id: string): void {
-    this.patchMyGame({ items: this.myGame().items.filter(i => i.id !== id) });
+  // ---- Items ----
+  items(gameId: number): Promise<Item[]> {
+    return this.call<Item[]>('GET', `/api/games/${gameId}/items`);
   }
 
-  addNote(key: 'plans' | 'strategies' | 'notes', title: string, body: string): void {
-    const note: Note = { id: uid(key), title: title.trim() || '(untitled)', body, updated: nowIso() };
-    this.patchMyGame({ [key]: [note, ...this.myGame()[key]] } as Partial<MyGame>);
+  createItem(gameId: number, input: ItemInput): Promise<Item> {
+    return this.call<Item>('POST', `/api/games/${gameId}/items`, input);
   }
 
-  updateNote(key: 'plans' | 'strategies' | 'notes', id: string, patch: Partial<Note>): void {
-    const list = this.myGame()[key].map(n => (n.id === id ? { ...n, ...patch, updated: nowIso() } : n));
-    this.patchMyGame({ [key]: list } as Partial<MyGame>);
+  updateItem(id: number, input: ItemInput): Promise<Item> {
+    return this.call<Item>('PUT', `/api/items/${id}`, input);
   }
 
-  deleteNote(key: 'plans' | 'strategies' | 'notes', id: string): void {
-    this.patchMyGame({ [key]: this.myGame()[key].filter(n => n.id !== id) } as Partial<MyGame>);
+  deleteItem(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/items/${id}`);
   }
 
-  // ---- Weights, selection, prompt, ideas ----
-  setWeight(key: string, value: number): void {
-    const s = this.state();
-    this.commit({ ...s, weights: { ...s.weights, [key]: value } });
+  // ---- Skills ----
+  skills(gameId: number): Promise<Skill[]> {
+    return this.call<Skill[]>('GET', `/api/games/${gameId}/skills`);
   }
 
-  resetWeights(): void {
-    this.commit({ ...this.state(), weights: Model.defaultWeights() });
+  createSkill(gameId: number, input: SkillInput): Promise<Skill> {
+    return this.call<Skill>('POST', `/api/games/${gameId}/skills`, input);
   }
 
-  toggleSelectedRef(id: string, on: boolean): void {
-    const s = this.state();
-    const cur = s.selectedRefs.filter(x => x !== id);
-    this.commit({ ...s, selectedRefs: on ? [...cur, id] : cur });
+  updateSkill(id: number, input: SkillInput): Promise<Skill> {
+    return this.call<Skill>('PUT', `/api/skills/${id}`, input);
   }
 
-  clearSelectedRefs(): void {
-    this.commit({ ...this.state(), selectedRefs: [] });
+  deleteSkill(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/skills/${id}`);
   }
 
-  setIdeas(text: string): void {
-    this.commit({ ...this.state(), ideas: text });
+  // ---- Types (damage, armor, magic and other groups) ----
+  types(gameId: number): Promise<TypeEntry[]> {
+    return this.call<TypeEntry[]>('GET', `/api/games/${gameId}/types`);
   }
 
-  setPromptCategory(c: string): void {
-    this.commit({ ...this.state(), promptCategory: c });
+  createType(gameId: number, input: TypeInput): Promise<TypeEntry> {
+    return this.call<TypeEntry>('POST', `/api/games/${gameId}/types`, input);
   }
 
-  setPromptExamples(n: number): void {
-    this.commit({ ...this.state(), promptExamples: n });
+  updateType(id: number, input: TypeInput): Promise<TypeEntry> {
+    return this.call<TypeEntry>('PUT', `/api/types/${id}`, input);
   }
 
-  // ---- Data: export, import, reset ----
-  exportJson(): string {
-    return JSON.stringify(this.state(), null, 2);
+  deleteType(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/types/${id}`);
   }
 
-  importText(text: string): { ok: boolean; errors: string[]; count?: number } {
-    const res = Model.parseImport(text);
-    if (!res.ok) return { ok: false, errors: res.errors };
-    const v = res.value, s = this.state();
-    const next: WorkbenchState = {
-      schema: Model.SCHEMA, version: Model.VERSION, references: Model.dropSamples(v.references),
-      seededResearch: Model.RESEARCHED_IDS.slice(), seededTopics: true,
-      myGame: v.myGame || s.myGame, weights: v.weights || s.weights,
-      selectedRefs: v.selectedRefs || [], ideas: typeof v.ideas === 'string' ? v.ideas : s.ideas,
-      promptCategory: s.promptCategory, promptExamples: s.promptExamples
-    };
-    this.commit(next);
-    return { ok: true, errors: [], count: next.references.length };
+  // ---- Stat Progress (per hero class, per level) ----
+  statProgress(gameId: number, heroClass?: string): Promise<StatProgress[]> {
+    const url = heroClass
+      ? `/api/games/${gameId}/stat-progress?heroClass=${encodeURIComponent(heroClass)}`
+      : `/api/games/${gameId}/stat-progress`;
+    return this.call<StatProgress[]>('GET', url);
   }
 
-  reset(): void {
-    try { localStorage.removeItem(STORE_KEY); } catch { /* storage unavailable */ }
-    this.commit(Model.defaultState(nowIso()));
+  createStatProgress(gameId: number, input: StatProgressInput): Promise<StatProgress> {
+    return this.call<StatProgress>('POST', `/api/games/${gameId}/stat-progress`, input);
   }
 
-  // ---- internals ----
-  private commit(next: WorkbenchState): void {
-    this.state.set(next);
-    this.save();
+  updateStatProgress(id: number, input: StatProgressInput): Promise<StatProgress> {
+    return this.call<StatProgress>('PUT', `/api/stat-progress/${id}`, input);
   }
 
-  private load(): WorkbenchState {
+  deleteStatProgress(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/stat-progress/${id}`);
+  }
+
+  // ---- Talent Tree (per hero class) ----
+  // Without a class, returns every node of the game (the tab filters by class itself).
+  talentNodes(gameId: number): Promise<TalentNode[]> {
+    return this.call<TalentNode[]>('GET', `/api/games/${gameId}/talent-nodes`);
+  }
+
+  createTalentNode(gameId: number, heroClass: string, input: TalentNodeInput): Promise<TalentNode> {
+    return this.call<TalentNode>('POST', `/api/games/${gameId}/talent-nodes?heroClass=${encodeURIComponent(heroClass)}`, input);
+  }
+
+  updateTalentNode(id: number, input: TalentNodeInput): Promise<TalentNode> {
+    return this.call<TalentNode>('PUT', `/api/talent-nodes/${id}`, input);
+  }
+
+  deleteTalentNode(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/talent-nodes/${id}`);
+  }
+
+  talentConnections(gameId: number): Promise<TalentConnection[]> {
+    return this.call<TalentConnection[]>('GET', `/api/games/${gameId}/talent-connections`);
+  }
+
+  deleteTalentConnection(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/talent-connections/${id}`);
+  }
+
+  createTalentConnection(gameId: number, heroClass: string, input: TalentConnectionInput): Promise<TalentConnection> {
+    return this.call<TalentConnection>('POST', `/api/games/${gameId}/talent-connections?heroClass=${encodeURIComponent(heroClass)}`, input);
+  }
+
+  deleteAllTalentConnections(gameId: number, heroClass: string): Promise<null> {
+    return this.call<null>('DELETE', `/api/games/${gameId}/talent-connections?heroClass=${encodeURIComponent(heroClass)}`);
+  }
+
+  // Server messages (validation errors) are shown as they are; a network failure gets a plain message.
+  private async call<T>(method: string, url: string, body?: unknown): Promise<T> {
     try {
-      const raw = localStorage.getItem(STORE_KEY);
-      if (raw) {
-        const obj = JSON.parse(raw), v = Model.validateState(obj);
-        if (v.ok) return fill(obj);
-        console.warn('Saved state invalid, using defaults', v.errors);
-      }
+      return await firstValueFrom(this.http.request<T>(method, url, { body }));
     } catch (e) {
-      this.storageOk.set(false);
-    }
-    return Model.defaultState(nowIso());
-  }
-
-  private save(): void {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(this.state()));
-      this.storageOk.set(true);
-    } catch {
-      this.storageOk.set(false);
+      const errors = (e as HttpErrorResponse).error?.errors;
+      throw new Error(Array.isArray(errors) ? errors.join(' ') : 'Cannot reach the workbench server. Is the API running?');
     }
   }
 }

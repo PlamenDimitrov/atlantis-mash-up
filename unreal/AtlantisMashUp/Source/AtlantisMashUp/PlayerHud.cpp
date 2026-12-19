@@ -14,6 +14,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Styling/CoreStyle.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -37,6 +38,14 @@ namespace
 		static const FSlateRoundedBoxBrush Brush(FLinearColor::White, Portrait / 2.f, FVector2f(Portrait, Portrait));
 		return &Brush;
 	}
+
+	struct FPlace { const TCHAR* Slot; const TCHAR* Label; int32 Col, Row; };
+	const FPlace Places[] = {
+		{ TEXT("HELM"), TEXT("Helm"), 1, 0 }, { TEXT("WEAPON"), TEXT("Weapon 1"), 0, 1 }, { TEXT("ARMOR"), TEXT("Armor"), 1, 1 },
+		{ TEXT("OFFHAND"), TEXT("Weapon 2"), 2, 1 }, { TEXT("GLOVES"), TEXT("Gloves"), 0, 2 }, { TEXT("PANTS"), TEXT("Pants"), 1, 2 },
+		{ TEXT("BOOTS"), TEXT("Boots"), 2, 2 } };
+
+	const FLinearColor Chosen(1.f, 0.85f, 0.2f, 1.f);
 }
 
 /** The grid: lines, then every item as a box of its size with its picture, name and count. Taps do nothing yet. */
@@ -49,6 +58,30 @@ public:
 	TWeakPtr<FPlayerHud> Owner;
 
 	void Construct(const FArguments&) {}
+
+	/** A tap picks the item under it (or nothing); it is always taken here, so it never reaches the game and sends the hero walking. */
+	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
+	{
+		TSharedPtr<FPlayerHud> Hud = Owner.Pin();
+		if (Hud.IsValid())
+		{
+			const FVector2f P = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition());
+			const int32 CX = FMath::FloorToInt(P.X / Cell), CY = FMath::FloorToInt(P.Y / Cell);
+			Hud->Selected = 0;
+			for (const FPlayerHud::FItem& Item : Hud->Items)
+			{
+				const FPlayerHud::FInfo* Info = Hud->Info.Find(Item.Id);
+				const int32 W = Info ? Info->Width : 1, H = Info ? Info->Height : 1;
+				if (!Item.bEquipped && CX >= Item.X && CX < Item.X + W && CY >= Item.Y && CY < Item.Y + H)
+				{
+					Hud->Selected = Item.InstanceId;
+					break;
+				}
+			}
+		}
+		return FReply::Handled();
+	}
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
 
 	virtual FVector2D ComputeDesiredSize(float) const override
 	{
@@ -101,8 +134,15 @@ public:
 					Geometry.ToPaintGeometry(FVector2f(Size.X, 12.f), FSlateLayoutTransform(At + FVector2f(2.f, 0.f))),
 					FString::Printf(TEXT("x%d"), Item.Quantity), Font, ESlateDrawEffect::None, FLinearColor::White);
 			}
+			if (Item.InstanceId == Hud->Selected)
+			{
+				Box(At, FVector2f(Size.X, 2.f), White(), Chosen, Layer + 5);
+				Box(At + FVector2f(0.f, Size.Y - 2.f), FVector2f(Size.X, 2.f), White(), Chosen, Layer + 5);
+				Box(At, FVector2f(2.f, Size.Y), White(), Chosen, Layer + 5);
+				Box(At + FVector2f(Size.X - 2.f, 0.f), FVector2f(2.f, Size.Y), White(), Chosen, Layer + 5);
+			}
 		}
-		return Layer + 5;
+		return Layer + 6;
 	}
 };
 
@@ -122,16 +162,33 @@ public:
 
 	void Construct(const FArguments&) {}
 
+	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
+	{
+		TSharedPtr<FPlayerHud> Hud = Owner.Pin();
+		if (Hud.IsValid())
+		{
+			const FVector2f P = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition());
+			const float High = Box * 1.25f;
+			Hud->Selected = 0;
+			for (const FPlace& Place : Places)
+			{
+				const float X = Place.Col * (Box + Gap), Y = Place.Row * (High + Gap);
+				if (P.X >= X && P.X < X + Box && P.Y >= Y && P.Y < Y + High)
+				{
+					if (const FPlayerHud::FItem* Worn = Hud->WornIn(Place.Slot)) { Hud->Selected = Worn->InstanceId; }
+					break;
+				}
+			}
+		}
+		return FReply::Handled();
+	}
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
+
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(3 * Box + 2 * Gap, 3 * Box * 1.25f + 2 * Gap); }
 
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
 		int32 Layer, const FWidgetStyle&, bool) const override
 	{
-		struct FPlace { const TCHAR* Slot; const TCHAR* Label; int32 Col, Row; };
-		static const FPlace Places[] = {
-			{ TEXT("HELM"), TEXT("Helm"), 1, 0 }, { TEXT("WEAPON"), TEXT("Weapon 1"), 0, 1 }, { TEXT("ARMOR"), TEXT("Armor"), 1, 1 },
-			{ TEXT("OFFHAND"), TEXT("Weapon 2"), 2, 1 }, { TEXT("GLOVES"), TEXT("Gloves"), 0, 2 }, { TEXT("PANTS"), TEXT("Pants"), 1, 2 },
-			{ TEXT("BOOTS"), TEXT("Boots"), 2, 2 } };
 		TSharedPtr<FPlayerHud> Hud = Owner.Pin();
 		const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 8);
 		const float High = Box * 1.25f;
@@ -157,8 +214,19 @@ public:
 			}
 			FSlateDrawElement::MakeText(Out, Layer + 2, Geometry.ToPaintGeometry(FVector2f(Box, 12.f), FSlateLayoutTransform(At + FVector2f(3.f, High - 13.f))),
 				Place.Label, Font, ESlateDrawEffect::None, Worn ? FLinearColor::White : FLinearColor(0.5f, 0.55f, 0.6f));
+			if (Worn && Worn->InstanceId == Hud->Selected)
+			{
+				auto Edge = [&](FVector2f From, FVector2f Extent)
+				{
+					FSlateDrawElement::MakeBox(Out, Layer + 3, Geometry.ToPaintGeometry(Extent, FSlateLayoutTransform(From)), White(), ESlateDrawEffect::None, Chosen);
+				};
+				Edge(At, FVector2f(Size.X, 2.f));
+				Edge(At + FVector2f(0.f, Size.Y - 2.f), FVector2f(Size.X, 2.f));
+				Edge(At, FVector2f(2.f, Size.Y));
+				Edge(At + FVector2f(Size.X - 2.f, 0.f), FVector2f(2.f, Size.Y));
+			}
 		}
-		return Layer + 3;
+		return Layer + 4;
 	}
 };
 
@@ -275,6 +343,9 @@ void FPlayerHud::Build()
 	.Visibility_Lambda([Self]() { TSharedPtr<FPlayerHud> Hud = Self.Pin(); return Hud && Hud->bOpen ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 	[
 		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.95f)).Padding(8.f)
+		// Every tap on the window (titles, gaps, borders) stops here, so it never sends the hero walking.
+		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
+		.OnMouseButtonUp_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		[
 			SNew(SBox).HeightOverride(560.f)
 			[
@@ -303,7 +374,41 @@ void FPlayerHud::Build()
 				+ SVerticalBox::Slot().FillHeight(1.f)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0.f, 0.f, 10.f, 0.f) [ Doll.ToSharedRef() ]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0.f, 0.f, 10.f, 0.f)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight() [ Doll.ToSharedRef() ]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
+						[
+							// Item view: what was tapped (in the grid or on the hero panel).
+							SNew(SBox).WidthOverride(3 * 64.f + 2 * 6.f)
+							[
+								SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.05f, 0.08f, 0.1f, 1.f)).Padding(8.f)
+								[
+									SNew(SVerticalBox)
+									+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+									[
+										SNew(SBox).WidthOverride(72.f).HeightOverride(72.f)
+										[
+											SNew(SImage)
+											.Image_Lambda([Self]() -> const FSlateBrush*
+											{
+												TSharedPtr<FPlayerHud> Hud = Self.Pin();
+												const FItem* Item = Hud ? Hud->Find(Hud->Selected) : nullptr;
+												const FInfo* Info = Item ? Hud->Info.Find(Item->Id) : nullptr;
+												return Info && Info->Thumb.IsValid() ? Info->Thumb.Get() : FCoreStyle::Get().GetDefaultBrush();
+											})
+										]
+									]
+									+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+									[
+										SNew(STextBlock).AutoWrapText(true).Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
+										.Text_Lambda([Self]() { TSharedPtr<FPlayerHud> Hud = Self.Pin(); return Hud ? Hud->Describe() : FText(); })
+									]
+								]
+							]
+						]
+					]
 					+ SHorizontalBox::Slot().AutoWidth()
 					[
 						SNew(SScrollBox)
@@ -357,6 +462,7 @@ void FPlayerHud::Hide()
 void FPlayerHud::ToggleWindow()
 {
 	bOpen = !bOpen;
+	Selected = 0;
 	if (bOpen)
 	{
 		Items.Reset();
@@ -364,6 +470,49 @@ void FPlayerHud::ToggleWindow()
 		OpenedAt = FPlatformTime::Seconds();
 		if (OnOpenInventory) { OnOpenInventory(); }
 	}
+}
+
+const FPlayerHud::FItem* FPlayerHud::Find(uint32 InstanceId) const
+{
+	for (const FItem& Item : Items)
+	{
+		if (InstanceId != 0 && Item.InstanceId == InstanceId) { return &Item; }
+	}
+	return nullptr;
+}
+
+const FPlayerHud::FItem* FPlayerHud::WornIn(const FString& Slot) const
+{
+	for (const FItem& Item : Items)
+	{
+		const FInfo* Candidate = Info.Find(Item.Id);
+		if (Item.bEquipped && Candidate && Candidate->Slot == Slot) { return &Item; }
+	}
+	return nullptr;
+}
+
+/** The detail panel's text for the tapped item. */
+FText FPlayerHud::Describe() const
+{
+	const FItem* Item = Find(Selected);
+	if (!Item)
+	{
+		return FText::FromString(TEXT("Tap an item to see it."));
+	}
+	const FInfo* Entry = Info.Find(Item->Id);
+	if (!Entry || Entry->Name.IsEmpty())
+	{
+		return FText::FromString(FString::Printf(TEXT("Item %d"), Item->Id));
+	}
+	auto Nice = [](FString Text) { Text = Text.ToLower(); if (!Text.IsEmpty()) { Text[0] = FChar::ToUpper(Text[0]); } return Text; };
+	const bool bPotion = Entry->Slot == TEXT("POTION");
+	FString Out = Entry->Name + TEXT("\n");
+	Out += Nice(Entry->Slot) + (Entry->Grade > 0 ? FString::Printf(TEXT(", grade %d"), Entry->Grade) : FString()) + TEXT("\n");
+	Out += Entry->HeroClass.IsEmpty() ? TEXT("For every class\n") : FString::Printf(TEXT("For %s only\n"), *Nice(Entry->HeroClass));
+	Out += FString::Printf(TEXT("Size %d x %d\n"), Entry->Width, Entry->Height);
+	if (Item->Quantity > 1) { Out += FString::Printf(TEXT("Quantity %d\n"), Item->Quantity); }
+	Out += Item->bEquipped ? TEXT("Worn") : bPotion ? TEXT("Used from the backpack") : TEXT("In the backpack");
+	return FText::FromString(Out);
 }
 
 bool FPlayerHud::NeedsInventory() const
@@ -420,6 +569,8 @@ void FPlayerHud::FetchCatalogue()
 			FInfo& Info = Hud->Info.FindOrAdd(static_cast<int32>(Object->GetNumberField(TEXT("id"))));
 			Info.Name = Object->GetStringField(TEXT("name"));
 			Info.Slot = Object->GetStringField(TEXT("slot"));
+			Object->TryGetStringField(TEXT("heroClass"), Info.HeroClass); // null for potions
+			Info.Grade = Object->HasTypedField<EJson::Number>(TEXT("grade")) ? static_cast<int32>(Object->GetNumberField(TEXT("grade"))) : 0;
 			Info.Width = static_cast<int32>(Object->GetNumberField(TEXT("width")));
 			Info.Height = static_cast<int32>(Object->GetNumberField(TEXT("height")));
 		}

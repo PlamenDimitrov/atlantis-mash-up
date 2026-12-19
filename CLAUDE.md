@@ -17,7 +17,7 @@ Guidance for Claude Code in this workspace. Read this before changing anything.
 | `bugs/` | Open bugs that are not fixed or not yet understood, one subfolder per bug with a `README.md` (symptoms, reports, what we know, what to capture next time). **Read the bug's folder before touching the code it names, and add a new report there when it happens again.** Currently: `bugs/move-loop/` | Active |
 | `server/` | Backend (`backend/`, Java 25 + Spring Boot) and admin page (`admin-ui/`, Angular). How to run, plan and stack: `server/README.md` | Active: admin part built, game server planned |
 | `game/maps/<map>/` | The "high level idea" pictures of the maps, and their walk maps (`walkmap.bin`, from `build_walkmap.py`). `watercity1` and `watercity2` are the underwater maps (server map ids 2 and 4). Read `architecture/movement/` ("Walk maps and zones") first | Active |
-| `balance-manager/` | Static HTML/JS page for viewing balance tables, event logs and the changelog. No build. | Active |
+| `arpg-design-workbench/` | Our **reference for balancing the game and for deciding which items to create**. An Angular app with a SQLite database (`server/data/workbench.db`) holding the data of multiple reference games (heroes, items, damage, options, notes), so our own style can be derived from and inspired by their balances. Run: see its `README.md`. Query the database directly when planning items or balance | Active |
 | `example lua/` | Reference Lua corpus from MU Immortal (1,477 files). Read-only reference for gameplay behaviour. | Reference only, never edit |
 | `research/`, `TASKS.md`, `unreal-instructions.txt` | Planning notes and the task checklist | Reference |
 
@@ -30,7 +30,7 @@ Kept out of the repo on purpose (see `.gitignore`): `research/`, `TASKS.md` (sup
 - **Client engine: Unreal Engine 5.9** (launcher build, changelist 61469031). Install: `D:\Program Files\Unreal data\UE_5.9`.
 - **Target platform: mobile (Android first), top-down MU-style.** Use Unreal's Mobile + Scalable settings and LODs; measure on a slow test phone, not the PC.
 - **Character pipeline: Blender 5.3 → FBX → Unreal skeletal meshes** (see workflow below).
-- **Balance tooling: Unreal DataTables exported as JSON/CSV → `balance-manager/`** (static page).
+- **Balance reference: `arpg-design-workbench/`** (reference games' heroes and items in SQLite). The old `balance-manager/` page was removed on 2026-12-19; the workbench covers it.
 - **Server: Java + Spring Boot, UDP (Netty) for game traffic with a TCP fallback, HTTPS for login** (decided December 2026). The rest of the stack is proposed in `server/README.md`; ask before settling its open decisions. The Godot client plan in `TASKS.md` and `research/` is **superseded**.
 
 Stale docs: `TASKS.md` and `research/` still describe the Godot plan. Do not update them without asking.
@@ -46,7 +46,7 @@ Stale docs: `TASKS.md` and `research/` still describe the Godot plan. Do not upd
 - **Unreal MCP** (`unreal-mcp`, `http://127.0.0.1:8000/mcp`) works only when the editor is open with this project and `ModelContextProtocol.StartServer` has been run. Tools act on whichever project is open, so confirm the project first. Its first call should be read-only (list toolsets). Do not change content unless the user asks.
 - Batch jobs (imports, checks, exports) go through the command line: `UnrealEditor-Cmd.exe` with `-ExecutePythonScript=`. The scripts are in `game/unreal_export/`:
   - `check_imported_characters.py`: checks every skeletal mesh under `/Game/Characters` (3 LODs, LOD ratios, ≤ 2 materials). **Optional, off for now.** The user tests models manually. Run it only for final, important models during fine-tuning.
-  - `export_datatables_to_balance.py`: exports every DataTable under `/Game` to `balance-manager/data/balance/<name>.json` and adds it to `manifest.json`. Run it after any balance change, then follow the balance steps below.
+  - `export_datatables_to_balance.py`: wrote DataTables to the removed `balance-manager/`. **Outdated**: it has no target until the workbench takes our own balance data.
 - Do not run Unreal builds or packaging while the editor is open (the MCP plugin is reported to break cook).
 - The Unreal MCP is **read-only by default**: listing, inspecting and reading. Anything that changes content needs the user's go-ahead first.
 
@@ -104,20 +104,22 @@ When a check is run and fails, do not bypass it. The script refuses to export a 
 - **Proposed crowd rule (not yet tested with 40 heroes):** hero LOD2 about 700 triangles at most, even when that is under the 20-25% ratio. The Rifle is at 11,906 / 5,352 / 744.
 - Palette textures: nearest filtering, no mipmaps.
 
+### Mobs
+
+12 Land City monsters (10 on Manny's skeleton, 2 on `SK_Quadruped`) are built by `build_mobs.py` / `build_beasts.py`, animated by `mob_clips.py`, imported by `import_mobs.py`. Read `architecture/mobs/` first.
+
 ### Map props
 
 1. A build script in `game/unreal_export/`, output in `game/props/<name>/`.
 2. One material, a few hundred triangles; import into `/Game/Props/<Name>/`.
 3. Place repeated copies of the one mesh. Decorations get `NoCollision` and do not affect navigation.
 
-## Balance manager and balance data
+## Balance and items: the design workbench
 
-- `balance-manager/data/` holds balance tables (`balance/*.json` from Unreal DataTable "Export as JSON", `balance/*.csv` from "Export as CSV") and event logs (`logs/<map>.jsonl`, one JSON event per line, plus `global.jsonl`).
-- **Current data is sample data.** Do not treat its numbers as real balance. Replace only when the user provides real exports.
-- `balance-manager/data/manifest.json` must be kept in step when files are added or removed (needed for the local-server mode).
-- **Every balance change** needs three things together: the number change in Unreal (re-export the DataTable into `data/balance/`), a new entry at the top of `balance-manager/data/CHANGELOG.md` (what changed, why, what to expect in the logs), and a commit message in the form `Balance: FlameBurst 240 -> 210`.
-- Changelog entries are newest first, with a version and date heading (e.g. `## 2026-12-15 · v0.3`).
-- The page is plain HTML/CSS/JS. Keep it that way: no build step, no install, no network calls. It reads only the folder the user picks.
+- `arpg-design-workbench/` is where we look before deciding **what items to create and how to balance them**. It stores several reference games (Diablo II: Resurrected, Path of Exile, Diablo Immortal and any added later) with their heroes and items, so we can compare their numbers and build our own style inspired by them rather than copying one game.
+- Before adding or changing items, gear grades, damage or hero stats, query the workbench database (`arpg-design-workbench/server/data/workbench.db`, tables `games`, `heroes`, `items`) and say which reference informed the choice. See `architecture/items/` for what the game already has.
+- The reference data is research, not our balance. Our own numbers live in the game (server item table, hero stats, Unreal data) and are documented in `architecture/items/`.
+- Do not recreate a separate balance page; add what is missing to the workbench. The workbench is plain Angular plus SQLite: keep its data in the database, not scattered files.
 
 ## Documentation rules
 
@@ -136,7 +138,7 @@ When a check is run and fails, do not bypass it. The script refuses to export a 
 
 ## Commits
 
-- Commit message style: short imperative summary. Balance commits use `Balance: <item> <old> -> <new>` and must include the matching `CHANGELOG.md` entry.
+- Commit message style: short imperative summary. Balance commits use `Balance: <item> <old> -> <new>` and say in the body which reference game or reason it follows.
 - End commit messages with a `Co-Authored-By:` line naming the Claude model that made the commit, for example `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 
 ## Milestones
@@ -145,7 +147,7 @@ The working checklist is `ROADMAP.md`. Tick a milestone only when its **Done whe
 
 ## Known gaps
 
-- No single build command for the game. Unreal is built and run from the editor; the checks are optional for now (the user tests manually); run them for final models only. Balance export is the one script to keep in regular use.
+- No single build command for the game. Unreal is built and run from the editor; the checks are optional for now (the user tests manually); run them for final models only. 
 - The Android build is planned early (roadmap M5). The Android SDK is installed under `%LOCALAPPDATA%\Android\Sdk`, but `ANDROID_HOME` is not set in the shell.
 - The server has the admin part, login and movement, on localhost only and without encryption. Other heroes are visible and bots wander (managed on the admin page). Combat is not built.
 - The Unreal project has a C++ module (`Source/AtlantisMashUp`): debug login panel and server link. Compile it with the editor closed. `GameProtocol.h` and `Protocol.java` are generated from `server/protocol/messages.json`; do not edit them by hand.

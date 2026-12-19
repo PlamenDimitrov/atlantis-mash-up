@@ -29,6 +29,7 @@ public class WalkMaps {
     private final Map<Integer, Rules> byMap = new HashMap<>();
 
     WalkMaps(@Value("${game.maps-dir:../../game/maps}") String dir) {
+        load(1, dir, "landcity", 127, 112, false);   // Land City: the plaza south of the fountain
         load(2, dir, "watercity1", 43, 46, true);    // WaterCity1: the fountain square of Poseidonia
         load(4, dir, "watercity2", 20, 17, true);    // WaterCity2: the warp from Poseidonia
     }

@@ -39,7 +39,7 @@ Unreal's `CharacterMovement` and the navmesh are **not** used to move the hero. 
 
 ## Known limits and open points
 
-- **Walk maps exist only for WaterCity1 and WaterCity2 (map ids 2 and 4).** See "Walk maps and zones" below. The other maps have none: every tile is walkable. Client tiles are centred on the world origin and can be negative (client tile = server tile - 128).
+- **Walk maps exist for LandCity, WaterCity1 and WaterCity2 (map ids 1, 2 and 4).** See "Walk maps and zones" below. The other maps have none: every tile is walkable. Client tiles are centred on the world origin and can be negative (client tile = server tile - 128).
 - **No path finding around walls.** A blocked step stops the walk. Path planning on the walk map comes with that map.
 - **One floor per tile.** Two walkable levels on the same x and y (a bridge over a path) need a different answer.
 - **The server has no heights**, only the walk map where there is one. Height per tile is not built.
@@ -78,3 +78,11 @@ Unreal's `CharacterMovement` and the navmesh are **not** used to move the hero. 
 - Houses, stalls, lamps and townsfolk come from the old level (`city_layout_old.json`), moved around tile (44, 43) and stretched 1.25 in x; `build_walkmap.py` blocks their footprints (`city_layout.json`).
 - The old round level `L_UnderwaterCity` is kept as a backup and no longer used.
 - Not play-tested yet. The picture's north/east orientation against Unreal's handedness is not settled.
+
+### LandCity level (L_LandCity, map id 1, built 2026-12-19)
+
+- Walk map: `build_walkmap.py landcity`. The regions (Steppes, Cyclopean plateau, Titan Peaks, Volcano, Harpy Cliffs, Dryad Woodlands, Labyrinth, the green round the city) are polygons drawn in the picture's pixels, the river and the lava are lines, the bridges are short crossings, the octagon wall of Land City has four gates and everything inside is the safe zone. Bit 8 marks low ground (river, lava). **A rough base to refine**, same as WaterCity: check `walkmap_preview.png`.
+- Ground: `build_landground_data.py` (cleaned picture as texture, heights, trees) then `build_landterrain.py` in Blender (a smooth ground that climbs from the flat city to 5 m at the volcano, 4 m at Titan Peaks, 3.5 m at the Cyclopean plateau, 2.5 m at the Harpy Cliffs, steepest slope 0.24 m per m; mountains 3 to 9 m above it in 2 m steps, river and lava 2.5 m down, wall 3 m; about 43,000 triangles; heights are client only, the server still has none), `import_landterrain.py`, `build_level_landcity.py` (houses and stalls from `city_layout.json`, fountain, warp pillar, 180 or so trees without collision, clouds and a smoke plume at the volcano, sun, sky). Re-run them after the walk map changes.
+- Spawn tile (127, 112), the plaza south of the fountain. The water city warp pillar stands at (143, 100): it is only a picture, the warp is not built.
+- The old level is kept as `L_LandCity_Old`.
+

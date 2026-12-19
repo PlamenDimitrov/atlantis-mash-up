@@ -1,18 +1,25 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { WorkbenchStore } from './services/workbench.store';
 import { UiService } from './services/ui.service';
 
+const SIDEBAR_KEY = 'arpgwb.ui.sidebarCollapsed';
+
+function readSidebarCollapsed(): boolean {
+  try { return localStorage.getItem(SIDEBAR_KEY) === '1'; } catch { return false; }
+}
+
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  host: { '[class.sidebar-collapsed]': 'sidebarCollapsed()' },
   template: `
     <header class="appbar">
-      <a class="brand" routerLink="/summary">ARPG <span>Design Workbench</span></a>
+      <a class="brand" routerLink="/games">ARPG <span>Design Workbench</span></a>
     </header>
 
-    @if (!store.storageOk()) {
-      <div class="banner danger">Browser storage is unavailable, so edits will not be saved.</div>
+    @if (loadError()) {
+      <div class="banner danger">{{ loadError() }}</div>
     }
 
     <main class="page">
@@ -20,8 +27,12 @@ import { UiService } from './services/ui.service';
     </main>
 
     <nav class="tabbar" aria-label="Main">
+      <button type="button" class="rail-toggle" (click)="toggleSidebar()"
+        [attr.aria-expanded]="!sidebarCollapsed()"
+        [attr.aria-label]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        [attr.title]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'">{{ sidebarCollapsed() ? '»' : '«' }}</button>
       @for (item of items; track item.path) {
-        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">
+        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }" [attr.title]="item.label">
           <span class="ico" aria-hidden="true">{{ item.icon }}</span>
           <span>{{ item.label }}</span>
         </a>
@@ -49,12 +60,21 @@ import { UiService } from './services/ui.service';
 export class App {
   readonly store = inject(WorkbenchStore);
   readonly ui = inject(UiService);
+  readonly sidebarCollapsed = signal(readSidebarCollapsed());
+  readonly loadError = signal('');
   readonly items = [
-    { path: '/summary', label: 'Summary', icon: '◎' },
-    { path: '/games', label: 'Games', icon: '▦' },
-    { path: '/my-game', label: 'My Game', icon: '★' },
-    { path: '/rules', label: 'Rules', icon: '⚖' },
-    { path: '/prompt', label: 'Prompt', icon: '✎' },
-    { path: '/data', label: 'Data', icon: '⇅' }
+    { path: '/games', label: 'Games', icon: '▦' }
   ];
+
+  constructor() {
+    effect(() => {
+      const collapsed = this.sidebarCollapsed();
+      try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch { /* storage unavailable */ }
+    });
+    this.store.refresh().catch(e => this.loadError.set((e as Error).message));
+  }
+
+  toggleSidebar(): void {
+    this.sidebarCollapsed.update(v => !v);
+  }
 }

@@ -1,6 +1,0 @@
-{
-  "_comment": "Only used when the app is opened through a local web server. List every file you want it to load. When you open index.html by double-click, use the 'Open data folder' button instead.",
-  "balance": ["balance/classes.json", "balance/skills.json", "balance/monsters.json", "balance/drops.csv"],
-  "logs": ["logs/global.jsonl", "logs/desert_town.jsonl", "logs/sunken_reef.jsonl"],
-  "changelog": "CHANGELOG.md"
-}

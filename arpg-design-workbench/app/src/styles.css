@@ -4,7 +4,7 @@
   --accent: #2f6fdf; --accent-soft: #e7eefc; --accent-ink: #ffffff;
   --high: #c0392b; --high-soft: #fdecea; --med: #b9770e; --med-soft: #fdf3e1;
   --low: #2e7d4f; --low-soft: #e8f5ee; --rec: #5b4bb7; --rec-soft: #eeebfa;
-  --radius: 14px; --tap: 44px; --bar-h: 64px;
+  --radius: 14px; --tap: 44px; --bar-h: 64px; --rail-w: 200px;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -104,6 +104,9 @@ table.data th, table.data td { text-align: left; padding: 10px 8px; border-botto
 table.data th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.data tr:last-child td { border-bottom: 0; }
+table.data tr.clickable { cursor: pointer; }
+table.data tr.clickable:hover td { background: var(--accent-soft); }
+table.data tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 table.data td.actions-cell { white-space: nowrap; }
 @media (max-width: 640px) {
   table.data.stack thead { display: none; }
@@ -119,6 +122,9 @@ table.data td.actions-cell { white-space: nowrap; }
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; padding: 12px; }
 .sheet { background: var(--panel); border-radius: 18px; padding: 18px; width: 100%; max-width: 520px; border: 1px solid var(--line); }
 .sheet h2 { margin-bottom: 6px; }
+.sheet.form { max-height: 90vh; overflow-y: auto; max-width: 620px; }
+.item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--bar-h) + 14px + env(safe-area-inset-bottom)); background: var(--text); color: var(--panel); padding: 10px 16px; border-radius: 12px; z-index: 60; font-size: 14px; max-width: calc(100% - 32px); }
 
 /* Tabs inside a game */
@@ -128,13 +134,21 @@ table.data td.actions-cell { white-space: nowrap; }
 
 details.fold summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; color: var(--accent); }
 
-/* Wide screens: navigation as a fixed rail on the left side */
+.rail-toggle { display: none; }
+
+/* Wide screens: navigation as a fixed rail on the left side (collapsible, state kept in localStorage) */
 @media (min-width: 900px) {
-  body { padding-left: 200px; }
-  .tabbar { position: fixed; top: 0; left: 0; bottom: 0; right: auto; width: 200px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 16px 10px; background: var(--panel); border-top: 0; border-right: 1px solid var(--line); overflow-y: auto; }
-  .tabbar a { flex-direction: row; justify-content: flex-start; min-height: 44px; padding: 0 12px; font-size: 14px; gap: 10px; border-radius: 10px; }
+  app-root { display: block; padding-left: var(--rail-w); }
+  app-root.sidebar-collapsed { --rail-w: 64px; }
+  .tabbar { position: fixed; top: 0; left: 0; bottom: 0; right: auto; width: var(--rail-w); display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 16px 10px; background: var(--panel); border-top: 0; border-right: 1px solid var(--line); overflow-y: auto; overflow-x: hidden; }
+  .tabbar a { flex-direction: row; justify-content: flex-start; min-height: 44px; padding: 0 12px; font-size: 14px; gap: 10px; border-radius: 10px; white-space: nowrap; }
   .tabbar a.active { background: var(--accent-soft); }
   .tabbar .ico { font-size: 15px; width: 18px; text-align: center; }
+  .rail-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; margin-bottom: 6px; background: transparent; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font: inherit; font-size: 16px; cursor: pointer; }
+  .rail-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  app-root.sidebar-collapsed .tabbar a { justify-content: center; padding: 0; }
+  app-root.sidebar-collapsed .tabbar a > span:not(.ico) { display: none; }
+  app-root.sidebar-collapsed .tabbar .ico { width: auto; }
   .page { padding-bottom: 40px; }
   .toast { bottom: 24px; }
   .grid.two { grid-template-columns: 1fr 1fr; }
