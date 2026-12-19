@@ -22,11 +22,16 @@ import { UiService } from '../services/ui.service';
     <div class="card" style="padding:0 14px">
       <div class="table-wrap">
         <table class="data stack" id="skillsTable">
-          <thead><tr><th>Skill</th><th>Hero</th><th>Description</th><th></th></tr></thead>
+          <thead><tr><th>Icon</th><th>Skill</th><th>Hero</th><th>Description</th><th></th></tr></thead>
           <tbody>
             @for (s of rows(); track s.id) {
               <tr [attr.data-skill]="s.id">
-                <td data-label="Skill"><b>{{ s.name }}</b></td>
+                <td data-label="Icon">
+                  @if (s.iconUrl) { <img [src]="s.iconUrl" alt="" width="40" height="40" loading="lazy" style="border-radius:6px"> }
+                </td>
+                <td data-label="Skill"><b>{{ s.name }}</b>
+                  @if (s.sourceUrl) { <div class="tiny"><a [href]="s.sourceUrl" target="_blank" rel="noopener">source</a></div> }
+                </td>
                 <td data-label="Hero">{{ s.heroName || '–' }}</td>
                 <td data-label="Description" class="small" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{ s.description || '–' }}</td>
                 <td class="actions-cell">
@@ -37,7 +42,7 @@ import { UiService } from '../services/ui.service';
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="4" class="muted">{{ skills().length ? 'No skills match.' : 'No skills yet. Use "+ Add skill".' }}</td></tr>
+              <tr><td colspan="5" class="muted">{{ skills().length ? 'No skills match.' : 'No skills yet. Use "+ Add skill".' }}</td></tr>
             }
           </tbody>
         </table>

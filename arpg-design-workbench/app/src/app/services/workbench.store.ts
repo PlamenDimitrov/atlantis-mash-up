@@ -18,6 +18,8 @@ export interface Hero {
   primaryAttribute: string; lastUpdated: string;
 }
 export interface HeroInput { name: string; heroClass: string; description: string; primaryAttribute: string; }
+export interface ItemPage { total: number; page: number; size: number; items: Item[]; }
+
 export interface Item {
   id: number; gameId: number; heroId: number | null; heroName: string | null; name: string;
   description: string; dmgMin: number; dmgMax: number; options: string; lastUpdated: string;
@@ -28,13 +30,18 @@ export interface ItemInput {
 
 export interface Skill {
   id: number; gameId: number; heroId: number | null; heroName: string | null; name: string;
-  description: string; lastUpdated: string;
+  description: string; iconUrl: string; sourceUrl: string; lastUpdated: string;
 }
 export interface SkillInput { name: string; heroId: number | null; description: string; }
 export interface TypeEntry {
   id: number; gameId: number; group: string; name: string; description: string; lastUpdated: string;
 }
 export interface TypeInput { group: string; name: string; description: string; }
+
+export interface PvpMode {
+  id: number; gameId: number; name: string; whoCanAttack: string; description: string; source: string; lastUpdated: string;
+}
+export interface PvpModeInput { name: string; whoCanAttack: string; description: string; source: string; }
 
 export interface StatProgress {
   id: number; gameId: number; heroId: number | null; heroClass: string; level: number;
@@ -122,6 +129,14 @@ export class WorkbenchStore {
     return this.call<Item[]>('GET', `/api/games/${gameId}/items`);
   }
 
+  // One page of items: search text, optional hero ("none" for no hero), page from 0, size 10 to 200.
+  itemsPage(gameId: number, opts: { q: string; hero: string; page: number; size: number }): Promise<ItemPage> {
+    const p = new URLSearchParams({ page: String(opts.page), size: String(opts.size) });
+    if (opts.q.trim()) p.set('q', opts.q.trim());
+    if (opts.hero) p.set('hero', opts.hero);
+    return this.call<ItemPage>('GET', `/api/games/${gameId}/items/page?${p.toString()}`);
+  }
+
   createItem(gameId: number, input: ItemInput): Promise<Item> {
     return this.call<Item>('POST', `/api/games/${gameId}/items`, input);
   }
@@ -166,6 +181,23 @@ export class WorkbenchStore {
 
   deleteType(id: number): Promise<null> {
     return this.call<null>('DELETE', `/api/types/${id}`);
+  }
+
+  // ---- PvP modes (who can attack whom) ----
+  pvpModes(gameId: number): Promise<PvpMode[]> {
+    return this.call<PvpMode[]>('GET', `/api/games/${gameId}/pvp-modes`);
+  }
+
+  createPvpMode(gameId: number, input: PvpModeInput): Promise<PvpMode> {
+    return this.call<PvpMode>('POST', `/api/games/${gameId}/pvp-modes`, input);
+  }
+
+  updatePvpMode(id: number, input: PvpModeInput): Promise<PvpMode> {
+    return this.call<PvpMode>('PUT', `/api/pvp-modes/${id}`, input);
+  }
+
+  deletePvpMode(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/pvp-modes/${id}`);
   }
 
   // ---- Stat Progress (per hero class, per level) ----

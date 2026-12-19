@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   { path: '', redirectTo: 'games', pathMatch: 'full' },
   { path: 'games', loadComponent: () => import('./pages/games.page').then(m => m.GamesPage) },
+  { path: 'structure', loadComponent: () => import('./pages/structure.page').then(m => m.StructurePage) },
   {
     path: 'games/:id',
     loadComponent: () => import('./pages/game-detail.page').then(m => m.GameDetailPage),
@@ -12,6 +13,7 @@ export const routes: Routes = [
       { path: 'items', loadComponent: () => import('./pages/game-items.tab').then(m => m.GameItemsTab) },
       { path: 'skills', loadComponent: () => import('./pages/game-skills.tab').then(m => m.GameSkillsTab) },
       { path: 'types', loadComponent: () => import('./pages/game-types.tab').then(m => m.GameTypesTab) },
+      { path: 'pvp-modes', loadComponent: () => import('./pages/game-pvp-modes.tab').then(m => m.GamePvpModesTab) },
       { path: 'stat-progress', loadComponent: () => import('./pages/game-stat-progress.tab').then(m => m.GameStatProgressTab) },
       { path: 'talent-tree', loadComponent: () => import('./pages/game-talent-tree.tab').then(m => m.GameTalentTreeTab) },
       { path: 'details', loadComponent: () => import('./pages/game-details.tab').then(m => m.GameDetailsTab) }

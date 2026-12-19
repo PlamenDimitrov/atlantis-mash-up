@@ -60,6 +60,7 @@ export class GameDetailPage {
     { path: 'items', label: 'Items' },
     { path: 'skills', label: 'Skills' },
     { path: 'types', label: 'Types' },
+    { path: 'pvp-modes', label: 'PVP Modes' },
     { path: 'stat-progress', label: 'Stats Progress' },
     { path: 'talent-tree', label: 'Talent Tree' },
     { path: 'details', label: 'Details' }

@@ -63,7 +63,8 @@ export class App {
   readonly sidebarCollapsed = signal(readSidebarCollapsed());
   readonly loadError = signal('');
   readonly items = [
-    { path: '/games', label: 'Games', icon: '▦' }
+    { path: '/games', label: 'Games', icon: '▦' },
+    { path: '/structure', label: 'Structure', icon: '☰' }
   ];
 
   constructor() {
