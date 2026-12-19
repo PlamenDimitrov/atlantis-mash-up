@@ -40,3 +40,6 @@ desktop.ini
 # ---- Python bytecode, and Epic's mannequin exported from the project for the Manny build scripts (re-export it) ----
 __pycache__/
 game/characters/manny/SKM_Manny_Simple.fbx
+
+# third-party reference code (MU Immortal client Lua, OpenMU server)
+arpg-design-workbench/real game code/
