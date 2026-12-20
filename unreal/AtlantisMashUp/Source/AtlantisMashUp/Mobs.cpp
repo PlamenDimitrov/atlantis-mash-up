@@ -29,7 +29,11 @@ namespace
 		{ TEXT("Cetus"), TEXT("Cetus (Boss)"), true, 2.6 },
 	};
 	constexpr double ForgetAfter = 3.5;     // the server mentions every monster in view at least once a second
-	constexpr double CatchUp = 480.0;       // cm per second, a little above the monsters' 3.5 tiles per second
+	// cm per second: the server's MOB_TILES_PER_SECOND. Any faster and a monster stops at every tile to wait.
+	constexpr double WalkSpeed = 350.0;
+	constexpr double BehindSpeed = 1.5 * WalkSpeed; // when more than two tiles are waiting
+	// A walk starts this late, so a tile reported up to this much later than usual does not stop it.
+	constexpr double StartDelay = 0.12;
 	constexpr double TeleportBeyond = 700.0;
 	constexpr double CapsuleHalf = 90.0, CapsuleRadius = 60.0;
 
@@ -45,6 +49,7 @@ namespace
 		uint8 Percent = 100;
 		bool bDead = false;
 		double Heard = 0, AttackUntil = 0;
+		double StartAt = 0, MovedAt = 0;   // when a new walk may begin, and when it last moved
 		EAnim Anim = EAnim::None;
 	};
 	TMap<uint32, FMob> All;
@@ -179,6 +184,10 @@ void Mobs::Seen(APawn& Own, uint32 Id, uint8 Type, FIntPoint Tile, FIntPoint Goa
 	}
 	if (Mob.Way.IsEmpty() ? Tile != Mob.Tile : Tile != Mob.Way.Last())
 	{
+		if (Mob.Way.IsEmpty())
+		{
+			Mob.StartAt = Mob.Heard + StartDelay;
+		}
 		Mob.Way.Add(Tile);
 	}
 	Mob.Tile = Tile;
@@ -243,30 +252,50 @@ void Mobs::Tick(float DeltaTime)
 		FVector Here = Actor->GetActorLocation();
 		if (!Mob.bDead)
 		{
-			while (Mob.Way.Num() && FVector::Dist2D(Here, TileWorld(Mob.Way[0])) < 5.0)
+			if (Mob.Way.IsEmpty() && FVector::Dist2D(Here, TileWorld(Mob.Tile)) > 1.0)
 			{
-				Mob.Way.RemoveAt(0);
+				Mob.Way.Add(Mob.Tile);
 			}
-			const FIntPoint Next = Mob.Way.Num() ? Mob.Way[0] : Mob.Tile;
-			const FVector Want = Ground(*World, TileWorld(Next), Actor) + FVector(0, 0, Lift);
-			FVector Flat = Want - Here;
-			Flat.Z = 0;
-			const double Away = Flat.Size();
-			if (Away > TeleportBeyond)
+			if (FVector::Dist2D(Here, TileWorld(Mob.Tile)) > TeleportBeyond)
 			{
-				Here = Want;
+				Here = Ground(*World, TileWorld(Mob.Tile), Actor) + FVector(0, 0, Lift);
+				Mob.Way.Reset();
 			}
-			else if (Away > 1.0)
+			else if (Now >= Mob.StartAt)
 			{
-				Here += Flat.GetSafeNormal() * FMath::Min(Away, CatchUp * (Mob.Way.Num() > 2 ? 1.5 : 1.0) * DeltaTime);
-				const FRotator Face(0, Flat.Rotation().Yaw, 0);
-				Actor->SetActorRotation(FMath::RInterpTo(Actor->GetActorRotation(), Face, DeltaTime, 10.f));
+				// What is left of the frame goes on to the next tile, so a corner does not slow the walk.
+				double Left = (Mob.Way.Num() > 2 ? BehindSpeed : WalkSpeed) * DeltaTime;
+				FVector Heading = FVector::ZeroVector;
+				while (Left > 0 && Mob.Way.Num())
+				{
+					FVector Flat = TileWorld(Mob.Way[0]) - Here;
+					Flat.Z = 0;
+					const double Away = Flat.Size();
+					const double Step = FMath::Min(Away, Left);
+					if (Step > KINDA_SMALL_NUMBER)
+					{
+						Heading = Flat / Away;
+						Here += Heading * Step;
+						Mob.MovedAt = Now;
+						Left -= Step;
+					}
+					if (Away - Step <= KINDA_SMALL_NUMBER)
+					{
+						Mob.Way.RemoveAt(0);
+					}
+				}
+				if (!Heading.IsZero())
+				{
+					const FRotator Face(0, Heading.Rotation().Yaw, 0);
+					Actor->SetActorRotation(FMath::RInterpTo(Actor->GetActorRotation(), Face, DeltaTime, 10.f));
+				}
 			}
 			Here.Z = FMath::FInterpTo(Here.Z, Ground(*World, Here, Actor).Z + Lift, DeltaTime, 12.f);
 			Actor->SetActorLocation(Here);
 			if (Now >= Mob.AttackUntil)
 			{
-				Play(Mob, Away > 15.0 ? EAnim::Walk : EAnim::Idle);
+				// The short grace keeps the walk clip running over a late report.
+				Play(Mob, Now - Mob.MovedAt < 0.15 ? EAnim::Walk : EAnim::Idle);
 			}
 		}
 	}

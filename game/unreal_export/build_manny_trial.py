@@ -44,11 +44,12 @@ base.PALETTE_PATH = os.path.join(OUT_DIR, NAME + "_manny_palette.png")
 GRIP_OFFSET = Vector((-0.0189, -0.0383, -0.0605))           # grip point from the right wrist
 HOLD = {"rifle": ((-0.4133, -0.4374, -0.7986), (0.3043, -0.893, 0.3316)),     # muzzle, top
         # Not read from animations. The mage's staff stands upright at her side (butt near the ground, orb above
-        # the head), the warrior's sword hangs point-down in front of him, the medic's wand points forward and up.
+        # the head), the medic's wand points forward and up. The warrior's sword is worked out from his idle, walk and jog
+        # clips: it points forward and outward in them, so it never crosses his legs.
         # Mage: the arm swings in the walk and jog clips, so the staff is not upright in the hand's rest frame. This
         # direction is the one that stays most upright over her idle, walk and jog clips (mean tilt about 36 degrees).
         "mage": ((0.393, -0.541, 0.743), (1.0, 0.0, 0.0)),
-        "warrior": ((0.0, -0.15, -1.0), (1.0, 0.0, 0.0)),
+        "warrior": ((-0.325, -0.933, 0.153), (-0.652, -0.336, 0.679)),
         "medic": ((-0.10, -0.60, 0.80), (0.0, 0.0, 1.0))}
 # The point of the old weapon the hand closes on (old weapons lie along -Y at height 1.10).
 OLD_GRIP = {"rifle": Vector((0.0, -0.06, 1.03)), "mage": Vector((0.0, -0.15, 1.10)),

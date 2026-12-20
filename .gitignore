@@ -1,5 +1,6 @@
 # ---- Workspace: reference and planning files kept out of the repo for now ----
 research/
+/tmp/
 TASKS.md
 unreal-instructions.txt
 example lua/

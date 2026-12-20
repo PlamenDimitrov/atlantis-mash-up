@@ -16,6 +16,8 @@ Run `wsm/out/WSM.exe` (`server/admin-ui/start.sh` starts it too). It listens on 
 
 The first time you expose, Windows Firewall asks about WSM: allow **private** networks only.
 
+Without the admin page: `server/start-expose.bat` (optional argument: minutes) and `server/stop-expose.bat`.
+
 ## In the game
 
 For the Wi-Fi gateway, type this PC's address in the debug menu, Login tab, "Server address". Leave it empty to use this device (PC play and ADB play).
