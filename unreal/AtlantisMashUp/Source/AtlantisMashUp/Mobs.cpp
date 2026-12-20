@@ -12,7 +12,7 @@
 namespace
 {
 	struct FKind { const TCHAR* Pascal; const TCHAR* Name; bool bBeast; double Scale; };
-	// Server mob ids 1..13 (the mob table of the server).
+	// Server mob ids 1..14 (the mob table of the server).
 	const FKind Kinds[] = {
 		{ TEXT("RockTroll"), TEXT("Rock Troll"), false, 1.0 },
 		{ TEXT("StoneGolem"), TEXT("Stone Golem"), false, 1.0 },
@@ -27,6 +27,7 @@ namespace
 		{ TEXT("Faun"), TEXT("Faun"), false, 1.0 },
 		{ TEXT("Treant"), TEXT("Treant"), false, 1.0 },
 		{ TEXT("Cetus"), TEXT("Cetus (Boss)"), true, 2.6 },
+		{ TEXT("Chimera"), TEXT("Elder Chimera (Elite)"), true, 2.0 },
 	};
 	constexpr double ForgetAfter = 3.5;     // the server mentions every monster in view at least once a second
 	// cm per second: the server's MOB_TILES_PER_SECOND. Any faster and a monster stops at every tile to wait.
@@ -178,6 +179,17 @@ void Mobs::Seen(APawn& Own, uint32 Id, uint8 Type, FIntPoint Tile, FIntPoint Goa
 		Mob.Anim = EAnim::None;
 	}
 	Mob.Type = Type;
+	if (Mob.bDead && State == 0)
+	{
+		// back again (a camp fills in a second): stand up where the server says, without sliding there from the corpse
+		Mob.bDead = false;
+		Mob.Anim = EAnim::None;
+		Mob.AttackUntil = 0;
+		Actor->SetActorLocation(Ground(*World, TileWorld(Tile), Actor) + FVector(0, 0, CapsuleHalf * Actor->GetActorScale3D().Z));
+		Mob.Tile = Tile;
+		Mob.Way.Reset();
+		Play(Mob, EAnim::Idle);
+	}
 	if (Mob.Anim == EAnim::None || Mob.Way.Num() > 6)
 	{
 		Mob.Way.Reset();                   // new, or far behind: go straight to the newest tile
@@ -364,6 +376,14 @@ bool Mobs::TileOf(uint32 Id, FIntPoint& Tile)
 		return false;
 	}
 	Tile = Mob->Tile;
+	return true;
+}
+
+bool Mobs::TypeOf(uint32 Id, uint8& Type)
+{
+	const FMob* Mob = All.Find(Id);
+	if (!Mob) { return false; }
+	Type = Mob->Type;
 	return true;
 }
 

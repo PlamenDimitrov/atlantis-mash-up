@@ -72,6 +72,7 @@ FQualityPreset::~FQualityPreset()
 void FQualityPreset::ApplySettings()
 {
 	AppliedSettings = Preset;
+	ForcedLod = INDEX_NONE;            // a new preset puts its own model detail back
 	Problem.Reset();
 	HeroLod = CrowdFrom = CrowdLod = 0;
 	FConfigFile File;
@@ -124,6 +125,13 @@ void FQualityPreset::Cycle(APawn* Hero, const TArray<APawn*>& Others)
 	Refresh(Hero, Others);
 }
 
+void FQualityPreset::SetLod(int32 Lod, APawn* Hero, const TArray<APawn*>& Others)
+{
+	ForcedLod = FMath::Clamp(Lod, 0, 2);
+	Signature.Reset();
+	Refresh(Hero, Others);
+}
+
 void FQualityPreset::Refresh(APawn* Hero, const TArray<APawn*>& Others)
 {
 	if (Preset == INDEX_NONE)
@@ -144,8 +152,9 @@ void FQualityPreset::Refresh(APawn* Hero, const TArray<APawn*>& Others)
 	}
 	OtherCount = Others.Num();
 	// it is a placeholder for transparent implementation: CrowdFrom is 100 in the file, so it does not switch yet
-	OtherLod = CrowdFrom > 0 && OtherCount >= CrowdFrom ? CrowdLod : HeroLod;
-	FString Now = FString::Printf(TEXT("%d %d %d"), Preset, OtherCount, OtherLod) + Describe(*Hero);
+	ShownLod = ForcedLod != INDEX_NONE ? ForcedLod : HeroLod;
+	OtherLod = ForcedLod != INDEX_NONE ? ForcedLod : CrowdFrom > 0 && OtherCount >= CrowdFrom ? CrowdLod : HeroLod;
+	FString Now = FString::Printf(TEXT("%d %d %d %d"), Preset, OtherCount, OtherLod, ShownLod) + Describe(*Hero);
 	for (const APawn* Other : Others)
 	{
 		Now += Describe(*Other);
@@ -155,7 +164,7 @@ void FQualityPreset::Refresh(APawn* Hero, const TArray<APawn*>& Others)
 		return;
 	}
 	Signature = Now;
-	Force(*Hero, HeroLod);
+	Force(*Hero, ShownLod);
 	Shown.Reset();
 	for (APawn* Other : Others)
 	{
@@ -172,7 +181,7 @@ void FQualityPreset::ReadLater(APawn& Hero)
 	{
 		if (const APawn* Pawn = Weak.Get())
 		{
-			ReadoutText = FString::Printf(TEXT("%s \u00B7 requested LOD%d"), Names[Preset], HeroLod);
+			ReadoutText = FString::Printf(TEXT("%s \u00B7 requested LOD%d%s"), Names[Preset], ShownLod, ForcedLod != INDEX_NONE ? TEXT(" (forced)") : TEXT(""));
 			for (const USkeletalMeshComponent* Mesh : VisibleMeshes(*Pawn))
 			{
 				const FString Asset = Mesh->GetSkeletalMeshAsset()->GetName();

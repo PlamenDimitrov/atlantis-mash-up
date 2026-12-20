@@ -6,7 +6,7 @@
 // Little-endian, fixed size per message. The first byte is the message id.
 namespace GameProtocol
 {
-	constexpr uint16 Version = 16;
+	constexpr uint16 Version = 18;
 
 	constexpr uint8 WrongVersion = 1;
 	constexpr uint8 BadSession = 2;
@@ -236,6 +236,34 @@ namespace GameProtocol
 		}
 	};
 
+	struct FSellItem
+	{
+		static constexpr uint8 Id = 15;
+		uint32 InstanceId = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint32>(Out, InstanceId);
+			return Out;
+		}
+	};
+
+	struct FQuestRequest
+	{
+		static constexpr uint8 Id = 16;
+		uint8 Action = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint8>(Out, Action);
+			return Out;
+		}
+	};
+
 	struct FLeave
 	{
 		static constexpr uint8 Id = 4;
@@ -321,10 +349,11 @@ namespace GameProtocol
 		uint16 Armor = 0;
 		uint32 Gear = 0;
 		uint32 Gold = 0;
+		uint8 Rare = 0;
 
 		bool Read(const uint8* Data, int32 Length)
 		{
-			if (Length != 32 || Data[0] != Id) { return false; }
+			if (Length != 33 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			Hp = Get<uint32>(In);
 			MaxHp = Get<uint32>(In);
@@ -336,6 +365,7 @@ namespace GameProtocol
 			Armor = Get<uint16>(In);
 			Gear = Get<uint32>(In);
 			Gold = Get<uint32>(In);
+			Rare = Get<uint8>(In);
 			return true;
 		}
 	};
@@ -351,10 +381,11 @@ namespace GameProtocol
 		uint8 Y = 0;
 		uint16 Quantity = 0;
 		uint8 Equipped = 0;
+		uint8 Rare = 0;
 
 		bool Read(const uint8* Data, int32 Length)
 		{
-			if (Length != 16 || Data[0] != Id) { return false; }
+			if (Length != 17 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			Index = Get<uint16>(In);
 			Count = Get<uint16>(In);
@@ -364,6 +395,7 @@ namespace GameProtocol
 			Y = Get<uint8>(In);
 			Quantity = Get<uint16>(In);
 			Equipped = Get<uint8>(In);
+			Rare = Get<uint8>(In);
 			return true;
 		}
 	};
@@ -541,10 +573,11 @@ namespace GameProtocol
 		uint16 ItemId = 0;
 		uint16 Quantity = 0;
 		uint8 Stored = 0;
+		uint8 Rare = 0;
 
 		bool Read(const uint8* Data, int32 Length)
 		{
-			if (Length != 19 || Data[0] != Id) { return false; }
+			if (Length != 20 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			RequestId = Get<uint32>(In);
 			Index = Get<uint16>(In);
@@ -554,6 +587,7 @@ namespace GameProtocol
 			ItemId = Get<uint16>(In);
 			Quantity = Get<uint16>(In);
 			Stored = Get<uint8>(In);
+			Rare = Get<uint8>(In);
 			return true;
 		}
 	};
@@ -570,10 +604,11 @@ namespace GameProtocol
 		uint8 GoalY = 0;
 		uint8 Gait = 0;
 		uint32 Gear = 0;
+		uint8 Rare = 0;
 
 		bool Read(const uint8* Data, int32 Length)
 		{
-			if (Length != 17 || Data[0] != Id) { return false; }
+			if (Length != 18 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			Seq = Get<uint16>(In);
 			HeroId = Get<uint32>(In);
@@ -584,6 +619,49 @@ namespace GameProtocol
 			GoalY = Get<uint8>(In);
 			Gait = Get<uint8>(In);
 			Gear = Get<uint32>(In);
+			Rare = Get<uint8>(In);
+			return true;
+		}
+	};
+
+	struct FItemDrop
+	{
+		static constexpr uint8 Id = 79;
+		uint8 X = 0;
+		uint8 Y = 0;
+		uint16 ItemId = 0;
+		uint8 Rare = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 6 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			X = Get<uint8>(In);
+			Y = Get<uint8>(In);
+			ItemId = Get<uint16>(In);
+			Rare = Get<uint8>(In);
+			return true;
+		}
+	};
+
+	struct FQuest
+	{
+		static constexpr uint8 Id = 80;
+		uint8 Step = 0;
+		uint8 Total = 0;
+		uint8 Status = 0;
+		uint16 Progress = 0;
+		uint16 Need = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 8 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			Step = Get<uint8>(In);
+			Total = Get<uint8>(In);
+			Status = Get<uint8>(In);
+			Progress = Get<uint16>(In);
+			Need = Get<uint16>(In);
 			return true;
 		}
 	};

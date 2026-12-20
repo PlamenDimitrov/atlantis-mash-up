@@ -87,3 +87,7 @@ Three LODs per hero, made by the build scripts in `game/unreal_export/`. Triangl
 - A hero is the head mesh plus one skeletal mesh per region (helm, armor, gloves, pants, boots, right weapon), all on Manny's skeleton and following the body through a leader pose. Basic leather (grade 0, worn by default) and grade 1 items exist per hero: `/Game/Items/<Hero>/SKM_<Hero>_<Slot>_G<grade>`.
 - Built by `game/unreal_export/build_gear.py`, imported by `import_gear.py`, applied by `HeroGear.cpp`.
 - **Open cost:** a dressed hero is about 7 skeletal mesh components. Before a crowd of 40 heroes, merge the pieces into one mesh at runtime (or LOD them to fewer pieces) and measure on the test phone. Items are LOD0 only for now.
+
+## Model detail dropdown (2026-12-20)
+
+The Quality tab has a "Model detail" dropdown (LOD0, LOD1, LOD2) under the preset button. It shows the model detail of the current preset (`HeroLod` in `Config/QualityPresets.ini`) and can be forced by hand, for example Flat with LOD2 changed to LOD0 to see the real hero on a phone. A forced pick applies to the own hero and the other heroes and holds until the next preset is chosen, which puts that preset's own detail back. All Rifle, Mage, Warrior and Medic pieces (head, armor, gloves, pants, boots, helm, weapon) have 3 LODs, checked in the editor on 2026-12-20. Monsters are not affected.

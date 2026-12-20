@@ -31,6 +31,11 @@ public:
 	/** Where a point of the world is on the picture (0..1). False before the picture is taken. */
 	bool Place(const FVector& Point, FVector2D& OutUv) const;
 
+	/** Walks the hero to a tile along a route round walls (the same as a tap on the big map). Auto mode uses it. */
+	void GoTo(FIntPoint Tile);
+	/** True while a route of GoTo (or of a tap on the map) is still being followed. */
+	bool IsWalking() const;
+
 private:
 	void Photograph(UWorld& World);
 

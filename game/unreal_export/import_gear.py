@@ -6,10 +6,12 @@ HeroGear.cpp finds them by these names.
 """
 import glob
 import os
+import re
+import copy
 
 import unreal
 
-REPO = r"D:\Projects\atlantismashup"
+REPO = os.path.abspath(os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "..", ".."))
 SKELETON = "/Game/Characters/Mannequins/Meshes/SK_Mannequin"
 # game/characters folder, file name prefix, Unreal folder, material
 HEROES = [("rifle", "rifle_male", "Rifle", "/Game/Characters/RifleMale/M_RifleMale"),
@@ -26,9 +28,15 @@ def asset_name(folder, item):
 
 
 def import_item(path, folder, name, material):
+    lod_files = [f"{os.path.splitext(path)[0]}_lod{i}.fbx" for i in (1, 2)]
+    custom_lods = any(os.path.isfile(file) for file in lod_files)
+    if (custom_lods or folder == "Rifle") and not all(os.path.isfile(file) for file in lod_files):
+        raise RuntimeError(f"{name} needs both authored LOD files")
     ui = unreal.FbxImportUI()
     ui.set_editor_property("import_mesh", True)
     ui.set_editor_property("import_as_skeletal", True)
+    ui.set_editor_property("automated_import_should_detect_type", False)
+    ui.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_SKELETAL_MESH)
     ui.set_editor_property("import_materials", False)
     ui.set_editor_property("import_textures", False)
     ui.set_editor_property("import_animations", False)
@@ -39,27 +47,41 @@ def import_item(path, folder, name, material):
     task.set_editor_property("destination_name", name)
     task.set_editor_property("replace_existing", True)
     task.set_editor_property("automated", True)
-    task.set_editor_property("save", True)
+    task.set_editor_property("save", False)
     task.set_editor_property("options", ui)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     mesh = unreal.load_asset(f"/Game/Items/{folder}/{name}")
+    if not task.imported_object_paths or mesh is None:
+        raise RuntimeError(f"Unable to import {path}")
     mat = unreal.load_asset(material)
     slots = []
-    for slot in mesh.materials:
+    for existing in mesh.materials:
+        slot = copy.copy(existing)
         slot.set_editor_property("material_interface", mat)
         slots.append(slot)
     mesh.set_editor_property("materials", slots)
-    # LOD1 and LOD2 (Unreal's default reduction), for weak presets and for other heroes in a crowd
-    unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem).regenerate_lod(mesh, 3, False, False)
-    unreal.EditorAssetLibrary.save_asset(f"/Game/Items/{folder}/{name}", False)
-    return name
+    editor = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
+    if custom_lods:
+        for lod, (file, screen) in enumerate(zip(lod_files, (0.50, 0.25)), start=1):
+            if editor.import_lod(mesh, lod, file) != lod:
+                raise RuntimeError(f"Unable to import {file} into {name}")
+            properties = dict(editor.get_lod_properties(mesh, lod))
+            properties["ScreenSize"] = f"(Default={screen:.6f})"
+            editor.set_lod_properties(mesh, lod, properties)
+    else:
+        editor.regenerate_lod(mesh, 3, False, False)
+    if not unreal.EditorAssetLibrary.save_loaded_asset(mesh):
+        raise RuntimeError(f"Unable to save {name}")
+    counts = [editor.get_num_verts(mesh, lod) for lod in range(editor.get_lod_count(mesh))]
+    unreal.log(f"{name} vertices per LOD: {counts}")
+    return name, counts
 
 
 def gear_material(src, prefix, folder, material):
     """The hero's material with the gear palette texture (the hero's palette plus the leather colours of grade 0)."""
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     task = unreal.AssetImportTask()
-    task.set_editor_property("filename", rf"{REPO}\game\characters\{src}\gear\{prefix}_gear_palette.png")
+    task.set_editor_property("filename", os.path.join(REPO, "game", "characters", src, "gear", f"{prefix}_gear_palette.png"))
     task.set_editor_property("destination_path", f"/Game/Items/{folder}")
     task.set_editor_property("destination_name", f"T_{folder}_GearPalette")
     task.set_editor_property("replace_existing", True)
@@ -87,7 +109,10 @@ for src, prefix, folder, material in HEROES:
     if "ONLY" in globals() and src != ONLY:
         continue
     material = gear_material(src, prefix, folder, material)
-    for fbx in sorted(glob.glob(rf"{REPO}\game\characters\{src}\gear\{prefix}_*.fbx")):
+    pattern = os.path.join(REPO, "game", "characters", src, "gear", f"{prefix}_*.fbx")
+    for fbx in sorted(glob.glob(pattern)):
         item = os.path.basename(fbx)[len(prefix) + 1:-4]
+        if re.search(r"_lod[0-9]+$", item):
+            continue
         done.append(import_item(fbx, folder, asset_name(folder, item), material))
-result = done
+str(done)

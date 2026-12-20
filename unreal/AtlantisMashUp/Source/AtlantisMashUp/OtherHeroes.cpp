@@ -18,6 +18,7 @@ namespace
 		uint16 Seq = 0;
 		uint8 HeroClass = 0;
 		uint32 Gear = 0;
+		uint8 Rare = 0;
 		double Heard = 0;
 	};
 	TMap<uint32, FOther> Others;
@@ -87,7 +88,7 @@ namespace
 	}
 }
 
-void OtherHeroes::Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntPoint Tile, FIntPoint Goal, uint8 Gait, uint32 Gear)
+void OtherHeroes::Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntPoint Tile, FIntPoint Goal, uint8 Gait, uint32 Gear, uint8 Rare)
 {
 	FOther& Other = Others.FindOrAdd(Id);
 	ACharacter* Pawn = Other.Pawn.Get();
@@ -107,14 +108,16 @@ void OtherHeroes::Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntP
 		{
 			return;
 		}
+		Other.Rare = 0;
 		++Changes;
 	}
 
-	if (Other.Gear != Gear)
+	if (Other.Gear != Gear || Other.Rare != Rare)
 	{
 		Other.Gear = Gear;
+		Other.Rare = Rare;
 		++Changes;
-		UHeroGear::Dress(*Pawn, HeroClass, Gear);
+		UHeroGear::Dress(*Pawn, HeroClass, Gear, Rare);
 	}
 
 	// It walks at the speed the other player chose: the hero Blueprint's RunningSpeed, or half of it.

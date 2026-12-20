@@ -216,7 +216,7 @@ void UServerLink::ApplyGear()
 {
 	if (APawn* Pawn = Hero())
 	{
-		if (State == EState::Online) { UHeroGear::Dress(*Pawn, HeroClass, Gear); }
+		if (State == EState::Online) { UHeroGear::Dress(*Pawn, HeroClass, Gear, Rare); }
 	}
 	RefreshQuality();
 }
@@ -258,6 +258,7 @@ void UServerLink::BuildPanel()
 	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 12);
 	const FLinearColor Selected(0.15f, 0.45f, 0.65f, 1.f), Idle(0.16f, 0.16f, 0.2f, 1.f);
 	Quality = MakeShared<FQualityPreset>();
+	LodChoices = { MakeShared<FString>(TEXT("LOD0 (full)")), MakeShared<FString>(TEXT("LOD1 (about half)")), MakeShared<FString>(TEXT("LOD2 (lightest)")) };
 
 	UsernameBox = SNew(SEditableTextBox).HintText(FText::FromString(TEXT("Username"))).Text(FText::FromString(Username)).Font(Font);
 	PasswordBox = SNew(SEditableTextBox).HintText(FText::FromString(TEXT("Password"))).Text(FText::FromString(Password)).IsPassword(true).Font(Font);
@@ -414,6 +415,28 @@ void UServerLink::BuildPanel()
 							[
 								SNew(STextBlock).Font(Font)
 								.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->Quality ? Self->Quality->Title() : FString()); })
+							]
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
+						[
+							// model detail: shows the preset's own, and can be forced by hand (the next preset puts it back)
+							SNew(SComboBox<TSharedPtr<FString>>)
+							.OptionsSource(&LodChoices)
+							.OnGenerateWidget_Lambda([Font](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(Font).Text(FText::FromString(*Item)); })
+							.OnSelectionChanged_Lambda([Self](TSharedPtr<FString> Item, ESelectInfo::Type Info)
+							{
+								if (Info == ESelectInfo::Direct || !Item || !Self.IsValid() || !Self->Quality) { return; }
+								TArray<APawn*> Others;
+								OtherHeroes::Pawns(Others);
+								Self->Quality->SetLod(Self->LodChoices.IndexOfByPredicate([&Item](const TSharedPtr<FString>& Choice) { return Choice == Item; }), Self->Hero(), Others);
+							})
+							[
+								SNew(STextBlock).Font(Font)
+								.Text_Lambda([Self]()
+								{
+									const int32 Lod = Self.IsValid() && Self->Quality ? Self->Quality->Lod() : 0;
+									return FText::FromString(FString::Printf(TEXT("Model detail: LOD%d%s"), Lod, Lod == 0 ? TEXT(" (full)") : Lod == 2 ? TEXT(" (lightest)") : TEXT("")));
+								})
 							]
 						]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
@@ -789,6 +812,33 @@ void UServerLink::OnLogin(const FString& Body, int32 Code, uint32 Wanted)
 			HeroName = Entry.Name;
 		}
 	}
+	Quests.Reset();
+	const TArray<TSharedPtr<FJsonValue>>* Lines = nullptr;
+	if (Json->TryGetArrayField(TEXT("quests"), Lines))
+	{
+		for (const TSharedPtr<FJsonValue>& Value : *Lines)
+		{
+			const TSharedPtr<FJsonObject> Data = Value->AsObject();
+			FQuest& Quest = Quests.AddDefaulted_GetRef();
+			Quest.HeroClass = Data->GetStringField(TEXT("heroClass"));
+			Quest.Step = Data->GetIntegerField(TEXT("step"));
+			Quest.Title = Data->GetStringField(TEXT("title"));
+			Quest.Description = Data->GetStringField(TEXT("description"));
+			const FString Kind = Data->GetStringField(TEXT("kind"));
+			Quest.Kind = Kind;
+			Quest.MobId = Data->HasTypedField<EJson::Number>(TEXT("mobId")) ? Data->GetIntegerField(TEXT("mobId")) : 0;
+			Quest.Need = Data->GetIntegerField(TEXT("need"));
+			Quest.MobName = Data->GetStringField(TEXT("mobName"));
+			Quest.Region = Data->GetStringField(TEXT("region"));
+			Quest.TargetX = Data->GetIntegerField(TEXT("targetX"));
+			Quest.TargetY = Data->GetIntegerField(TEXT("targetY"));
+			Quest.MinLevel = Data->GetIntegerField(TEXT("minLevel"));
+			const int32 Need = Data->GetIntegerField(TEXT("need"));
+			Quest.Reward = (Kind == TEXT("KILL") ? FString::Printf(TEXT("Kill %d.  "), Need) : Kind == TEXT("SKILL") ? FString::Printf(TEXT("Use the skill %d times.  "), Need) : FString())
+				+ FString::Printf(TEXT("Reward: %d gold, %d exp"), Data->GetIntegerField(TEXT("rewardGold")), Data->GetIntegerField(TEXT("rewardExp")))
+				+ (Data->GetBoolField(TEXT("rewardRareWeapon")) ? TEXT(", a rare weapon") : TEXT(""));
+		}
+	}
 	RebuildHeroList();
 	if (HeroId == 0 && bPickFirst && Heroes.Num())
 	{
@@ -802,6 +852,12 @@ void UServerLink::OnLogin(const FString& Body, int32 Code, uint32 Wanted)
 		if (IsClientScreen() && ClientPassword) { ClientPassword->SetText(FText::GetEmpty()); }
 		SetStatus(Heroes.Num() ? TEXT("Choose a character") : TEXT("No characters yet. Add one in the admin page"));
 		return;
+	}
+	if (!bClientMode)
+	{
+		// The debug login comes back to this hero after a restart. The client login always asks.
+		GConfig->SetInt(ConfigSection, TEXT("LastHero"), static_cast<int32>(HeroId), GGameUserSettingsIni);
+		GConfig->Flush(false, GGameUserSettingsIni);
 	}
 	if (bForceTcp) { StartTcp(); }
 	else { StartUdp(); }
@@ -912,8 +968,10 @@ void UServerLink::AutoLogin()
 	{
 		return;
 	}
-	bPickFirst = true;
-	Login(0);
+	bPickFirst = true;          // used when the saved hero is not on this account any more
+	int32 LastHero = 0;
+	GConfig->GetInt(ConfigSection, TEXT("LastHero"), LastHero, GGameUserSettingsIni);
+	Login(static_cast<uint32>(LastHero));
 }
 
 void UServerLink::Logout()
@@ -980,6 +1038,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 			Mobs::Clear();
 			HeroFx::Clear();
 		}
+		if (bAuto && State == EState::Online && ActiveMapId == Welcome.MapId) { ++AutoDeaths; }   // put back at the spawn: it died
 		ActiveMapId = Welcome.MapId;
 		OtherHeroes::Remove(Welcome.HeroId); // it is the player now
 		TargetMob = TargetHero = 0;           // a new place (or a death): nothing is focused
@@ -998,6 +1057,10 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 			Hud->Attach();
 			for (double& Ready : SkillReadyAt) { Ready = 0; }
 			Send(GameProtocol::FStatsRequest().Write());     // for the points badge, and to see a level go up
+			QuestStatus = 3;
+			QuestTotal = 0;
+			Hud->SetQuest(FText());
+			AskQuest(0);
 		}
 		SetStatus(FString::Printf(TEXT("%s in %s, over %s"), *HeroName, *MapName(Welcome.MapId), Udp ? TEXT("UDP") : TEXT("TCP")));
 		const FString Level = Map->Level;
@@ -1035,9 +1098,10 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		LastHeard = Now;
 		if (Hud) { Hud->SetVitals(Vitals.Hp, Vitals.MaxHp, Vitals.Mana, Vitals.MaxMana); }
 		if (Hud) { Hud->SetStats(Vitals.Dmg, Vitals.Armor); Hud->SetGold(Vitals.Gold); }
-		if (Gear != Vitals.Gear)
+		if (Gear != Vitals.Gear || Rare != Vitals.Rare)
 		{
 			Gear = Vitals.Gear;
+			Rare = Vitals.Rare;
 			ApplyGear();
 		}
 		if (!Fight) { Fight = MakeShared<CombatOverlay::FState>(); }
@@ -1056,7 +1120,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		if (Hud)
 		{
 			FPlayerHud::FItem Item;
-			Item.InstanceId = Entry.InstanceId; Item.Id = Entry.ItemId; Item.X = Entry.X; Item.Y = Entry.Y; Item.Quantity = Entry.Quantity; Item.bEquipped = Entry.Equipped != 0;
+			Item.InstanceId = Entry.InstanceId; Item.Id = Entry.ItemId; Item.X = Entry.X; Item.Y = Entry.Y; Item.Quantity = Entry.Quantity; Item.bEquipped = Entry.Equipped != 0; Item.bRare = Entry.Rare != 0;
 			Hud->AddItem(Entry.Index, Entry.Count, Item);
 		}
 	}
@@ -1074,7 +1138,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		{
 			OtherHeroes::Seen(*Own, Actor.HeroId, Actor.Seq, Actor.HeroClass,
 				FIntPoint(Actor.X - TileOffset, Actor.Y - TileOffset),
-				FIntPoint(Actor.GoalX - TileOffset, Actor.GoalY - TileOffset), Actor.Gait, Actor.Gear);
+				FIntPoint(Actor.GoalX - TileOffset, Actor.GoalY - TileOffset), Actor.Gait, Actor.Gear, Actor.Rare);
 		}
 	}
 	else if (GameProtocol::FProgress Progress; Progress.Read(Data, Length) && State == EState::Online)
@@ -1089,6 +1153,25 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 				HeroFx::Note(*Own, FString::Printf(TEXT("+%u exp"), Progress.Gained), FLinearColor(0.6f, 0.8f, 1.f), 0.f);
 				if (bLevelUp) { HeroFx::Note(*Own, FString::Printf(TEXT("LEVEL UP! %d"), Progress.Level), FLinearColor(0.4f, 1.f, 0.4f), 45.f); }
 			}
+		}
+	}
+	else if (GameProtocol::FQuest Quest; Quest.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		QuestStep = Quest.Step;
+		QuestTotal = Quest.Total;
+		QuestStatus = Quest.Status;
+		QuestProgress = Quest.Progress;
+		QuestNeed = Quest.Need;
+	}
+	else if (GameProtocol::FItemDrop Loot; Loot.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		APawn* Own = Hero();
+		if (Own && Hud)
+		{
+			HeroFx::Note(*Own, FString::Printf(TEXT("%s%s"), Loot.Rare ? TEXT("RARE DROP: ") : TEXT("Found: "), *Hud->ItemName(Loot.ItemId).ToString()),
+				Loot.Rare ? FLinearColor(0.3f, 0.6f, 1.f) : FLinearColor::White, 90.f);
 		}
 	}
 	else if (GameProtocol::FGoldDrop Drop; Drop.Read(Data, Length) && State == EState::Online)
@@ -1147,7 +1230,13 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		{
 			Mobs::Seen(*Own, Mob.MobId, Mob.MobType, FIntPoint(Mob.X - TileOffset, Mob.Y - TileOffset),
 				FIntPoint(Mob.GoalX - TileOffset, Mob.GoalY - TileOffset), Mob.HpPercent, Mob.State);
-			if (Mob.State == 2 && Mob.MobId == TargetMob) { TargetMob = 0; bAttacking = false; }
+			if (Mob.State == 2 && Mob.MobId == TargetMob)
+			{
+				const bool bGoOn = bAttacking;
+				TargetMob = 0;
+				bAttacking = false;
+				if (bGoOn) { AttackNext(*Own); }
+			}
 		}
 	}
 	else if (GameProtocol::FSkillCooldown Cooldown; Cooldown.Read(Data, Length) && State == EState::Online)
@@ -1267,6 +1356,7 @@ void UServerLink::Tick(float DeltaTime)
 	HeroFx::Tick();
 	KeepOverlayOnScreen();
 	TickCity(Now);
+	TickAuto(Now);
 	FightInput(Now);
 	bool bCameraMoved = false;
 	const UWorld* Playing = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
@@ -1402,7 +1492,7 @@ void UServerLink::Follow(double Now)
 			APawn* Pawn = Hero();
 			UFunction* Event = Pawn && HeroClass < UE_ARRAY_COUNT(Classes) ? Pawn->FindFunction(FName(Classes[HeroClass])) : nullptr;
 			if (Event && Event->NumParms == 0) { Pawn->ProcessEvent(Event, nullptr); }
-			if (Pawn) { UHeroGear::Dress(*Pawn, HeroClass, Gear); }
+			if (Pawn) { UHeroGear::Dress(*Pawn, HeroClass, Gear, Rare); }
 			RefreshQuality();
 			PlaceHero(PendingPlace->X, PendingPlace->Y);
 			PendingPlace.Reset();
@@ -1543,6 +1633,31 @@ void UServerLink::SendAttack(uint32 Mob)
 	GameProtocol::FAttack Attack;
 	Attack.TargetId = Mob;
 	Send(Attack.Write());
+}
+
+/** An attack goes on by itself: after a kill, the nearest monster around is next, so a camp can be left to be farmed. */
+void UServerLink::AttackNext(const APawn& Own)
+{
+	TArray<Mobs::FView> Shown;
+	Mobs::Visible(Shown);           // the living ones
+	const FVector Here = Own.GetActorLocation();
+	uint32 Next = 0;
+	double Nearest = 900.0;         // nine tiles: the camp around, not the whole map
+	for (const Mobs::FView& Mob : Shown)
+	{
+		uint8 Kind = 0;
+		if (bAuto && AutoPrefer && (!Mobs::TypeOf(Mob.Id, Kind) || Kind != AutoPrefer)) { continue; }
+		const double Away = FVector::Dist2D(Here, Mob.Feet);
+		if (Away < Nearest)
+		{
+			Next = Mob.Id;
+			Nearest = Away;
+		}
+	}
+	if (Next)
+	{
+		Focus(Next, 0, true);
+	}
 }
 
 void UServerLink::Focus(uint32 Mob, uint32 Other, bool bAttack)
@@ -1765,8 +1880,10 @@ void UServerLink::FightInput(double Now)
 	}
 	// Walking by hand (the joystick or WASD) ends the attack: the chase would otherwise pull the hero back.
 	const FBoolProperty* Stick = FindFProperty<FBoolProperty>(Controller->GetClass(), TEXT("bStickActive"));
-	if (bAttacking && ((Stick && Stick->GetPropertyValue_InContainer(Controller)) || Controller->IsInputKeyDown(EKeys::W)
-		|| Controller->IsInputKeyDown(EKeys::A) || Controller->IsInputKeyDown(EKeys::S) || Controller->IsInputKeyDown(EKeys::D)))
+	const bool bByHand = (Stick && Stick->GetPropertyValue_InContainer(Controller)) || Controller->IsInputKeyDown(EKeys::W)
+		|| Controller->IsInputKeyDown(EKeys::A) || Controller->IsInputKeyDown(EKeys::S) || Controller->IsInputKeyDown(EKeys::D);
+	if (bAuto && bByHand) { StopAuto(TEXT("Auto stopped: you moved the hero")); }
+	if (bAttacking && bByHand)
 	{
 		bAttacking = false;
 		SendAttack(0);

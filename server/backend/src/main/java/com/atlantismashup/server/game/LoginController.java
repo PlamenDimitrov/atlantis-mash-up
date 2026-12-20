@@ -18,7 +18,7 @@ class LoginController {
     record Hero(long id, int slot, String name, String heroClass, int level, int mapId) {}
 
     /** The key is text: not every JSON reader keeps all 64 bits of a number. */
-    record Entry(String sessionKey, int udpPort, int version, List<Hero> heroes) {}
+    record Entry(String sessionKey, int udpPort, int version, List<Hero> heroes, List<HeroStore.Quest> quests) {}
 
     private final HeroStore store;
     private final World world;
@@ -49,6 +49,6 @@ class LoginController {
                             live == null ? h.mapId() : live.mapId());
                 }).toList();
         long key = world.issueKey(account.id()).join();
-        return new Entry(Long.toUnsignedString(key), udpPort, Protocol.VERSION, heroes);
+        return new Entry(Long.toUnsignedString(key), udpPort, Protocol.VERSION, heroes, world.quests());
     }
 }

@@ -50,6 +50,7 @@ namespace
 		{ TEXT("BOOTS"), TEXT("Boots"), 2, 2 } };
 
 	const FLinearColor Chosen(1.f, 0.85f, 0.2f, 1.f);
+	const FLinearColor RareBlue(0.15f, 0.45f, 1.f, 1.f);
 }
 
 /**
@@ -113,7 +114,7 @@ public:
 				}
 			}
 			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(At)), White(),
-				ESlateDrawEffect::None, Worn ? FLinearColor(0.1f, 0.22f, 0.27f, 1.f) : FLinearColor(0.05f, 0.07f, 0.09f, 1.f));
+				ESlateDrawEffect::None, Worn && Worn->bRare ? RareBlue * 0.45f : Worn ? FLinearColor(0.1f, 0.22f, 0.27f, 1.f) : FLinearColor(0.05f, 0.07f, 0.09f, 1.f));
 			if (Info && Info->Thumb.IsValid())
 			{
 				FSlateDrawElement::MakeBox(Out, Layer + 1, Geometry.ToPaintGeometry(Size - FVector2f(4.f, 4.f), FSlateLayoutTransform(At + FVector2f(2.f, 2.f))),
@@ -269,7 +270,9 @@ public:
 			const int32 W = Info ? Info->Width : 1, H = Info ? Info->Height : 1;
 			const FVector2f At(Item.X * Cell + 1.f, Item.Y * Cell + 1.f), Size(W * Cell - 2.f, H * Cell - 2.f);
 			const bool bLifted = (bDragging && Item.InstanceId == Held) || Item.InstanceId == Hud->Moving;
-			Box(At, Size, White(), FLinearColor(0.1f, 0.22f, 0.27f, bLifted ? 0.4f : 1.f), Layer + 2);
+			FLinearColor Back = Item.bRare ? RareBlue * 0.45f : FLinearColor(0.1f, 0.22f, 0.27f);
+			Back.A = bLifted ? 0.4f : 1.f;
+			Box(At, Size, White(), Back, Layer + 2);
 			if (Info && Info->Thumb.IsValid())
 			{
 				const float Side = FMath::Min(Size.X, Size.Y);
@@ -569,7 +572,17 @@ void FPlayerHud::Build()
 	.Visibility(EVisibility::SelfHitTestInvisible)
 	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(10.f, 10.f, 0.f, 0.f)
 	[
-		Stats
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left) [ Stats ]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 6.f, 0.f, 0.f)
+		[
+			SNew(SBox).WidthOverride(260.f).Visibility(EVisibility::HitTestInvisible)
+			[
+				SNew(STextBlock).AutoWrapText(true).Font(FCoreStyle::GetDefaultFontStyle("Bold", 11))
+				.ColorAndOpacity(FLinearColor(0.94f, 0.77f, 0.43f)).ShadowOffset(FVector2D(1, 1))
+				.Text_Lambda([Self]() { TSharedPtr<FPlayerHud> Hud = Self.Pin(); return Hud ? Hud->QuestLine : FText(); })
+			]
+		]
 	]
 	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 8.f)
 	[
@@ -733,6 +746,12 @@ void FPlayerHud::Build()
 									+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 									[
 										SNew(STextBlock).AutoWrapText(true).Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
+										.ColorAndOpacity_Lambda([Self]()
+										{
+											TSharedPtr<FPlayerHud> Hud = Self.Pin();
+											const FItem* Item = Hud ? Hud->Find(Hud->Selected) : nullptr;
+											return FSlateColor(Item && Item->bRare ? FLinearColor(0.35f, 0.65f, 1.f) : FLinearColor::White);
+										})
 										.Text_Lambda([Self]() { TSharedPtr<FPlayerHud> Hud = Self.Pin(); return Hud ? Hud->Describe() : FText(); })
 									]
 									+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
@@ -996,12 +1015,13 @@ FText FPlayerHud::Describe() const
 	}
 	auto Nice = [](FString Text) { Text = Text.ToLower(); if (!Text.IsEmpty()) { Text[0] = FChar::ToUpper(Text[0]); } return Text; };
 	const bool bPotion = Entry->Slot == TEXT("POTION");
-	FString Out = Entry->Name + TEXT("\n");
+	FString Out = (Item->bRare ? TEXT("Rare ") : TEXT("")) + Entry->Name + TEXT("\n");
 	Out += Nice(Entry->Slot) + (Entry->Grade > 0 ? FString::Printf(TEXT(", grade %d"), Entry->Grade) : FString()) + TEXT("\n");
 	Out += Entry->HeroClass.IsEmpty() ? TEXT("For every class\n") : FString::Printf(TEXT("For %s only\n"), *Nice(Entry->HeroClass));
-	if (Entry->Dmg > 0) { Out += FString::Printf(TEXT("+%d dmg\n"), Entry->Dmg); }
-	if (Entry->Armor > 0) { Out += FString::Printf(TEXT("+%d armor\n"), Entry->Armor); }
+	if (Entry->Dmg > 0) { Out += FString::Printf(TEXT("+%d dmg\n"), Entry->Dmg * (Item->bRare ? 3 : 2) / 2); }
+	if (Entry->Armor > 0) { Out += FString::Printf(TEXT("+%d armor\n"), Entry->Armor * (Item->bRare ? 3 : 2) / 2); }
 	if (Item->Quantity > 1) { Out += FString::Printf(TEXT("Quantity %d\n"), Item->Quantity); }
+	if (Entry->Grade > 0 && !bPotion) { Out += TEXT("Set: 2 pieces of a grade +30%, 4 +40%, all 7 +60%\n"); }
 	Out += Moving ? TEXT("Tap a cell to put it there") : Item->bEquipped ? TEXT("Worn") : bPotion ? TEXT("Used from the backpack") : TEXT("In the backpack");
 	return FText::FromString(Out);
 }

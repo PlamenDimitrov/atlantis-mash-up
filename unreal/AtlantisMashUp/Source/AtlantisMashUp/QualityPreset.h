@@ -23,6 +23,13 @@ public:
 	void Cycle(APawn* Hero, const TArray<APawn*>& Others);
 	void Refresh(APawn* Hero, const TArray<APawn*>& Others);
 
+	/**
+	 * The hero model detail now drawn: the preset's own, or the one picked by hand (0 full, 1 about half, 2 lightest). A
+	 * hand pick holds until the next preset is chosen, which puts the preset's own back.
+	 */
+	int32 Lod() const { return ShownLod; }
+	void SetLod(int32 Lod, APawn* Hero, const TArray<APawn*>& Others);
+
 	const FString& Title() const { return TitleText; }
 	const FString& Readout() const { return ReadoutText; }
 
@@ -36,6 +43,8 @@ private:
 	int32 AppliedSettings = INDEX_NONE;
 	FString Signature;                 // preset and visible meshes, as last applied
 	int32 HeroLod = 0, CrowdFrom = 0, CrowdLod = 0;
+	int32 ForcedLod = INDEX_NONE;      // picked by hand, or none
+	int32 ShownLod = 0;                // what is asked of every hero now
 	int32 OtherCount = 0, OtherLod = 0;
 	TArray<TWeakObjectPtr<APawn>> Shown;   // the other heroes, as last applied
 	FString Problem;                   // shown in the readout: a missing file or an unknown variable

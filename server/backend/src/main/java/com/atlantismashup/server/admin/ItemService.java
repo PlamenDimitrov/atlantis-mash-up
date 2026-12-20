@@ -89,13 +89,13 @@ public class ItemService {
 
     /** One item instance a hero owns, with the size and slot of its item type. */
     private record Row(long id, int itemId, boolean equipped, int quantity, Integer x, Integer y, int width, int height,
-            Slot slot) {}
+            Slot slot, boolean rare) {}
 
-    public record VaultItem(long id, int itemId, int quantity, boolean stored) {}
+    public record VaultItem(long id, int itemId, int quantity, boolean stored, boolean rare) {}
 
     public List<VaultItem> vault(long heroId) {
         return db.sql("""
-                SELECT id, item_id, quantity, stored FROM item_instance
+                SELECT id, item_id, quantity, stored, rare FROM item_instance
                 WHERE hero_id = ? AND NOT equipped ORDER BY id""")
                 .param(heroId).query(VaultItem.class).list();
     }
@@ -139,11 +139,11 @@ public class ItemService {
 
     private List<Row> rows(long heroId) {
         return db.sql("""
-                SELECT n.id, n.item_id, n.equipped, n.quantity, n.x, n.y, i.width, i.height, i.slot
+                SELECT n.id, n.item_id, n.equipped, n.quantity, n.x, n.y, i.width, i.height, i.slot, n.rare
                 FROM item_instance n JOIN item i ON i.id = n.item_id WHERE n.hero_id = ? AND NOT n.stored ORDER BY n.id""")
                 .param(heroId).query((rs, k) -> new Row(rs.getLong("id"), rs.getInt("item_id"), rs.getBoolean("equipped"),
                         rs.getInt("quantity"), (Integer) rs.getObject("x"), (Integer) rs.getObject("y"),
-                        rs.getInt("width"), rs.getInt("height"), Slot.valueOf(rs.getString("slot")))).list();
+                        rs.getInt("width"), rs.getInt("height"), Slot.valueOf(rs.getString("slot")), rs.getBoolean("rare"))).list();
     }
 
     /** Which grid cells the hero's items cover, leaving out one instance (the one being moved). */
@@ -189,12 +189,18 @@ public class ItemService {
     public List<Carried> carried(long heroId) {
         heroClass(heroId);
         return rows(heroId).stream()
-                .map(r -> new Carried(r.id(), r.itemId(), r.equipped(), r.quantity(), r.x(), r.y())).toList();
+                .map(r -> new Carried(r.id(), r.itemId(), r.equipped(), r.quantity(), r.x(), r.y(), r.rare())).toList();
     }
 
     /** A new instance of the item type in the hero's first free spot (potions join the stack they already have). */
     @Transactional
     public void give(long heroId, int itemId) {
+        give(heroId, itemId, false);
+    }
+
+    /** The same, as a rare copy when asked for one (grade 1 gear only). */
+    @Transactional
+    public void give(long heroId, int itemId, boolean rare) {
         lockInventory(heroId);
         Item item = fits(heroId, itemId);
         if (item.grade() == 0) {
@@ -214,8 +220,48 @@ public class ItemService {
             throw new ResponseStatusException(CONFLICT, "The inventory (" + GRID_W + "x" + GRID_H + ") has no room for "
                     + item.name() + " (" + item.width() + "x" + item.height() + ")");
         }
-        db.sql("INSERT INTO item_instance (item_id, hero_id, x, y) VALUES (?, ?, ?, ?)")
-                .params(itemId, heroId, spot[0], spot[1]).update();
+        db.sql("INSERT INTO item_instance (item_id, hero_id, x, y, rare) VALUES (?, ?, ?, ?, ?)")
+                .params(itemId, heroId, spot[0], spot[1], rare && item.grade() == 1 && item.slot() != Slot.POTION).update();
+    }
+
+    /**
+     * A piece of grade 1 gear of the hero's own class (any, or only the weapon; a rare copy or a plain one), put in the
+     * inventory. Returns its item id, 0 when there is none, or -1 when the inventory has no room for it.
+     */
+    @Transactional
+    public int giveGear(long heroId, boolean weaponOnly, boolean rare) {
+        lockInventory(heroId);
+        List<Integer> ids = db.sql("SELECT id FROM item WHERE hero_class = ? AND grade = 1 AND slot <> 'POTION'"
+                        + (weaponOnly ? " AND slot = 'WEAPON'" : ""))
+                .param(heroClass(heroId).name()).query(Integer.class).list();
+        if (ids.isEmpty()) {
+            return 0;
+        }
+        int id = ids.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(ids.size()));
+        Item item = item(id);
+        if (freeSpot(rows(heroId), 0, item.width(), item.height()) == null) {
+            return -1;
+        }
+        give(heroId, id, rare);
+        return id;
+    }
+
+    public static final int RECYCLE_WHITE = 50, RECYCLE_RARE = 500;
+
+    /** Recycles a piece of gear of the grid for gold (a rare one pays ten times a plain one); worn, stored and potions stay. */
+    @Transactional
+    public boolean recycle(long heroId, long instanceId) {
+        lockInventory(heroId);
+        Boolean rare = db.sql("""
+                SELECT n.rare FROM item_instance n JOIN item i ON i.id = n.item_id
+                WHERE n.id = ? AND n.hero_id = ? AND NOT n.equipped AND NOT n.stored AND i.grade > 0 AND i.slot <> 'POTION'""")
+                .params(instanceId, heroId).query(Boolean.class).optional().orElse(null);
+        if (rare == null || db.sql("DELETE FROM item_instance WHERE id = ?").param(instanceId).update() != 1) {
+            return false;
+        }
+        int gold = rare ? RECYCLE_RARE : RECYCLE_WHITE;
+        db.sql("UPDATE hero SET gold = least(gold + ?, 4000000000) WHERE id = ?").params(gold, heroId).update();
+        return true;
     }
 
     @Transactional

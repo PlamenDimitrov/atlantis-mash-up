@@ -101,3 +101,14 @@ Ranged (attack range 5): Stone Golem, Chimera, Cyclops, Labyrinth Guard, Dryad, 
 Tier 2. **Cetus** (id 13, level 50, 20000 health, 70-100 damage, range 2, one of it, back after 30 s; 1 h later) lives in the shallow lake. Model: `cetus()` in `build_beasts.py`, on the quadruped skeleton and its clips, drawn 2.6 times as big. Numbers are placeholders.
 
 Cetus attacks from 6 tiles (`V23`): a ranged boss (tier 2) hits every hero within 2 tiles of its target; damage flag 64 makes the client draw the water jet and splash.
+
+## Farming camps and the elite (2026-12-20, `V29`)
+
+This replaces the spot levels, spawn counts, respawn times and rewards written above.
+
+- Each of the twelve normal monsters has its **own camp of 11** (`V32`) (radius 3 tiles, wandering 2), **back after 2 seconds** (`V32`). Camps are at least 12 tiles apart, so a hero standing in one can farm it for hours.
+- At most **3 normal monsters go for one hero** at the same time (one that is hit fights back anyway), and a kill **heals 8 %** of the hero's health.
+- **Attacking goes on by itself:** when the focused monster dies, the client takes the nearest living one within 9 tiles. Walking by hand or tapping the ground stops it. This needs the game open; nothing farms for a hero that is logged out.
+- Camp levels 1, 3, 6 (Woodlands), 10, 14, 18 (Labyrinth), 23, 28 (Cyclopean), 33, 38, 43, 46 (volcano). Experience per kill is a thirtieth of the level's need, so about 30 kills are a level on arrival at a camp. Health is about four hits.
+- **One elite:** Elder Chimera (id 14, tier 1, level 40, 5000 health) at tile 236, 204, east of the volcano; back after 15 s. **One boss:** Cetus, back after 30 s. Everything else is tier 0.
+- Land City only. All numbers are first guesses to be tuned in play; Cetus is still far too strong for a low hero.

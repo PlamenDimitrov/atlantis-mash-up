@@ -59,6 +59,12 @@ public class World {
     private static final long MOB_ID_BASE = 0x80000000L;   // monster ids never meet hero ids
     private static final double MOB_TILES_PER_SECOND = 3.5;
     private static final int BOSS_SPLASH_TILES = 2;
+    private static final int MOB_WANDER_TILES = 2;  // camps stay tight: one place reaches the whole camp
+    private static final int MOST_ATTACKERS = 3;    // normal monsters that go for one hero at the same time
+    private static final int BOSS_RARE_PERCENT = 50, ELITE_RARE_PERCENT = 20;   // first numbers, tuned later
+    private static final int WHITE_DROP_PERCENT = 3; // a normal monster drops a plain grade 1 piece of its killer's class
+    private static final int QUEST_KEEPER = 1;      // the Land City keeper takes and gives quests
+    private static final int KILL_HEAL_PERCENT = 8; // a kill gives back this much health, so a camp can be farmed for long
     private static final int AGGRO_TILES = 8;       // a monster notices a hero this close
     private static final int LEASH_TILES = 20;      // and gives up when it is this far from where it spawned
     private static final long CORPSE_MS = 3000;     // a dead monster is still told about for this long (death animation)
@@ -111,10 +117,10 @@ public class World {
     private record Ticket(long accountId, long expires) {}
 
     /** A hero standing in the world while nobody plays it. */
-    private record Body(int heroClass, long gear, int mapId, int x, int y) {}
+    private record Body(int heroClass, long gear, int rare, int mapId, int x, int y) {}
 
     /** Another hero as it is right now. */
-    private record Seen(long id, int heroClass, long gear, int mapId, int x, int y, int goalX, int goalY, int gait) {
+    private record Seen(long id, int heroClass, long gear, int rare, int mapId, int x, int y, int goalX, int goalY, int gait) {
         int distance(Session from) {
             return Math.max(Math.abs(x - from.x), Math.abs(y - from.y));
         }
@@ -143,6 +149,10 @@ public class World {
         double attackSpeed = 100;              // 100 is the base; agility adds halves
         int sentRange, sentSpeed, sentDmg, sentArmor;
         long gear, sentGear;
+        int rare, sentRare;                     // one bit a worn place: the piece there is a rare one
+        HeroStore.QuestState quest;             // null until read
+        boolean auto;                           // the client says it is in auto mode (for the event log only)
+        int level;
         long gold, sentGold;
         boolean changingItems;                  // one move or equip at a time
         long vaultRequest;
@@ -166,6 +176,8 @@ public class World {
     }
 
     private final HeroStore store;
+    private final EventLog events;
+    private final List<HeroStore.Quest> quests;
     private final WalkMaps maps;
     private final ItemService items;
     private final SecureRandom random = new SecureRandom();
@@ -183,10 +195,12 @@ public class World {
     private final Map<Long, MobLive> mobsNow = new ConcurrentHashMap<>(); // copy for other threads
     private long ticks;
 
-    World(HeroStore store, WalkMaps maps, ItemService items) {
+    World(HeroStore store, WalkMaps maps, ItemService items, EventLog events) {
         this.items = items;
+        this.events = events;
         this.store = store;
         this.maps = maps;
+        this.quests = store.quests();
         long next = MOB_ID_BASE;
         for (HeroStore.MobType type : store.mobTypes()) {
             for (int i = 0; i < type.spawnCount(); i++) {
@@ -316,8 +330,17 @@ public class World {
         publish(session);
         welcome(session);
         applyStored(session, hero);
+        ev(session, "LOGIN", 0, 0, 0);
         session.curHp = hero.hp();
         sendVitals(session);
+        store.quest(session.heroId).whenCompleteAsync((quest, error) -> {
+            if (error != null) {
+                log.error("Could not read the quest of hero {}", hero.id(), error);
+            } else if (sessions.get(session.key) == session && session.heroId == hero.id()) {
+                session.quest = quest;
+                sendQuest(session);
+            }
+        }, loop);
         store.skills(session.heroId).whenCompleteAsync((skills, error) -> {
             if (error != null) {
                 log.error("Could not read the skills of hero {}", hero.id(), error);
@@ -366,6 +389,8 @@ public class World {
                 case Protocol.EquipItem equip -> changeItems(session,
                         heroId -> items.equip(heroId, equip.instanceId(), equip.on() != 0));
                 case Protocol.UseSkill use -> useSkill(session, use);
+                case Protocol.SellItem sell -> sell(session, sell.instanceId());
+                case Protocol.QuestRequest quest -> questRequest(session, quest.action());
                 case Protocol.StatsRequest request -> store.progress(session.heroId)
                         .whenCompleteAsync((progress, error) -> sendProgress(session.heroId, progress, error, 0), loop);
                 case Protocol.AddStat add -> {
@@ -439,12 +464,13 @@ public class World {
 
     private void sendVault(Session s, long request, VaultReply reply) {
         if (reply.items().isEmpty()) {
-            s.connection.send(Protocol.vaultItem(request, 0, 0, reply.result(), 0, 0, 0, 0));
+            s.connection.send(Protocol.vaultItem(request, 0, 0, reply.result(), 0, 0, 0, 0, 0));
         }
         for (int i = 0; i < reply.items().size(); i++) {
             ItemService.VaultItem item = reply.items().get(i);
             s.connection.send(Protocol.vaultItem(request, i, reply.items().size(), reply.result(),
-                    item.id(), item.itemId(), item.quantity(), item.stored() ? 1 : 0));
+                    item.id(), item.itemId(), item.quantity(), item.stored() ? 1 : 0,
+                    item.rare() ? 1 : 0));
         }
     }
 
@@ -470,7 +496,7 @@ public class World {
                 sendVitals(s);
                 Body body = bodies.get(heroId);
                 if (body != null) {
-                    bodies.put(heroId, new Body(body.heroClass, hero.gear(), body.mapId, body.x, body.y));
+                    bodies.put(heroId, new Body(body.heroClass, hero.gear(), hero.rare(), body.mapId, body.x, body.y));
                 }
             }
             sendInventory(s);
@@ -485,12 +511,12 @@ public class World {
                 return;
             }
             if (items.isEmpty()) {
-                s.connection.send(Protocol.inventoryItem(0, 0, 0, 0, 255, 255, 0, 0));
+                s.connection.send(Protocol.inventoryItem(0, 0, 0, 0, 255, 255, 0, 0, 0));
             }
             for (int i = 0; i < items.size(); i++) {
                 HeroStore.StoredItem it = items.get(i);
                 s.connection.send(Protocol.inventoryItem(i, items.size(), it.id(), it.itemId(), it.x(), it.y(), it.quantity(),
-                        it.equipped() ? 1 : 0));
+                        it.equipped() ? 1 : 0, it.rare() ? 1 : 0));
             }
         }, loop);
     }
@@ -498,6 +524,7 @@ public class World {
     /** The numbers the admin keeps in the database. Health comes from there too, unless a fight changed it a moment ago. */
     private void applyStored(Session s, HeroStore.StoredHero h) {
         s.maxHp = h.maxHp();
+        s.level = h.level();
         s.mana = h.mana();
         s.maxMana = h.maxMana();
         s.dmgMin = h.dmgMin();
@@ -507,6 +534,7 @@ public class World {
         s.attackSpeed = h.attackSpeed();
         s.attackRange = h.attackRange();
         s.gear = h.gear();
+        s.rare = h.rare();
         s.gold = h.gold();
         if (System.currentTimeMillis() - s.lastCombat > 2 * REGEN_QUIET_MS && !s.hpDirty) {
             s.curHp = h.hp();
@@ -518,12 +546,13 @@ public class World {
     private void sendVitals(Session s) {
         if (s.hp == s.curHp && s.sentMaxHp == s.maxHp && s.sentMana == s.mana && s.sentMaxMana == s.maxMana
                 && s.sentRange == s.attackRange && s.sentSpeed == (int) s.attackSpeed && s.sentDmg == (s.dmgMin + s.dmgMax) / 2
-                && s.sentArmor == s.armor && s.sentGear == s.gear && s.sentGold == s.gold) {
+                && s.sentArmor == s.armor && s.sentGear == s.gear && s.sentGold == s.gold && s.sentRare == s.rare) {
             return;
         }
         s.hp = s.curHp;
         s.connection.send(Protocol.vitals(s.hp, s.maxHp, s.mana, s.maxMana, s.attackRange, (int) s.attackSpeed,
-                (s.dmgMin + s.dmgMax) / 2, s.armor, s.gear, s.gold));
+                (s.dmgMin + s.dmgMax) / 2, s.armor, s.gear, s.gold, s.rare));
+        s.sentRare = s.rare;
         s.sentDmg = (s.dmgMin + s.dmgMax) / 2;
         s.sentArmor = s.armor;
         s.sentGear = s.gear;
@@ -641,7 +670,7 @@ public class World {
         }
         heroes.forEach(h -> {
             int[] at = placed(h.mapId(), h.x(), h.y());
-            bodies.put(h.id(), new Body(classNumber(h.heroClass()), h.gear(), h.mapId(), at[0], at[1]));
+            bodies.put(h.id(), new Body(classNumber(h.heroClass()), h.gear(), h.rare(), h.mapId(), at[0], at[1]));
         });
         bots.keySet().retainAll(bodies.keySet());
         botsNow.keySet().retainAll(bodies.keySet());
@@ -715,7 +744,7 @@ public class World {
 
     /** Whether no other monster was made within three tiles of this one. */
     private boolean roomy(MobInst m, int x, int y) {
-        return mobs.values().stream().allMatch(o -> o == m || o.type.mapId() != m.type.mapId() || distance(o.homeX, o.homeY, x, y) > 3);
+        return mobs.values().stream().allMatch(o -> o == m || o.type.mapId() != m.type.mapId() || distance(o.homeX, o.homeY, x, y) > 1);
     }
 
     /** A random tile in the spawn area: open ground away from the others, or failing that any free walkable one. */
@@ -821,6 +850,10 @@ public class World {
         return null;
     }
 
+    private long attackers(long heroId) {
+        return mobs.values().stream().filter(m -> m.alive && m.targetHero == heroId).count();
+    }
+
     /** The monster's decision: chase and strike a hero it sees, otherwise stand and wander near home. */
     private void think(MobInst m, long now) {
         Session target = m.targetHero == 0 ? null : heroById(m.targetHero);
@@ -832,6 +865,10 @@ public class World {
         if (target == null) {
             m.targetHero = 0;
             target = nearestHero(m, AGGRO_TILES);
+            // a camp is many monsters: only a few of them go for a hero (one it hits fights back anyway)
+            if (target != null && m.type.tier() == 0 && attackers(target.heroId) >= MOST_ATTACKERS) {
+                target = null;
+            }
             if (target != null && distance(m.homeX, m.homeY, target.x, target.y) <= LEASH_TILES) {
                 m.targetHero = target.heroId;
             } else {
@@ -853,12 +890,12 @@ public class World {
             return;
         }
         if (m.x == m.goalX && m.y == m.goalY) {
-            if (distance(m.x, m.y, m.homeX, m.homeY) > WANDER_TILES + 2) {
+            if (distance(m.x, m.y, m.homeX, m.homeY) > MOB_WANDER_TILES + 2) {
                 m.goalX = m.homeX;   // pulled away by a chase: go home
                 m.goalY = m.homeY;
             } else if (now >= m.restUntil) {
-                int gx = Math.clamp(m.homeX + random.nextInt(-WANDER_TILES, WANDER_TILES + 1), 0, 255);
-                int gy = Math.clamp(m.homeY + random.nextInt(-WANDER_TILES, WANDER_TILES + 1), 0, 255);
+                int gx = Math.clamp(m.homeX + random.nextInt(-MOB_WANDER_TILES, MOB_WANDER_TILES + 1), 0, 255);
+                int gy = Math.clamp(m.homeY + random.nextInt(-MOB_WANDER_TILES, MOB_WANDER_TILES + 1), 0, 255);
                 if (open(m.type.mapId(), gx, gy)) {
                     m.goalX = gx;
                     m.goalY = gy;
@@ -938,14 +975,15 @@ public class World {
         store.saveHp(hero.heroId, hero.curHp);
         hero.hpDirty = false;
         if (hero.curHp <= 0) {
-            heroDied(hero);
+            heroDied(hero, m.type.id());
         } else {
             sendVitals(hero);
         }
     }
 
     /** Back to the map's spawn point with full health; every monster forgets it. */
-    private void heroDied(Session s) {
+    private void heroDied(Session s, int mobType) {
+        ev(s, "DEATH", mobType, 0, 0);
         log.info("Hero {} was killed", s.heroId);
         s.targetMob = 0;
         s.curHp = s.maxHp;
@@ -1016,6 +1054,10 @@ public class World {
         publish(m);
     }
 
+    private void ev(Session s, String kind, int a, int b, int c) {
+        events.add(s.heroId, kind, s.auto, s.mapId, s.level, a, b, c);
+    }
+
     private void die(MobInst m, long killer, long now) {
         m.alive = false;
         m.diedAt = now;
@@ -1023,9 +1065,156 @@ public class World {
         log.info("Hero {} killed monster {} (type {})", killer, m.id, m.type.id());
         respawns.add(m);
         dropGold(m, killer);
+        dropRare(m, killer);
+        Session slayer = heroById(killer);
+        if (slayer != null) {
+            questEvent(slayer, "KILL", m.type.id());
+            ev(slayer, "KILL", m.type.id(), m.type.expReward(), slayer.maxHp <= 0 ? 0 : (int) (slayer.curHp * 100 / slayer.maxHp));
+        }
+        if (slayer != null && slayer.curHp > 0 && slayer.curHp < slayer.maxHp) {
+            slayer.curHp = Math.min(slayer.maxHp, slayer.curHp + Math.max(1, slayer.maxHp * KILL_HEAL_PERCENT / 100));
+            slayer.hpDirty = true;
+            sendVitals(slayer);
+        }
         int exp = m.type.expReward();
         if (exp > 0) {
             store.addExp(killer, exp).whenCompleteAsync((progress, error) -> sendProgress(killer, progress, error, exp), loop);
+        }
+    }
+
+    // ---- rare items and quests ----
+
+    /** An elite or a boss may drop a rare piece of its killer's class, straight into the inventory. */
+    private void dropRare(MobInst m, long killer) {
+        boolean rare = m.type.tier() > 0;
+        int chance = m.type.tier() == 2 ? BOSS_RARE_PERCENT : m.type.tier() == 1 ? ELITE_RARE_PERCENT : WHITE_DROP_PERCENT;
+        if (random.nextInt(100) >= chance) {
+            return;
+        }
+        giveRare(killer, false, rare, m.x, m.y);
+    }
+
+    private void giveRare(long heroId, boolean weaponOnly, boolean rare, int x, int y) {
+        store.itemQuery(() -> items.giveGear(heroId, weaponOnly, rare)).whenCompleteAsync((itemId, error) -> {
+            if (error != null || itemId == 0) {
+                log.warn("Gear drop for hero {} was lost: {}", heroId, error != null ? error.toString() : "no such item");
+                return;
+            }
+            if (itemId < 0) { // no room: it is recycled on the spot, so an hour of farming never fills the bag
+                store.addGold(heroId, rare ? ItemService.RECYCLE_RARE : ItemService.RECYCLE_WHITE).whenCompleteAsync((gold, e) -> {
+                    Session owner = heroById(heroId);
+                    if (e == null && gold != null && owner != null) {
+                        owner.gold = gold;
+                        sendVitals(owner);
+                    }
+                }, loop);
+                return;
+            }
+            Session s = heroById(heroId);
+            if (s != null) {
+                if (rare) {
+                    ev(s, "RARE", itemId, 0, 0);
+                }
+                s.connection.send(Protocol.itemDrop(x, y, itemId, rare ? 1 : 0));
+                sendInventory(s);
+            }
+        }, loop);
+    }
+
+    private void sell(Session s, long instanceId) {
+        if (!maps.safe(s.mapId, s.x, s.y)) {
+            sendInventory(s);
+            return;
+        }
+        ev(s, "RECYCLE", 0, 0, 0);
+        changeItems(s, heroId -> items.recycle(heroId, instanceId));
+    }
+
+    List<HeroStore.Quest> quests() {
+        return quests;
+    }
+
+    private static String className(int heroClass) {
+        return new String[] {"RIFLE", "MAGE", "WARRIOR", "MEDIC"}[heroClass];
+    }
+
+    private List<HeroStore.Quest> line(Session s) {
+        String cls = className(s.heroClass);
+        return quests.stream().filter(q -> q.heroClass().equals(cls)).toList();
+    }
+
+    private void sendQuest(Session s) {
+        if (s.quest == null) {
+            return;
+        }
+        List<HeroStore.Quest> line = line(s);
+        HeroStore.QuestState state = s.quest;
+        if (line.isEmpty() || state.step() > line.size()) {
+            s.connection.send(Protocol.quest(state.step(), line.size(), 3, 0, 0));
+            return;
+        }
+        HeroStore.Quest q = line.get(state.step() - 1);
+        int status = !state.accepted() ? 0 : state.progress() >= q.need() ? 2 : 1;
+        s.connection.send(Protocol.quest(state.step(), line.size(), status, state.progress(), q.need()));
+    }
+
+    private void setQuest(Session s, HeroStore.QuestState state) {
+        s.quest = state;
+        store.saveQuest(s.heroId, state);
+        sendQuest(s);
+    }
+
+    /** Something happened that the taken quest may count: a kill of a monster type, a skill used, a step taken. */
+    private void questEvent(Session s, String kind, int mobId) {
+        HeroStore.QuestState state = s.quest;
+        List<HeroStore.Quest> line = line(s);
+        if (state == null || !state.accepted() || state.step() > line.size()) {
+            return;
+        }
+        HeroStore.Quest q = line.get(state.step() - 1);
+        if (!q.kind().equals(kind) || state.progress() >= q.need()
+                || kind.equals("KILL") && q.mobId() != mobId
+                || kind.equals("VISIT") && (s.mapId != q.mapId() || distance(s.x, s.y, q.visitX(), q.visitY()) > 4)) {
+            return;
+        }
+        setQuest(s, new HeroStore.QuestState(state.step(), true, state.progress() + 1));
+    }
+
+    private void questRequest(Session s, int action) {
+        HeroStore.QuestState state = s.quest;
+        List<HeroStore.Quest> line = line(s);
+        if (action == 2 || action == 3) { // the client switched auto mode on or off: only noted
+            if (s.auto != (action == 2)) {
+                s.auto = action == 2;
+                ev(s, s.auto ? "AUTO_ON" : "AUTO_OFF", state == null ? 0 : state.step(), 0, 0);
+            }
+            return;
+        }
+        if (action != 1 || state == null || state.step() > line.size() || !atKeeper(s, QUEST_KEEPER)) {
+            sendQuest(s);
+            return;
+        }
+        HeroStore.Quest q = line.get(state.step() - 1);
+        if (!state.accepted()) {
+            ev(s, "QUEST_TAKE", state.step(), 0, 0);
+            setQuest(s, new HeroStore.QuestState(state.step(), true, 0));
+        } else if (state.progress() >= q.need()) {
+            long heroId = s.heroId;
+            ev(s, "QUEST_DONE", state.step(), 0, 0);
+            setQuest(s, new HeroStore.QuestState(state.step() + 1, false, 0));
+            store.addGold(heroId, q.rewardGold()).whenCompleteAsync((gold, error) -> {
+                if (error == null && gold != null && sessions.get(s.key) == s && s.heroId == heroId) {
+                    s.gold = gold;
+                    sendVitals(s);
+                }
+            }, loop);
+            store.addExp(heroId, q.rewardExp())
+                    .whenCompleteAsync((progress, error) -> sendProgress(heroId, progress, error, q.rewardExp()), loop);
+            if (q.rewardRareWeapon()) {
+                giveRare(heroId, true, true, s.x, s.y);
+            }
+        } else {
+            sendQuest(s);
         }
     }
 
@@ -1037,6 +1226,10 @@ public class World {
         }
         for (Session s : sessions.values()) {
             if (s.heroId == heroId && p != null) {
+                if (s.level != 0 && p.level() > s.level) {
+                    ev(s, "LEVEL", p.level(), 0, 0);
+                }
+                s.level = p.level();
                 long next = p.level() >= HeroStore.Progress.MAX_LEVEL ? 0 : HeroStore.Progress.needed(p.level());
                 s.connection.send(Protocol.progress(p.level(), p.exp(), next, p.strength(),
                         p.agility(), p.energy(), p.points(), gained));
@@ -1095,6 +1288,7 @@ public class World {
             return;
         }
         s.lastCombat = now;
+        questEvent(s, "SKILL", 0);
         cast(s, skill, target != null ? target.x : s.x, target != null ? target.y : s.y,
                 use.skill() == GRENADE ? GRENADE_FLIGHT_MS : CAST_MS, now);
     }
@@ -1216,9 +1410,9 @@ public class World {
                 Session other = played.get(id);
                 Bot bot = bots.get(id);
                 Seen seen = other != null
-                        ? new Seen(id, body.heroClass, body.gear, other.mapId, other.x, other.y, other.goalX, other.goalY, gaitOf(other))
-                        : bot != null ? new Seen(id, body.heroClass, body.gear, bot.mapId, bot.x, bot.y, bot.goalX, bot.goalY, maps.gait(bot.mapId, bot.x, bot.y, RUNNING))
-                        : new Seen(id, body.heroClass, body.gear, body.mapId, body.x, body.y, body.x, body.y, RUNNING);
+                        ? new Seen(id, body.heroClass, body.gear, body.rare, other.mapId, other.x, other.y, other.goalX, other.goalY, gaitOf(other))
+                        : bot != null ? new Seen(id, body.heroClass, body.gear, body.rare, bot.mapId, bot.x, bot.y, bot.goalX, bot.goalY, maps.gait(bot.mapId, bot.x, bot.y, RUNNING))
+                        : new Seen(id, body.heroClass, body.gear, body.rare, body.mapId, body.x, body.y, body.x, body.y, RUNNING);
                 if (seen.mapId == viewer.mapId && seen.distance(viewer) <= VIEW_TILES) {
                     near.add(seen);
                 } else {
@@ -1235,7 +1429,7 @@ public class World {
                     continue;
                 }
                 viewer.told.put(id, new Told(x, y, goalX, goalY, gait, now));
-                viewer.connection.send(Protocol.actor((int) (ticks & 0xFFFF), id, seen.heroClass, x, y, goalX, goalY, gait, seen.gear));
+                viewer.connection.send(Protocol.actor((int) (ticks & 0xFFFF), id, seen.heroClass, x, y, goalX, goalY, gait, seen.gear, seen.rare));
             }
         }
     }
@@ -1267,6 +1461,7 @@ public class World {
             s.y += dy;
             s.dirty = s.changed = true;
             publish(s);
+            questEvent(s, "VISIT", 0);
             for (Portal p : PORTALS) {
                 if (p.mapId == s.mapId && p.x == s.x && p.y == s.y) {
                     through(s, p);
@@ -1338,11 +1533,12 @@ public class World {
 
     private void remove(Session s) {
         if (s.heroId != 0) {
+            ev(s, "LOGOUT", 0, 0, 0);
             save(s);
             online.remove(s.heroId);
             Body body = bodies.get(s.heroId);
             if (body != null) { // it stays where the player left it
-                bodies.put(s.heroId, new Body(body.heroClass, body.gear, s.mapId, s.x, s.y));
+                bodies.put(s.heroId, new Body(body.heroClass, body.gear, body.rare, s.mapId, s.x, s.y));
             }
         }
         sessions.remove(s.key);
@@ -1368,6 +1564,11 @@ public class World {
     /** Every monster, alive or waiting to come back. */
     public Collection<MobLive> mobs() {
         return mobsNow.values();
+    }
+
+    /** Where heroes appear on a map (server tile), or null. */
+    public int[] spawnOf(int mapId) {
+        return maps.spawn(mapId);
     }
 
     public void teleport(long heroId, int mapId, int x, int y) {

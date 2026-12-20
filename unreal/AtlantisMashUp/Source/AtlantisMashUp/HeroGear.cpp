@@ -6,6 +6,7 @@
 #include "TimerManager.h"
 #include "ReferenceSkeleton.h"
 #include "Animation/AnimInstance.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/Character.h"
 
@@ -23,7 +24,7 @@ namespace
 	}
 }
 
-void UHeroGear::Dress(APawn& Pawn, uint8 HeroClass, uint32 Worn)
+void UHeroGear::Dress(APawn& Pawn, uint8 HeroClass, uint32 Worn, uint8 Rare)
 {
 	if (HeroClass >= UE_ARRAY_COUNT(Folders))
 	{
@@ -36,6 +37,28 @@ void UHeroGear::Dress(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 		Gear->RegisterComponent();
 	}
 	Gear->Apply(Pawn, HeroClass, Worn);
+	Gear->Glow(Rare);
+}
+
+void UHeroGear::Glow(uint8 Rare)
+{
+	// Built by game/unreal_export/build_rare_glow.py. An overlay costs one more draw a piece, so it is only drawn near.
+	UMaterialInterface* Shine = Rare ? LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Items/M_RareGlow.M_RareGlow"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	auto Set = [Shine](UMeshComponent* Piece, bool bRare)
+	{
+		if (Piece)
+		{
+			Piece->SetOverlayMaterial(bRare ? Shine : nullptr);
+			Piece->SetOverlayMaterialMaxDrawDistance(4000.f);
+		}
+	};
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(SlotList); ++Index)
+	{
+		if (TObjectPtr<USkeletalMeshComponent>* Piece = Slots.Find(SlotList[Index].Name)) { Set(*Piece, (Rare >> Index & 1) != 0); }
+	}
+	// the second hand is a plain mesh: the shield, or the rifle's holster and revolver
+	Set(Holster, (Rare >> 6 & 1) != 0);
+	Set(Revolver, (Rare >> 6 & 1) != 0);
 }
 
 void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)

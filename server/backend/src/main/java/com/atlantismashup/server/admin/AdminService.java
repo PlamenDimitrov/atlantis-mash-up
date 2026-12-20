@@ -186,6 +186,34 @@ class AdminService {
         return rowCache;
     }
 
+    /**
+     * Makes the hero as new: level 1, no experience, starting attributes, health and mana, no gold, no items (all
+     * instances, worn and stored), the class's first skill, the quest line from the start, back at Land City's spawn.
+     */
+    @Transactional
+    void resetHero(long id) {
+        db.sql("SELECT id FROM hero WHERE id = ? FOR UPDATE").param(id).query(Long.class).optional()
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Character not found"));
+        int[] spawn = world.spawnOf(1);
+        db.sql("""
+                UPDATE hero SET level = 1, exp = 0, gold = 0, max_hp = 1500, hp = 1500, max_mana = 300, mana = 300,
+                    strength = CASE hero_class WHEN 'WARRIOR' THEN 70 ELSE 50 END,
+                    agility = CASE hero_class WHEN 'RIFLE' THEN 70 ELSE 50 END,
+                    energy = CASE WHEN hero_class IN ('MAGE', 'MEDIC') THEN 70 ELSE 50 END,
+                    map_id = 1, tile_x = ?, tile_y = ? WHERE id = ?""")
+                .params(spawn == null ? 100 : spawn[0], spawn == null ? 100 : spawn[1], id).update();
+        db.sql("DELETE FROM item_instance WHERE hero_id = ?").param(id).update();
+        db.sql("DELETE FROM hero_quest WHERE hero_id = ?").param(id).update();
+        db.sql("DELETE FROM hero_skill WHERE hero_id = ?").param(id).update();
+        db.sql("""
+                INSERT INTO hero_skill (hero_id, skill_id, rank)
+                SELECT id, CASE hero_class WHEN 'RIFLE' THEN 0 WHEN 'MAGE' THEN 1 WHEN 'MEDIC' THEN 2 ELSE 3 END, 1
+                FROM hero WHERE id = ?""").param(id).update();
+        // A hero in the world is let go, so it comes back with the new state (and the new quest line) at its next login.
+        world.kickHero(id);
+        rowCacheAt = 0;
+    }
+
     void deleteHero(long id) {
         require(db.sql("DELETE FROM hero WHERE id = ?").param(id).update(), "Character");
         world.kickHero(id);

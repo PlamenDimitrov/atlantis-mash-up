@@ -28,8 +28,9 @@ public:
 	/**
 	 * Hero class: 0 rifle, 1 mage, 2 warrior, 3 medic. Gear, as the server says: the grade worn in each place, 4 bits each
 	 * from the lowest (helm, armor, gloves, pants, boots, weapon, second hand); 0 is the basic leather clothes.
+	 * Rare: one bit a place in the same order; that piece glows.
 	 */
-	static void Dress(APawn& Pawn, uint8 HeroClass, uint32 Gear);
+	static void Dress(APawn& Pawn, uint8 HeroClass, uint32 Gear, uint8 Rare = 0);
 	/** A revolver shot: takes it from the holster, points it at the target for a moment and puts it back. */
 	static void Draw(APawn& Pawn, const FVector& Target);
 
@@ -44,6 +45,8 @@ private:
 	TSubclassOf<UAnimInstance> LandAnim;
 
 	void Apply(APawn& Pawn, uint8 HeroClass, uint32 Gear);
+	/** Puts the thin glow over the worn pieces that are rare (one bit a place, as in Gear). */
+	void Glow(uint8 Rare);
 	/** Shows or removes the belt holster with the revolver in it. */
 	void Belt(APawn& Pawn, bool bWorn);
 	void PutBack();

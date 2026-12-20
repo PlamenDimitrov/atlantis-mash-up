@@ -128,7 +128,7 @@ class AdminController {
     @PostMapping("/characters/{id}/items")
     @ResponseStatus(HttpStatus.CREATED)
     void give(@PathVariable long id, @Valid @RequestBody AdminModel.Give give) {
-        items.give(id, give.itemId());
+        items.give(id, give.itemId(), Boolean.TRUE.equals(give.rare()));
     }
 
     @DeleteMapping("/characters/{id}/items/{instanceId}")
@@ -182,6 +182,12 @@ class AdminController {
         // The page asks with ?v=<version>, so a new picture has a new address and the old one can be kept for long.
         return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG).cacheControl(CacheControl.maxAge(Duration.ofDays(30)))
                 .body(bytes);
+    }
+
+    @PostMapping("/characters/{id}/reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetHero(@PathVariable long id) {
+        service.resetHero(id);
     }
 
     @DeleteMapping("/characters/{id}")

@@ -1,4 +1,6 @@
 #include "MiniMap.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Widgets/SBoxPanel.h"
 
 #include "MobSpots.h"
 #include "WalkMap.h"
@@ -417,7 +419,7 @@ namespace
 			SLATE_EVENT(FSimpleDelegate, OnClose)
 		SLATE_END_ARGS()
 
-		static constexpr float Size = 52.f;
+		static constexpr float Size = 104.f;     // twice as big as it was
 		FSimpleDelegate OnClose;
 		bool bDown = false;
 
@@ -432,12 +434,12 @@ namespace
 		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
 			int32 Layer, const FWidgetStyle&, bool) const override
 		{
-			static const FSlateRoundedBoxBrush Disc(FLinearColor::White, Size / 2.f, FLinearColor(0.75f, 0.8f, 0.85f, 1.f), 2.f, FVector2f(Size, Size));
-			static const FSlateRoundedBoxBrush Bar(FLinearColor::White, 2.f, FVector2f(4.f, 4.f));
+			static const FSlateRoundedBoxBrush Disc(FLinearColor::White, Size / 2.f, FLinearColor(0.75f, 0.8f, 0.85f, 1.f), 4.f, FVector2f(Size, Size));
+			static const FSlateRoundedBoxBrush Bar(FLinearColor::White, 4.f, FVector2f(8.f, 8.f));
 			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(Size, Size), FSlateLayoutTransform()), &Disc,
 				ESlateDrawEffect::None, bDown ? FLinearColor(0.55f, 0.12f, 0.12f, 0.95f) : FLinearColor(0.04f, 0.06f, 0.08f, 0.9f));
 			// The X: two bars, turned a quarter eighth either way, crossing in the middle.
-			const float Length = 22.f, Thick = 4.f;
+			const float Length = 44.f, Thick = 8.f;
 			for (const float Degrees : { 45.f, -45.f })
 			{
 				FSlateDrawElement::MakeRotatedBox(Out, Layer + 1,
@@ -567,7 +569,7 @@ namespace
 			ChildSlot
 			[
 				SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
-				+ SOverlay::Slot().Padding(20.f, 20.f, 20.f + 52.f + 12.f, 20.f) // the buttons sit in a column at the right
+				+ SOverlay::Slot().Padding(20.f, 20.f, 20.f + SCloseButton::Size + 12.f, 20.f) // the buttons sit in a column at the right
 				[
 					SNew(SBox)
 					.Visibility_Lambda([this]()
@@ -583,6 +585,43 @@ namespace
 					.Visibility_Lambda([this]() { return Mode == EMode::Small ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 					+ SVerticalBox::Slot().AutoHeight()
 					[ SNew(SBox).WidthOverride(WidgetSize).HeightOverride(WidgetSize + 18.f) [ Small ] ]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+					[
+						// the quest: what it is and how far, then [Info] [Auto]
+						SNew(SBox).WidthOverride(WidgetSize)
+						.Visibility_Lambda([this]() { const UServerLink* Server = Link(); return Server && Server->HasQuestLine() ? EVisibility::Visible : EVisibility::Collapsed; })
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.8f)).Padding(5)
+								[
+									SNew(STextBlock).AutoWrapText(true).Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
+									.ColorAndOpacity(FLinearColor(0.94f, 0.77f, 0.43f))
+									.Text_Lambda([this]() { const UServerLink* Server = Link(); return Server ? Server->QuestLabel() : FText(); })
+								]
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
+							[
+								SNew(SHorizontalBox)
+								+ SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 2, 0)
+								[
+									SNew(SButton).HAlign(HAlign_Center).ContentPadding(5).IsFocusable(false)
+									.OnClicked_Lambda([this]() { if (UServerLink* Server = Link()) { Server->ShowQuestInfo(); } return FReply::Handled(); })
+									[ SNew(STextBlock).Text(FText::FromString(TEXT("Info"))) ]
+								]
+								+ SHorizontalBox::Slot().FillWidth(1).Padding(2, 0, 0, 0)
+								[
+									SNew(SButton).HAlign(HAlign_Center).ContentPadding(5).IsFocusable(false)
+									.ButtonColorAndOpacity_Lambda([this]() { const UServerLink* Server = Link(); return Server && Server->IsAuto() ? FLinearColor(0.2f, 0.8f, 0.3f) : FLinearColor::White; })
+									.OnClicked_Lambda([this]() { if (UServerLink* Server = Link()) { Server->SetAuto(!Server->IsAuto()); } return FReply::Handled(); })
+									[
+										SNew(STextBlock).Text_Lambda([this]() { const UServerLink* Server = Link(); return FText::FromString(Server && Server->IsAuto() ? TEXT("Auto: ON") : TEXT("Auto")); })
+									]
+								]
+							]
+						]
+					]
 					+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
 					[
 						SNew(SButton).HAlign(HAlign_Center).ContentPadding(7)
@@ -653,6 +692,22 @@ namespace
 			return Controller ? Controller->GetPawn() : nullptr;
 		}
 
+	public:
+		/** A tile instead of a spot on the picture (auto mode). */
+		void WalkToTile(FIntPoint Goal)
+		{
+			APawn* Hero = CurrentHero();
+			int32 X = 0, Y = 0;
+			if (!Hero || !ReadHero(*Hero, TEXT("TileX"), X) || !ReadHero(*Hero, TEXT("TileY"), Y)) { return; }
+			Route = FindRoute(*Hero->GetWorld(), *Hero, FIntPoint(X, Y), Goal);
+			Walker = Hero;
+			FVector2D Uv;
+			TargetUv = Owner.IsValid() && Owner->Place(FVector(Goal.X * 100.0, Goal.Y * 100.0, 0.0), Uv) ? Uv : FVector2D::ZeroVector;
+			if (Route.Num()) { Order(*Hero, Route[0]); }
+		}
+		bool Walking() const { return Route.Num() > 0; }
+
+	private:
 		void WalkTo(FVector2D Uv)
 		{
 			APawn* Hero = CurrentHero();
@@ -684,6 +739,16 @@ namespace
 		EMode Mode = EMode::Small;
 		bool bDestinations = false;
 	};
+}
+
+void UMiniMap::GoTo(FIntPoint Tile)
+{
+	if (Widget) { StaticCastSharedPtr<SMiniMapRoot>(Widget)->WalkToTile(Tile); }
+}
+
+bool UMiniMap::IsWalking() const
+{
+	return Widget && StaticCastSharedPtr<SMiniMapRoot>(Widget)->Walking();
 }
 
 void UMiniMap::Deinitialize()

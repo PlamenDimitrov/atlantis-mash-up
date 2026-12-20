@@ -23,6 +23,7 @@ public:
 		uint32 InstanceId = 0;   // this one item's own id in the whole game
 		int32 Id = 0, X = 255, Y = 255, Quantity = 1;
 		bool bEquipped = false;
+		bool bRare = false;      // twice the damage and armor, shown in blue
 	};
 
 	FPlayerHud();
@@ -43,11 +44,16 @@ public:
 
 	void SetGold(uint32 NewGold) { Gold = NewGold; }
 
+	/** The quest being done, in the top left corner; empty for none. */
+	void SetQuest(const FText& New) { QuestLine = New; }
+
 	/** Level, experience and attributes, as the server says (the Progress message). */
 	struct FProgress { int32 Level = 0; uint32 Exp = 0, ExpNext = 0; int32 Attribute[3] = { 0, 0, 0 }; int32 Points = 0; };
 	void SetProgress(const FProgress& New) { Progress = New; }
 	int32 Level() const { return Progress.Level; }
 	FText ItemName(int32 Id) const;
+	/** Gear (a grade above 0, not a potion): what can be recycled. */
+	bool IsGear(int32 Id) const { const FInfo* Entry = Info.Find(Id); return Entry && Entry->Grade > 0 && Entry->Slot != TEXT("POTION"); }
 
 	/** The stats window opened; the player spent points (attribute 0 strength, 1 agility, 2 energy). */
 	TFunction<void()> OnOpenStats;
@@ -83,6 +89,7 @@ private:
 	void ToggleStats();
 	TSharedRef<SWidget> BuildStatsWindow();
 	FProgress Progress;
+	FText QuestLine;
 	bool bStats = false;
 	bool bSettings = false;
 	const FItem* WornIn(const FString& Slot) const;

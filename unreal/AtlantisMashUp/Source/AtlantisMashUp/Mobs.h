@@ -29,5 +29,7 @@ namespace Mobs
 	uint32 IdOf(const AActor* Actor);
 	/** Where the monster stands (client tile). False when unknown or dead. */
 	bool TileOf(uint32 Id, FIntPoint& Tile);
+	/** The server's kind (mob id 1..) of a shown monster. False when unknown. */
+	bool TypeOf(uint32 Id, uint8& Type);
 	void Clear();
 }

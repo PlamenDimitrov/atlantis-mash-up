@@ -146,8 +146,41 @@ private:
 	TSharedPtr<SWidget> DialogueWidget;
 	TSharedPtr<SVerticalBox> VaultBag, VaultStorage;
 	FText VaultStatus;
-	struct FVaultEntry { uint32 Id = 0; uint16 Item = 0, Quantity = 0; bool bStored = false; };
+	struct FVaultEntry { uint32 Id = 0; uint16 Item = 0, Quantity = 0; bool bStored = false, bRare = false; };
 	TArray<FVaultEntry> VaultEntries;
+
+	/** The quest lines, as the login answer lists them, and where this hero is in its own (the Quest message). */
+	struct FQuest
+	{
+		FString HeroClass, Title, Description, Reward, Kind, MobName, Region;
+		int32 Step = 0, MobId = 0, Need = 0, TargetX = 0, TargetY = 0, MinLevel = 1;   // target: server tile
+	};
+	TArray<FQuest> Quests;
+	int32 QuestStep = 0, QuestStatus = 3, QuestProgress = 0, QuestNeed = 0, QuestTotal = 0;
+	const FQuest* CurrentQuest() const;
+	FText QuestTracker() const;
+	TSharedRef<class SWidget> BuildQuestBox();
+	void AskQuest(int32 Action);
+
+public:
+	// The quest panel under the minimap (MiniMap.cpp) and auto mode (ServerAuto.cpp).
+	bool HasQuestLine() const { return State == EState::Online && QuestTotal > 0; }
+	FText QuestLabel() const;
+	FText QuestInfoText() const;
+	void ShowQuestInfo();
+	void CloseQuestInfo();
+	bool IsAuto() const { return bAuto; }
+	void SetAuto(bool bOn);
+private:
+	void StopAuto(const TCHAR* Why);
+	void TickAuto(double Now);
+	bool bAuto = false;
+	FString AutoNote;
+	double AutoNextAt = 0, AutoOrderAt = 0, AutoAskedAt = 0;
+	int32 AutoDeaths = 0, AutoStuck = 0;
+	FIntPoint AutoGoal = FIntPoint(MAX_int32, MAX_int32), AutoOrderFrom = FIntPoint::ZeroValue;
+	uint8 AutoPrefer = 0;          // the monster kind the quest wants, 0 for any
+	TSharedPtr<SWidget> QuestInfoWidget;
 	TBitArray<> VaultReceived;
 	uint32 VaultRequest = 0;
 	TArray<uint8> VaultPacket;
@@ -157,6 +190,7 @@ private:
 	TSharedPtr<SComboBox<TSharedPtr<uint32>>> HeroCombo;
 	/** The development quality presets (the button under the debug menu), and the pawn they were last applied to. */
 	TSharedPtr<FQualityPreset> Quality;
+	TArray<TSharedPtr<FString>> LodChoices;   // the Quality tab's model detail list
 	TWeakObjectPtr<APawn> QualityPawn;
 	uint32 QualityOthers = 0;      // OtherHeroes::Revision at the last refresh
 	void RefreshQuality();
@@ -172,6 +206,7 @@ private:
 	uint8 Gait = 0;                // the player's choice on a map without zones: 0 running, 1 walking (half the speed)
 	uint8 ServerGait = 0;          // what the server says the hero moves at: 0 running, 1 walking, 2 swimming (WaterCity zones)
 	uint32 Gear = 0;               // what the hero wears, as the server says (see HeroGear.h)
+	uint8 Rare = 0;                // which of it is rare
 	TWeakObjectPtr<APawn> CameraPawn;
 	TWeakObjectPtr<UWorld> PanelWorld;
 	TArray<FHeroEntry> Heroes;
@@ -209,6 +244,7 @@ private:
 	TWeakObjectPtr<UWorld> OverlayWorld;
 	void SendAttack(uint32 Mob);
 	/** Focuses a monster or a hero (server ids, 0 for none); bAttack makes the hero go for the monster. */
+	void AttackNext(const APawn& Own);   // the nearest monster (of the quest's kind in auto mode)
 	void Focus(uint32 Mob, uint32 Other, bool bAttack);
 	void Pad(ActionPad::EAction Action);
 	/** The monster a grenade would go to: the focused one, else the nearest in reach. 0 when there is none. */

@@ -6,7 +6,7 @@ import java.nio.ByteBuffer;
 /** Little-endian, fixed size per message. The first byte is the message id. */
 final class Protocol {
 
-    static final int VERSION = 16;
+    static final int VERSION = 18;
 
     static final int WRONG_VERSION = 1;
     static final int BAD_SESSION = 2;
@@ -14,7 +14,7 @@ final class Protocol {
     static final int REMOVED_BY_ADMIN = 4;
     static final int BAD_DATA = 5;
 
-    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, MapTravel, VaultRequest, Leave {}
+    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, MapTravel, VaultRequest, SellItem, QuestRequest, Leave {}
 
     record Enter(int version, long sessionKey, long heroId) implements ClientMessage {}
     record Move(int seq, int fromX, int fromY, int goalX, int goalY, int gait) implements ClientMessage {}
@@ -29,6 +29,8 @@ final class Protocol {
     record AddStat(int stat, int count) implements ClientMessage {}
     record MapTravel(int mapId) implements ClientMessage {}
     record VaultRequest(long requestId, int keeperId, long instanceId, int deposit) implements ClientMessage {}
+    record SellItem(long instanceId) implements ClientMessage {}
+    record QuestRequest(int action) implements ClientMessage {}
     record Leave() implements ClientMessage {}
 
     /** Returns null for anything that is not exactly one well-formed client message. */
@@ -52,6 +54,8 @@ final class Protocol {
             case 12 -> in.remaining() == 2 ? new AddStat(in.get() & 0xFF, in.get() & 0xFF) : null;
             case 13 -> in.remaining() == 1 ? new MapTravel(in.get() & 0xFF) : null;
             case 14 -> in.remaining() == 10 ? new VaultRequest(in.getInt() & 0xFFFFFFFFL, in.get() & 0xFF, in.getInt() & 0xFFFFFFFFL, in.get() & 0xFF) : null;
+            case 15 -> in.remaining() == 4 ? new SellItem(in.getInt() & 0xFFFFFFFFL) : null;
+            case 16 -> in.remaining() == 1 ? new QuestRequest(in.get() & 0xFF) : null;
             case 4 -> in.remaining() == 0 ? new Leave() : null;
             default -> null;
         };
@@ -87,8 +91,8 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] vitals(long hp, long maxHp, long mana, long maxMana, int attackRange, int attackSpeed, int dmg, int armor, long gear, long gold) {
-        ByteBuffer out = ByteBuffer.allocate(32).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] vitals(long hp, long maxHp, long mana, long maxMana, int attackRange, int attackSpeed, int dmg, int armor, long gear, long gold, int rare) {
+        ByteBuffer out = ByteBuffer.allocate(33).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 69);
         out.putInt((int) hp);
         out.putInt((int) maxHp);
@@ -100,11 +104,12 @@ final class Protocol {
         out.putShort((short) armor);
         out.putInt((int) gear);
         out.putInt((int) gold);
+        out.put((byte) rare);
         return out.array();
     }
 
-    static byte[] inventoryItem(int index, int count, long instanceId, int itemId, int x, int y, int quantity, int equipped) {
-        ByteBuffer out = ByteBuffer.allocate(16).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] inventoryItem(int index, int count, long instanceId, int itemId, int x, int y, int quantity, int equipped, int rare) {
+        ByteBuffer out = ByteBuffer.allocate(17).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 70);
         out.putShort((short) index);
         out.putShort((short) count);
@@ -114,6 +119,7 @@ final class Protocol {
         out.put((byte) y);
         out.putShort((short) quantity);
         out.put((byte) equipped);
+        out.put((byte) rare);
         return out.array();
     }
 
@@ -198,8 +204,8 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] vaultItem(long requestId, int index, int count, int result, long instanceId, int itemId, int quantity, int stored) {
-        ByteBuffer out = ByteBuffer.allocate(19).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] vaultItem(long requestId, int index, int count, int result, long instanceId, int itemId, int quantity, int stored, int rare) {
+        ByteBuffer out = ByteBuffer.allocate(20).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 78);
         out.putInt((int) requestId);
         out.putShort((short) index);
@@ -209,11 +215,12 @@ final class Protocol {
         out.putShort((short) itemId);
         out.putShort((short) quantity);
         out.put((byte) stored);
+        out.put((byte) rare);
         return out.array();
     }
 
-    static byte[] actor(int seq, long heroId, int heroClass, int x, int y, int goalX, int goalY, int gait, long gear) {
-        ByteBuffer out = ByteBuffer.allocate(17).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] actor(int seq, long heroId, int heroClass, int x, int y, int goalX, int goalY, int gait, long gear, int rare) {
+        ByteBuffer out = ByteBuffer.allocate(18).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 68);
         out.putShort((short) seq);
         out.putInt((int) heroId);
@@ -224,6 +231,28 @@ final class Protocol {
         out.put((byte) goalY);
         out.put((byte) gait);
         out.putInt((int) gear);
+        out.put((byte) rare);
+        return out.array();
+    }
+
+    static byte[] itemDrop(int x, int y, int itemId, int rare) {
+        ByteBuffer out = ByteBuffer.allocate(6).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 79);
+        out.put((byte) x);
+        out.put((byte) y);
+        out.putShort((short) itemId);
+        out.put((byte) rare);
+        return out.array();
+    }
+
+    static byte[] quest(int step, int total, int status, int progress, int need) {
+        ByteBuffer out = ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 80);
+        out.put((byte) step);
+        out.put((byte) total);
+        out.put((byte) status);
+        out.putShort((short) progress);
+        out.putShort((short) need);
         return out.array();
     }
 

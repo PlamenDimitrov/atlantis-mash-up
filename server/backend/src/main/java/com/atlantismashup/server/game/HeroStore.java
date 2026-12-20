@@ -22,7 +22,7 @@ class HeroStore {
     record StoredHero(long id, long accountId, int slot, String name, String heroClass, int mapId, int x, int y,
             int level, long hp, long maxHp, long mana, long maxMana,
             int dmgMin, int dmgMax, int hitChance, int armor, double attackSpeed, int attackRange,
-            long gear, long gold) {}
+            long gear, long gold, int rare) {}
 
     /** A kind of monster and where it spawns (the mob table). */
     record MobType(int id, String code, String name, int level, int maxHp, int armor, int dmgMin, int dmgMax, int hitChance,
@@ -48,7 +48,15 @@ class HeroStore {
     }
 
     /** x and y are 255 while the item is worn (it lies in no cell). */
-    record StoredItem(long id, int itemId, int x, int y, int quantity, boolean equipped) {}
+    record StoredItem(long id, int itemId, int x, int y, int quantity, boolean equipped, boolean rare) {}
+
+    /** One quest of a class's line. */
+    record Quest(String heroClass, int step, String title, String description, String kind, Integer mobId, int need,
+            int mapId, int visitX, int visitY, int rewardGold, int rewardExp, boolean rewardRareWeapon,
+            String mobName, String region, int targetX, int targetY, int minLevel) {}
+
+    /** Where a hero is in its line. */
+    record QuestState(int step, boolean accepted, int progress) {}
 
     record Account(long id, String passwordHash) {}
 
@@ -67,12 +75,20 @@ class HeroStore {
             SELECT id, coalesce(account_id, 0) AS account_id, coalesce(slot, 0) AS slot, name, hero_class, map_id,
                    tile_x AS x, tile_y AS y, level, hp, max_hp, mana, max_mana, dmg_min + w.more_dmg + a.dmg AS dmg_min,
                    dmg_max + w.more_dmg + a.dmg AS dmg_max, hit_chance, armor + w.more_armor + a.agility / 10 AS armor,
-                   (attack_speed + (a.agility / 5) * 0.5)::float8 AS attack_speed, attack_range, w.gear, gold
+                   (attack_speed + (a.agility / 5) * 0.5)::float8 AS attack_speed, attack_range, w.gear, gold, w.rare
             FROM hero h CROSS JOIN LATERAL (
-                SELECT coalesce(sum(i.dmg), 0)::int AS more_dmg, coalesce(sum(i.armor), 0)::int AS more_armor,
-                       coalesce(bit_or(i.grade::bigint << (4 * (array_position(
-                           ARRAY['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND'], i.slot) - 1))), 0) AS gear
-                FROM item_instance n JOIN item i ON i.id = n.item_id WHERE n.hero_id = h.id AND n.equipped) w
+                SELECT coalesce(sum(p.dmg * p.times * (100 + p.set_bonus)) / 1000, 0)::int AS more_dmg,
+                       coalesce(sum(p.armor * p.times * (100 + p.set_bonus)) / 1000, 0)::int AS more_armor,
+                       coalesce(bit_or(p.rare::int << (array_position(
+                           ARRAY['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND'], p.slot) - 1)), 0) AS rare,
+                       coalesce(bit_or(p.grade::bigint << (4 * (array_position(
+                           ARRAY['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND'], p.slot) - 1))), 0) AS gear
+                FROM (SELECT n.rare, i.dmg, i.armor, i.grade, i.slot,
+                             CASE WHEN n.rare THEN 15 ELSE 10 END AS times,      -- a rare piece: half as much again
+                             -- a set is the pieces worn of one grade: a pair gives a bonus on all of them, more with more pieces
+                             CASE count(*) OVER (PARTITION BY i.grade) WHEN 1 THEN 0 WHEN 2 THEN 30 WHEN 3 THEN 35 WHEN 4 THEN 40
+                                  WHEN 5 THEN 45 WHEN 6 THEN 50 ELSE 60 END AS set_bonus
+                      FROM item_instance n JOIN item i ON i.id = n.item_id WHERE n.hero_id = h.id AND n.equipped) p) w
             CROSS JOIN LATERAL (
                 SELECT greatest(CASE h.hero_class WHEN 'WARRIOR' THEN h.strength - 70 WHEN 'RIFLE' THEN h.agility - 70
                                 ELSE h.energy - 70 END, 0) AS dmg,
@@ -122,7 +138,7 @@ class HeroStore {
     /** What a hero carries, for the client's inventory window. */
     CompletableFuture<List<StoredItem>> inventory(long heroId) {
         return CompletableFuture.supplyAsync(() -> db.sql(
-                "SELECT id, item_id, coalesce(x, 255) AS x, coalesce(y, 255) AS y, quantity, equipped FROM item_instance WHERE hero_id = ? AND NOT stored ORDER BY id")
+                "SELECT id, item_id, coalesce(x, 255) AS x, coalesce(y, 255) AS y, quantity, equipped, rare FROM item_instance WHERE hero_id = ? AND NOT stored ORDER BY id")
                 .param(heroId).query(StoredItem.class).list(), thread);
     }
 
@@ -133,6 +149,33 @@ class HeroStore {
     /** Every hero there is: they all stand in the world, whether someone is playing them or not. */
     CompletableFuture<List<StoredHero>> all() {
         return CompletableFuture.supplyAsync(() -> db.sql(SELECT).query(StoredHero.class).list(), thread);
+    }
+
+    List<Quest> quests() {
+        return db.sql("""
+                SELECT q.hero_class, q.step, q.title, q.description, q.kind, q.mob_id, q.need, q.map_id, q.visit_x, q.visit_y,
+                       q.reward_gold, q.reward_exp, q.reward_rare_weapon, coalesce(m.name, '') AS mob_name,
+                       coalesce(m.region, '') AS region,
+                       (CASE WHEN q.kind = 'KILL' THEN m.spawn_x ELSE q.visit_x END)::int AS target_x,
+                       (CASE WHEN q.kind = 'KILL' THEN m.spawn_y ELSE q.visit_y END)::int AS target_y, q.min_level
+                FROM quest q LEFT JOIN mob m ON m.id = q.mob_id ORDER BY q.hero_class, q.step""").query(Quest.class).list();
+    }
+
+    CompletableFuture<QuestState> quest(long heroId) {
+        return CompletableFuture.supplyAsync(() -> db.sql("SELECT step, accepted, progress FROM hero_quest WHERE hero_id = ?")
+                .param(heroId).query(QuestState.class).optional().orElse(new QuestState(1, false, 0)), thread);
+    }
+
+    void saveQuest(long heroId, QuestState state) {
+        thread.execute(() -> {
+            try {
+                db.sql("INSERT INTO hero_quest (hero_id, step, accepted, progress) VALUES (?, ?, ?, ?) "
+                        + "ON CONFLICT (hero_id) DO UPDATE SET step = excluded.step, accepted = excluded.accepted, progress = excluded.progress")
+                        .params(heroId, state.step(), state.accepted(), state.progress()).update();
+            } catch (RuntimeException e) {
+                log.error("Could not save the quest of hero {}", heroId, e);
+            }
+        });
     }
 
     List<MobType> mobTypes() {

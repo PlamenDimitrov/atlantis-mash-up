@@ -303,6 +303,13 @@ export class App {
     }
   }
 
+  /** Back to a just registered hero: level 1, no items or gold, quests from the start, at the spawn. */
+  resetHero(hero: Hero): void {
+    if (this.confirmed('reset' + hero.id)) {
+      void this.change(`Character ${hero.name} reset`, this.api.resetHero(hero.id)).then(() => this.loadCarried(hero.id));
+    }
+  }
+
   deleteHero(hero: Hero): void {
     if (this.confirmed('hero' + hero.id)) {
       void this.change(`Character ${hero.name} deleted`, this.api.deleteHero(hero.id)).then(() => this.closeModal());
@@ -369,11 +376,11 @@ export class App {
     return this.items().filter((i) => (i.heroClass === hero.heroClass || i.heroClass === null) && i.grade > 0);
   }
 
-  give(hero: Hero): Promise<void> {
+  give(hero: Hero, rare = false): Promise<void> {
     const id = this.giveId;
     if (id == null) return Promise.resolve();
     return this.run(async () => {
-      await firstValueFrom(this.api.give(hero.id, id));
+      await firstValueFrom(this.api.give(hero.id, id, rare));
       this.giveId = null;
       await this.loadCarried(hero.id);
     });

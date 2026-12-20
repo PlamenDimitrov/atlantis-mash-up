@@ -183,8 +183,10 @@ export class AdminApi {
   thumbUrl = (item: Item) => `${this.base}/items/${item.id}/thumb?v=${item.imageVersion}`;
   imageUrl = (item: Item) => `${this.base}/items/${item.id}/image?v=${item.imageVersion}`;
   carried = (heroId: number) => this.http.get<Carried[]>(`${this.base}/characters/${heroId}/items`);
-  give = (heroId: number, itemId: number) =>
-    this.http.post<void>(`${this.base}/characters/${heroId}/items`, { itemId });
+  resetHero = (heroId: number) => this.http.post<void>(`${this.base}/characters/${heroId}/reset`, {});
+
+  give = (heroId: number, itemId: number, rare = false) =>
+    this.http.post<void>(`${this.base}/characters/${heroId}/items`, { itemId, rare });
   take = (heroId: number, instanceId: number) =>
     this.http.delete<void>(`${this.base}/characters/${heroId}/items/${instanceId}`);
   move = (heroId: number, instanceId: number, x: number, y: number) =>

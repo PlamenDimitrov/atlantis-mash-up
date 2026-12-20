@@ -1,7 +1,9 @@
 {
-  "version": 16,
+  "version": 18,
   "gaits": "gait: 0 running, 1 walking (half the speed), 2 swimming (running speed, swimming animation). Move: what the player chose, used on maps without zones; State and Actor: what that hero really moves at (zones decide on WaterCity maps: walking in a safe zone, swimming outside).",
-  "gear": "gear (Vitals, Actor): the grade worn in each place, 4 bits each from the lowest: helm, armor, gloves, pants, boots, weapon, second hand. 0: the basic clothes.",
+  "gear": "gear (Vitals, Actor): the grade worn in each place, 4 bits each from the lowest: helm, armor, gloves, pants, boots, weapon, second hand. 0: the basic clothes. rare: one bit a place in the same order, the piece worn there is a rare one.",
+  "rare": "SellItem sells a rare item of the grid, in a safe zone only; the answer is the inventory. ItemDrop: a rare item fell and is already in the inventory.",
+  "quests": "The quest texts come with the login answer. QuestRequest action 0 asks, 1 takes the offered quest or hands in the finished one (at the Land City keeper). Quest status: 0 offered, 1 taken, 2 done and to be handed in, 3 the line is finished; total 0: the class has no quests.",
   "mobs": "MobSpot: where monsters live on a map, sent after Welcome; tier 0 mob, 1 elite, 2 boss. Attack: the hero attacks this mob id, 0 stops. MobActor state: 0 alive, 2 dead (repeated for a few seconds, then never again). Mob ids start at 2^31 so they never meet a hero id. Damage flags: 1 miss, 2 the target is a hero, 4 area damage of a skill (no shot is drawn), 8 a revolver shot (the revolver is drawn for it), 16 a heal (amount is the health given), 32 a ranged monster shot at a hero (its bolt is drawn), with 64 a boss's water splash instead of the bolt. Skills: 0 grenade (rifle), 1 riptide nova (mage), 2 drone ripple (medic), 3 splash (warrior, never pressed). SkillCast radius is in hundredths of a tile.",
   "comment": "The one definition of every game message. Edit here, then run: python protocol/generate.py",
   "messages": [
@@ -18,13 +20,15 @@
     {"name": "AddStat", "id": 12, "from": "client", "fields": [["stat", "u8"], ["count", "u8"]]},
     {"name": "MapTravel", "id": 13, "from": "client", "fields": [["mapId", "u8"]]},
     {"name": "VaultRequest", "id": 14, "from": "client", "fields": [["requestId", "u32"], ["keeperId", "u8"], ["instanceId", "u32"], ["deposit", "u8"]]},
+    {"name": "SellItem", "id": 15, "from": "client", "fields": [["instanceId", "u32"]]},
+    {"name": "QuestRequest", "id": 16, "from": "client", "fields": [["action", "u8"]]},
     {"name": "Leave",    "id": 4, "from": "client", "fields": []},
 
     {"name": "Welcome",  "id": 65, "from": "server", "fields": [["heroId", "u32"], ["heroClass", "u8"], ["mapId", "u8"], ["x", "u8"], ["y", "u8"]]},
     {"name": "State",    "id": 66, "from": "server", "fields": [["ackSeq", "u16"], ["x", "u8"], ["y", "u8"], ["goalX", "u8"], ["goalY", "u8"], ["gait", "u8"]]},
     {"name": "Rejected", "id": 67, "from": "server", "fields": [["reason", "u8"]]},
-    {"name": "Vitals", "id": 69, "from": "server", "fields": [["hp", "u32"], ["maxHp", "u32"], ["mana", "u32"], ["maxMana", "u32"], ["attackRange", "u8"], ["attackSpeed", "u16"], ["dmg", "u16"], ["armor", "u16"], ["gear", "u32"], ["gold", "u32"]]},
-    {"name": "InventoryItem", "id": 70, "from": "server", "fields": [["index", "u16"], ["count", "u16"], ["instanceId", "u32"], ["itemId", "u16"], ["x", "u8"], ["y", "u8"], ["quantity", "u16"], ["equipped", "u8"]]},
+    {"name": "Vitals", "id": 69, "from": "server", "fields": [["hp", "u32"], ["maxHp", "u32"], ["mana", "u32"], ["maxMana", "u32"], ["attackRange", "u8"], ["attackSpeed", "u16"], ["dmg", "u16"], ["armor", "u16"], ["gear", "u32"], ["gold", "u32"], ["rare", "u8"]]},
+    {"name": "InventoryItem", "id": 70, "from": "server", "fields": [["index", "u16"], ["count", "u16"], ["instanceId", "u32"], ["itemId", "u16"], ["x", "u8"], ["y", "u8"], ["quantity", "u16"], ["equipped", "u8"], ["rare", "u8"]]},
     {"name": "MobActor", "id": 71, "from": "server", "fields": [["mobId", "u32"], ["mobType", "u8"], ["x", "u8"], ["y", "u8"], ["goalX", "u8"], ["goalY", "u8"], ["hpPercent", "u8"], ["state", "u8"]]},
     {"name": "Damage", "id": 72, "from": "server", "fields": [["attackerId", "u32"], ["targetId", "u32"], ["amount", "u16"], ["flags", "u8"], ["hpPercent", "u8"]]},
     {"name": "SkillCast", "id": 73, "from": "server", "fields": [["casterId", "u32"], ["skill", "u8"], ["x", "u8"], ["y", "u8"], ["radius", "u16"], ["flightMs", "u16"]]},
@@ -32,8 +36,10 @@
     {"name": "Progress", "id": 75, "from": "server", "fields": [["level", "u16"], ["exp", "u32"], ["expNext", "u32"], ["strength", "u16"], ["agility", "u16"], ["energy", "u16"], ["points", "u16"], ["gained", "u32"]]},
     {"name": "SkillCooldown", "id": 76, "from": "server", "fields": [["skill", "u8"], ["ms", "u32"]]},
     {"name": "MobSpot", "id": 77, "from": "server", "fields": [["mapId", "u8"], ["x", "u8"], ["y", "u8"], ["tier", "u8"], ["minLevel", "u8"], ["maxLevel", "u8"]]},
-    {"name": "VaultItem", "id": 78, "from": "server", "fields": [["requestId", "u32"], ["index", "u16"], ["count", "u16"], ["result", "u8"], ["instanceId", "u32"], ["itemId", "u16"], ["quantity", "u16"], ["stored", "u8"]]},
-    {"name": "Actor",    "id": 68, "from": "server", "fields": [["seq", "u16"], ["heroId", "u32"], ["heroClass", "u8"], ["x", "u8"], ["y", "u8"], ["goalX", "u8"], ["goalY", "u8"], ["gait", "u8"], ["gear", "u32"]]}
+    {"name": "VaultItem", "id": 78, "from": "server", "fields": [["requestId", "u32"], ["index", "u16"], ["count", "u16"], ["result", "u8"], ["instanceId", "u32"], ["itemId", "u16"], ["quantity", "u16"], ["stored", "u8"], ["rare", "u8"]]},
+    {"name": "Actor",    "id": 68, "from": "server", "fields": [["seq", "u16"], ["heroId", "u32"], ["heroClass", "u8"], ["x", "u8"], ["y", "u8"], ["goalX", "u8"], ["goalY", "u8"], ["gait", "u8"], ["gear", "u32"], ["rare", "u8"]]},
+    {"name": "ItemDrop", "id": 79, "from": "server", "fields": [["x", "u8"], ["y", "u8"], ["itemId", "u16"], ["rare", "u8"]]},
+    {"name": "Quest", "id": 80, "from": "server", "fields": [["step", "u8"], ["total", "u8"], ["status", "u8"], ["progress", "u16"], ["need", "u16"]]}
   ],
   "rejectReasons": {"WRONG_VERSION": 1, "BAD_SESSION": 2, "LOGGED_IN_ELSEWHERE": 3, "REMOVED_BY_ADMIN": 4, "BAD_DATA": 5}
 }

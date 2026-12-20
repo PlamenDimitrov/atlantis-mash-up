@@ -25,7 +25,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_warrior_male as kit
-from build_warrior_male import SIDES, ball, base, box, frame, hoop, limb, loft, loft_z, spike
+from build_warrior_male import SIDES, ball, base, box, frame, hoop, limb, loft, loft_z, raw, spike
 
 S = 1.0
 kit.S = S
@@ -66,7 +66,14 @@ def build_parts():
     add(ball("Skull", (0, -0.005, 1.640), (0.078, 0.092, 0.102)), SKIN, h)
     add(ball("Chin", (0, -0.032, 1.578), (0.052, 0.060, 0.050)), SKIN, h)
     add(limb("Nose", (0, -0.092, 1.655), (0, -0.110, 1.618), ((0, 0.006), (0.8, 0.011), (1, 0.007)), 6), SKIN, h)
-    add(ball("Lips", (0, -0.089, 1.588), (0.024, 0.010, 0.008)), LIPS, h)
+    # Follow the chin surface so the lip color stays flush with the face.
+    mouth = []
+    for x, lift in ((-0.017, 0.001), (-0.010, 0), (0, -0.001), (0.010, 0), (0.017, 0.001)):
+        half = 0.0007 if abs(x) > 0.016 else 0.0025
+        for z in (1.591 + lift - half, 1.591 + lift + half):
+            y = -0.032 - 0.060 * math.sqrt(1 - (x / 0.052)**2 - ((z - 1.578) / 0.050)**2)
+            mouth.append((x, y - 0.0015, z))
+    add(raw("Lips", mouth, [(i, i+2, i+3, i+1) for i in range(0, 8, 2)]), LIPS, h)
     for side, x in SIDES:
         add(ball(f"EyeWhite_{side}", (x * 0.031, -0.088, 1.645), (0.016, 0.007, 0.010)), EYE_WHITE, h)
         add(ball(f"Iris_{side}", (x * 0.030, -0.094, 1.644), (0.008, 0.004, 0.009)), IRIS, h)

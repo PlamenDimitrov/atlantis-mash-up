@@ -84,6 +84,12 @@ void UServerLink::InteractWith(ACityNpc& Npc)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 12)
 		[ SNew(STextBlock).Font(Font).Text(Npc.Dialogue).AutoWrapText(true) ];
 
+	if (Npc.KeeperId == 1)          // the Land City keeper gives the quests
+	{
+		AskQuest(0);
+		Body->AddSlot().AutoHeight().Padding(0, 0, 0, 10) [ BuildQuestBox() ];
+	}
+
 	if (Npc.KeeperId != 0)
 	{
 		TSharedRef<SHorizontalBox> Columns = SNew(SHorizontalBox);
@@ -150,6 +156,67 @@ void UServerLink::InteractWith(ACityNpc& Npc)
 	if (Npc.KeeperId) { AskVault(); }
 }
 
+void UServerLink::AskQuest(int32 Action)
+{
+	GameProtocol::FQuestRequest Request;
+	Request.Action = static_cast<uint8>(Action);
+	Send(Request.Write());
+}
+
+const UServerLink::FQuest* UServerLink::CurrentQuest() const
+{
+	const TCHAR* Classes[] = { TEXT("RIFLE"), TEXT("MAGE"), TEXT("WARRIOR"), TEXT("MEDIC") };
+	if (HeroClass >= UE_ARRAY_COUNT(Classes)) { return nullptr; }
+	return Quests.FindByPredicate([&](const FQuest& Quest) { return Quest.Step == QuestStep && Quest.HeroClass == Classes[HeroClass]; });
+}
+
+FText UServerLink::QuestTracker() const
+{
+	const FQuest* Quest = QuestStatus == 1 || QuestStatus == 2 ? CurrentQuest() : nullptr;
+	if (!Quest) { return FText(); }
+	return FText::FromString(QuestStatus == 2 ? Quest->Title + TEXT(": done, see the city keeper")
+		: FString::Printf(TEXT("%s  %d / %d"), *Quest->Title, QuestProgress, QuestNeed));
+}
+
+/** The quest part of the Land City keeper's window: what is offered or being done, and the button for it. */
+TSharedRef<SWidget> UServerLink::BuildQuestBox()
+{
+	TWeakObjectPtr<UServerLink> Self(this);
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(STextBlock).ColorAndOpacity(Gold).AutoWrapText(true).Font(FCoreStyle::GetDefaultFontStyle("Bold", 14))
+			.Text_Lambda([Self]()
+			{
+				if (!Self.IsValid()) { return FText(); }
+				const FQuest* Quest = Self->QuestStatus < 3 ? Self->CurrentQuest() : nullptr;
+				if (!Quest) { return FText::FromString(Self->QuestTotal ? TEXT("You have done every task I had.") : TEXT("I have no tasks for you.")); }
+				return FText::FromString(FString::Printf(TEXT("Quest %d of %d: %s"), Self->QuestStep, Self->QuestTotal, *Quest->Title));
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
+		[
+			SNew(STextBlock).AutoWrapText(true).Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
+			.Text_Lambda([Self]()
+			{
+				const FQuest* Quest = Self.IsValid() && Self->QuestStatus < 3 ? Self->CurrentQuest() : nullptr;
+				if (!Quest) { return FText(); }
+				FString Out = Quest->Description + TEXT("\n") + Quest->Reward;
+				if (Self->QuestStatus == 1) { Out += FString::Printf(TEXT("\nProgress: %d / %d"), Self->QuestProgress, Self->QuestNeed); }
+				return FText::FromString(Out);
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SButton).HAlign(HAlign_Center).ContentPadding(8)
+			.Visibility_Lambda([Self]() { return Self.IsValid() && (Self->QuestStatus == 0 || Self->QuestStatus == 2) ? EVisibility::Visible : EVisibility::Collapsed; })
+			.OnClicked_Lambda([Self]() { if (Self.IsValid()) { Self->AskQuest(1); } return FReply::Handled(); })
+			[
+				SNew(STextBlock).Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->QuestStatus == 2 ? TEXT("Hand in") : TEXT("Accept")); })
+			]
+		];
+}
+
 void UServerLink::CloseDialogue()
 {
 	if (DialogueWidget && GEngine && GEngine->GameViewport)
@@ -199,7 +266,7 @@ void UServerLink::ReceiveVault(const GameProtocol::FVaultItem& Entry)
 			VaultReceived.Init(false, Entry.Count);
 		}
 		if (VaultEntries.Num() != Entry.Count) { return; }
-		VaultEntries[Entry.Index] = { Entry.InstanceId, Entry.ItemId, Entry.Quantity, Entry.Stored != 0 };
+		VaultEntries[Entry.Index] = { Entry.InstanceId, Entry.ItemId, Entry.Quantity, Entry.Stored != 0, Entry.Rare != 0 };
 		VaultReceived[Entry.Index] = true;
 		if (VaultReceived.Contains(false)) { return; }
 	}
@@ -231,6 +298,7 @@ void UServerLink::PopulateVault()
 		List->AddSlot().AutoHeight().Padding(0, 0, 0, 3)
 		[
 			SNew(SButton).ContentPadding(8)
+			.ButtonColorAndOpacity(Item.bRare ? FLinearColor(0.2f, 0.45f, 1.f) : FLinearColor::White)
 			.IsEnabled_Lambda([Self]() { return Self.IsValid() && Self->VaultPacket.IsEmpty(); })
 			.OnClicked_Lambda([Self, Item]()
 			{
@@ -242,10 +310,30 @@ void UServerLink::PopulateVault()
 				.Text_Lambda([Self, Item]()
 				{
 					if (!Self.IsValid() || !Self->Hud) { return FText(); }
-					return FText::Format(FText::FromString(Item.bStored ? TEXT("Withdraw {0} ×{1}") : TEXT("Deposit {0} ×{1}")),
-						Self->Hud->ItemName(Item.Item), Item.Quantity);
+					return FText::Format(FText::FromString(Item.bStored ? TEXT("Withdraw {2}{0} ×{1}") : TEXT("Deposit {2}{0} ×{1}")),
+						Self->Hud->ItemName(Item.Item), Item.Quantity, FText::FromString(Item.bRare ? TEXT("rare ") : TEXT("")));
 				})
 			]
 		];
+		if (!Item.bStored && Hud && Hud->IsGear(Item.Item))
+		{
+			List->AddSlot().AutoHeight().Padding(0, 0, 0, 6)
+			[
+				SNew(SButton).ContentPadding(5).HAlign(HAlign_Center)
+				.IsEnabled_Lambda([Self]() { return Self.IsValid() && Self->VaultPacket.IsEmpty(); })
+				.OnClicked_Lambda([Self, Item]()
+				{
+					if (Self.IsValid())
+					{
+						GameProtocol::FSellItem Sell;
+						Sell.InstanceId = Item.Id;
+						Self->Send(Sell.Write());
+						Self->AskVault();
+					}
+					return FReply::Handled();
+				})
+				[ SNew(STextBlock).Text(FText::FromString(Item.bRare ? TEXT("Recycle for 500 gold") : TEXT("Recycle for 50 gold"))) ]
+			];
+		}
 	}
 }

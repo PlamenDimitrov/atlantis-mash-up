@@ -374,11 +374,15 @@
                   }
                 </select>
                 <button class="primary" [disabled]="busy() || giveId == null" (click)="give(h)">Give</button>
+                <button class="primary" [disabled]="busy() || giveId == null" (click)="give(h, true)" title="Twice the damage and armor; grade 1 only">Give rare</button>
               </div>
               <p class="hint">Every item is its own thing with its own id. Grade 0 (basic clothes) is never given: every hero always wears it. Worn items leave the backpack. Items change at once; Save is for the status above.</p>
 
               <div class="buttons sticky">
                 <button class="primary" [disabled]="busy()" (click)="saveHero()">Save status</button>
+                <button class="danger" [disabled]="busy()" (click)="resetHero(h)" title="Level 1, no items or gold, quests from the start, at the spawn">
+                  {{ confirming() === 'reset' + h.id ? 'Really reset?' : 'Reset' }}
+                </button>
                 <button class="danger" [disabled]="busy()" (click)="deleteHero(h)">
                   {{ confirming() === 'hero' + h.id ? 'Really delete?' : 'Delete character' }}
                 </button>

@@ -11,7 +11,7 @@ class APawn;
 namespace OtherHeroes
 {
 	/** One report about a hero: it appears, walks towards its goal, and wears what the server says. */
-	void Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntPoint Tile, FIntPoint Goal, uint8 Gait, uint32 Gear);
+	void Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntPoint Tile, FIntPoint Goal, uint8 Gait, uint32 Gear, uint8 Rare);
 	/** Removes the ones the server has stopped mentioning. */
 	void Tick();
 	/** A shown hero, for picking and focusing: where its feet are and its class (0 rifle, 1 mage, 2 warrior, 3 medic). */

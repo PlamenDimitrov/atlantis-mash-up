@@ -44,3 +44,26 @@ Item 171, "Ranger Revolver" (`V15`). Worn on the belt in a holster. While the he
 
 Mage, medic and warrior wear their second-hand item as a static mesh on the left forearm (`build_shields.py` makes `SM_<Hero>_Shield` and the item picture; `HeroGear.cpp` places it). Item 311 "Squire Helm" completes the warrior's set; its model is made in `build_gear.py`.
 
+## Rare items (decided 2026-12-20, `V30`)
+
+- A **rare** item is an ordinary **grade 1** instance with `item_instance.rare` set: same type, model and size, **half as much again damage and armor (x1.5; it was x2 until 2026-12-20, because a x2 blue made every white piece of its grade useless)**. Grade 0 is never rare. Blue name and background in the inventory and the vault.
+- **Drop:** only elites (20 %) and bosses (50 %), first numbers to be tuned later. Normal monsters drop a **plain** grade 1 piece 3 % of the time. A random grade 1 piece of the killer's class, straight into the grid (`ItemDrop` shows it); with no room it is lost.
+- **Look:** an overlay material, `/Game/Items/M_RareGlow` (`build_rare_glow.py`): white with a moving gold band (about 13 %), 30 % opacity. One more draw per rare piece, not drawn beyond 40 m. `Vitals` and `Actor` carry `rare`, one bit a worn place.
+- **Recycling:** at a city keeper, any grade 1 piece of the backpack: **50 gold** plain, **500 gold** rare (`SellItem`; safe zone only, not worn or stored). A drop with no room in the backpack is recycled at once, so AFK farming never fills it. More uses for spare rares (upgrading) are planned.
+- The numbers are the user's own; the balance workbench has no usable rare-item data.
+
+## Quest lines (`V31`)
+
+Table `quest` (one line a class, done in order) and `hero_quest` (step, taken, progress). Given and handed in at the Land City keeper. Kinds: `KILL` a monster type, `SKILL` use the class skill, `VISIT` reach a tile. Warrior "Shield of the City" and Medic "Field Medic", six each; both use the one elite and end with Cetus, whose reward includes a rare weapon. The texts travel with the login answer; `Quest` gives step and progress. Rifle and mage have no line yet. Edit the table and restart the backend to change quests.
+
+## Auto mode (2026-12-20)
+
+Under the minimap: the quest label, then **Info** (a window with how to do the quest: monster, place, recommended level, reward) and **Auto**. Auto runs in the client (`ServerAuto.cpp`) with the map's own route finder: go to the Land City keeper, take the quest, walk to the hunting ground (`TargetX/Y` from the quest and its monster's camp), fight the quest's monster kind, go back, hand in, take the next. Below the quest's recommended level (`quest.min_level`) it farms the best camp the hero's level allows first. It stops on its own when the hero moves by hand, dies 3 times, cannot reach a place, leaves Land City or the line is done. The server only notes auto on and off (`QuestRequest` action 2 and 3) for the [event log](../events/README.md); it trusts nothing from it.
+
+## Sets and why white items matter (decided 2026-12-20)
+
+Why: with a x2 rare, a blue piece of a grade beat every white piece of that grade for good. Games that avoid this (Diablo 2, MU Online, Path of Exile, Diablo Immortal) make rarity a small bonus and make the **tier or level** the big step, so a better tier beats a better rarity of the old one, and plain items are crafting or recycling material. The numbers are ours, not taken from them (the workbench has no usable item data for them).
+
+- **Set bonus** (`HeroStore.SELECT`): the pieces worn of one grade are a set. One piece gives nothing; a **pair gives +30 %** of the damage and armor of those pieces, 3 pieces +35 %, 4 +40 %, 5 +45 %, 6 +50 %, all 7 +60 %. A rare piece counts as a piece and adds its x1.5 as well. So two whites (+30 % of both) beat a lone blue (+50 % of one piece) once a hero has more than one worn piece, and a full white set is far ahead of anything partial.
+- **Planned, not built:** each new grade about x2.5 to x3 the base stats of the one before, with a level requirement, so a white of the next grade beats a blue of the last. Grade 2 and above do not exist yet.
+- The Item window says the set rule on every piece of grade 1 and up.

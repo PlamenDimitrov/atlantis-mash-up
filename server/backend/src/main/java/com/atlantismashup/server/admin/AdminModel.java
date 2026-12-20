@@ -48,11 +48,11 @@ final class AdminModel {
 
     /** One item a hero carries. */
     /** x and y are the top left cell in the inventory grid; null while the item is worn. */
-    record Carried(long id, int itemId, boolean equipped, int quantity, Integer x, Integer y) {}
+    record Carried(long id, int itemId, boolean equipped, int quantity, Integer x, Integer y, boolean rare) {}
 
     record Cell(@NotNull @Min(0) @Max(15) Integer x, @NotNull @Min(0) @Max(39) Integer y) {}
 
-    record Give(@NotNull Integer itemId) {}
+    record Give(@NotNull Integer itemId, Boolean rare) {}
 
     record Equip(@NotNull Boolean equipped) {}
 
