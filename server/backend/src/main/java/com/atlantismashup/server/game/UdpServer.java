@@ -43,11 +43,13 @@ class UdpServer {
 
     private final World world;
     private final int port;
+    private final String address;
     private final MultiThreadIoEventLoopGroup group = new MultiThreadIoEventLoopGroup(1, NioIoHandler.newFactory());
 
-    UdpServer(World world, @Value("${game.udp-port}") int port) {
+    UdpServer(World world, @Value("${game.udp-port}") int port, @Value("${game.udp-address:127.0.0.1}") String address) {
         this.world = world;
         this.port = port;
+        this.address = address;
     }
 
     @PostConstruct
@@ -59,7 +61,7 @@ class UdpServer {
                         read(context.channel(), packet);
                     }
                 })
-                .bind("127.0.0.1", port).sync();
+                .bind(address, port).sync();
     }
 
     private void read(Channel channel, DatagramPacket packet) {

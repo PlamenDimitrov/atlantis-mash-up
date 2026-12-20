@@ -1,4 +1,4 @@
-# Development database only. Reachable from this PC only. The password is not a secret.
+# Development database and server. Both reachable from this PC only. The password is not a secret.
 name: atlantis
 services:
   db:
@@ -12,5 +12,28 @@ services:
       - "127.0.0.1:5440:5432"
     volumes:
       - atlantis_db:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "atlantis", "-d", "atlantis"]
+      interval: 3s
+      retries: 20
+  backend:
+    build: ./backend
+    container_name: atlantis_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/atlantis
+      # Inside the container it must listen on every address; the ports below keep it to this PC.
+      SERVER_ADDRESS: 0.0.0.0
+      GAME_UDPADDRESS: 0.0.0.0
+      GAME_MAPSDIR: /maps
+    ports:
+      - "127.0.0.1:8095:8095"
+      - "127.0.0.1:8096:8096/udp"
+    volumes:
+      - ../game/maps:/maps:ro
 volumes:
   atlantis_db:

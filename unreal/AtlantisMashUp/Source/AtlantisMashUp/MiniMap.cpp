@@ -2,6 +2,8 @@
 
 #include "MobSpots.h"
 #include "WalkMap.h"
+#include "GameMaps.h"
+#include "ServerLink.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -23,6 +25,7 @@
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SOverlay.h"
@@ -542,6 +545,25 @@ namespace
 			Small->Owner = Big->Owner = InOwner;
 			Small->Picture = Big->Picture = Picture;
 
+			TSharedRef<SVerticalBox> Destinations = SNew(SVerticalBox);
+			for (const GameMaps::FDestination& Map : GameMaps::All)
+			{
+				Destinations->AddSlot().AutoHeight().Padding(0, 0, 0, 3)
+				[
+					SNew(SButton).ContentPadding(8)
+					.IsEnabled_Lambda([this]() { const UServerLink* Server = Link(); return Server && Server->CanTravel(); })
+					.OnClicked_Lambda([this, Id = Map.Id]()
+					{
+						if (UServerLink* Server = Link(); Server && Server->TravelToMap(Id))
+						{
+							Route.Reset();
+							bDestinations = false;
+						}
+						return FReply::Handled();
+					})
+					[ SNew(STextBlock).Text(FText::FromString(Map.Label)) ]
+				];
+			}
 			ChildSlot
 			[
 				SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
@@ -557,9 +579,23 @@ namespace
 				]
 				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 20.f, 20.f, 0.f)
 				[
-					SNew(SBox).Visibility_Lambda([this]() { return Mode == EMode::Small ? EVisibility::Visible : EVisibility::Collapsed; })
-					.WidthOverride(WidgetSize).HeightOverride(WidgetSize + 18.f)
-					[ Small ]
+					SNew(SVerticalBox)
+					.Visibility_Lambda([this]() { return Mode == EMode::Small ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+					+ SVerticalBox::Slot().AutoHeight()
+					[ SNew(SBox).WidthOverride(WidgetSize).HeightOverride(WidgetSize + 18.f) [ Small ] ]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
+					[
+						SNew(SButton).HAlign(HAlign_Center).ContentPadding(7)
+						.Visibility_Lambda([this]() { return Link() ? EVisibility::Visible : EVisibility::Collapsed; })
+						.OnClicked_Lambda([this]() { bDestinations = !bDestinations; return FReply::Handled(); })
+						[ SNew(STextBlock).Text(FText::FromString(TEXT("Destinations"))) ]
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SBorder).Padding(5)
+						.Visibility_Lambda([this]() { return bDestinations ? EVisibility::Visible : EVisibility::Collapsed; })
+						[ Destinations ]
+					]
 				]
 				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 20.f, 20.f, 0.f)
 				[
@@ -586,7 +622,7 @@ namespace
 			}
 			APawn* Hero = CurrentHero();
 			int32 X = 0, Y = 0, GoalX = 0, GoalY = 0;
-			if (Hero != Walker.Get() || !ReadHero(*Hero, TEXT("TileX"), X) || !ReadHero(*Hero, TEXT("TileY"), Y)
+			if (!Hero || Hero != Walker.Get() || !ReadHero(*Hero, TEXT("TileX"), X) || !ReadHero(*Hero, TEXT("TileY"), Y)
 				|| !ReadHero(*Hero, TEXT("GoalX"), GoalX) || !ReadHero(*Hero, TEXT("GoalY"), GoalY)
 				|| FIntPoint(GoalX, GoalY) != Route[0]) // a new order, a correction or a wall ends the route
 			{
@@ -604,6 +640,12 @@ namespace
 		}
 
 	private:
+		UServerLink* Link() const
+		{
+			UGameInstance* Game = Owner.IsValid() ? Owner->GetGameInstance() : nullptr;
+			return Game ? Game->GetSubsystem<UServerLink>() : nullptr;
+		}
+
 		APawn* CurrentHero() const
 		{
 			const UWorld* World = Owner.IsValid() && Owner->GetGameInstance() ? Owner->GetGameInstance()->GetWorld() : nullptr;
@@ -640,6 +682,7 @@ namespace
 		TArray<FIntPoint> Route;
 		FVector2D TargetUv = FVector2D::ZeroVector;
 		EMode Mode = EMode::Small;
+		bool bDestinations = false;
 	};
 }
 
@@ -660,6 +703,17 @@ void UMiniMap::Tick(float DeltaTime)
 	{
 		return;
 	}
+	const UServerLink* Server = GetGameInstance()->GetSubsystem<UServerLink>();
+	if (UGameplayStatics::GetCurrentLevelName(World) == GameMaps::ClientLevel || (Server && Server->IsClientScreen()))
+	{
+		if (Widget)
+		{
+			GEngine->GameViewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
+			Widget.Reset();
+			ShownIn.Reset();
+		}
+		return;
+	}
 	if (World != ShownIn.Get()) // first level, or a new one: loading clears the screen
 	{
 		ShownIn = World;
@@ -670,11 +724,11 @@ void UMiniMap::Tick(float DeltaTime)
 		Brush.SetResourceObject(Picture);
 		Brush.ImageSize = FVector2D(PictureSize, PictureSize);
 
-		if (!Widget)
+		if (Widget)
 		{
-			Widget = SNew(SMiniMapRoot, this, &Brush);
+			GEngine->GameViewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
 		}
-		GEngine->GameViewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
+		Widget = SNew(SMiniMapRoot, this, &Brush);
 		GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), 5);
 	}
 

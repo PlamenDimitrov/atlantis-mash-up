@@ -202,7 +202,15 @@ void UHeroGear::SetSwimming(APawn& Pawn, bool bSwimming)
 	{
 		return;
 	}
-	static const TSubclassOf<UAnimInstance> SwimAnim = LoadClass<UAnimInstance>(nullptr, TEXT("/Game/Characters/HeroSimple/ABP_HeroSwim.ABP_HeroSwim_C"));
+	// Level travel can collect the Blueprint when no hero is using it.
+	static TWeakObjectPtr<UClass> SwimClass;
+	UClass* SwimAnim = SwimClass.Get();
+	if (!SwimAnim && bSwimming)
+	{
+		SwimAnim = LoadClass<UAnimInstance>(nullptr, TEXT("/Game/Characters/HeroSimple/ABP_HeroSwim.ABP_HeroSwim_C"));
+		SwimClass = SwimAnim;
+	}
+	if (!SwimAnim) { return; }
 	UHeroGear* Gear = Pawn.FindComponentByClass<UHeroGear>();
 	if (!Gear)
 	{
@@ -210,7 +218,7 @@ void UHeroGear::SetSwimming(APawn& Pawn, bool bSwimming)
 		Gear->RegisterComponent();
 	}
 	UClass* Current = Body->GetAnimClass();
-	if (bSwimming && SwimAnim && Current != SwimAnim)
+	if (bSwimming && Current != SwimAnim)
 	{
 		Gear->LandAnim = Current;          // the hero's own animation Blueprint, put back when it leaves the water
 		Body->SetAnimInstanceClass(SwimAnim);

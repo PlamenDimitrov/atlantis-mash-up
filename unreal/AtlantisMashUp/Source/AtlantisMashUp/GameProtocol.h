@@ -6,7 +6,7 @@
 // Little-endian, fixed size per message. The first byte is the message id.
 namespace GameProtocol
 {
-	constexpr uint16 Version = 15;
+	constexpr uint16 Version = 16;
 
 	constexpr uint8 WrongVersion = 1;
 	constexpr uint8 BadSession = 2;
@@ -198,6 +198,40 @@ namespace GameProtocol
 			Out.Add(Id);
 			Put<uint8>(Out, Stat);
 			Put<uint8>(Out, Count);
+			return Out;
+		}
+	};
+
+	struct FMapTravel
+	{
+		static constexpr uint8 Id = 13;
+		uint8 MapId = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint8>(Out, MapId);
+			return Out;
+		}
+	};
+
+	struct FVaultRequest
+	{
+		static constexpr uint8 Id = 14;
+		uint32 RequestId = 0;
+		uint8 KeeperId = 0;
+		uint32 InstanceId = 0;
+		uint8 Deposit = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint32>(Out, RequestId);
+			Put<uint8>(Out, KeeperId);
+			Put<uint32>(Out, InstanceId);
+			Put<uint8>(Out, Deposit);
 			return Out;
 		}
 	};
@@ -492,6 +526,34 @@ namespace GameProtocol
 			Tier = Get<uint8>(In);
 			MinLevel = Get<uint8>(In);
 			MaxLevel = Get<uint8>(In);
+			return true;
+		}
+	};
+
+	struct FVaultItem
+	{
+		static constexpr uint8 Id = 78;
+		uint32 RequestId = 0;
+		uint16 Index = 0;
+		uint16 Count = 0;
+		uint8 Result = 0;
+		uint32 InstanceId = 0;
+		uint16 ItemId = 0;
+		uint16 Quantity = 0;
+		uint8 Stored = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 19 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			RequestId = Get<uint32>(In);
+			Index = Get<uint16>(In);
+			Count = Get<uint16>(In);
+			Result = Get<uint8>(In);
+			InstanceId = Get<uint32>(In);
+			ItemId = Get<uint16>(In);
+			Quantity = Get<uint16>(In);
+			Stored = Get<uint8>(In);
 			return true;
 		}
 	};

@@ -81,6 +81,11 @@ public class World {
             new Portal(1, 108, 116, 2, Portal.SPAWN, Portal.SPAWN),     // the lake -> Water City
             new Portal(2, 43, 40, 1, 111, 116));                        // Water City's safe zone -> back to the lake
 
+    // Same keeper IDs and server tiles as CityNpc.cpp.
+    private record Keeper(int map, int x, int y) {}
+    private static final Map<Integer, Keeper> KEEPERS = Map.of(1, new Keeper(1, 210, 48), 2, new Keeper(2, 46, 47));
+    private record VaultReply(int result, List<ItemService.VaultItem> items) {}
+
     /** One monster standing in the world. */
     private static final class MobInst {
         final long id;
@@ -140,6 +145,8 @@ public class World {
         long gear, sentGear;
         long gold, sentGold;
         boolean changingItems;                  // one move or equip at a time
+        long vaultRequest;
+        VaultReply vaultReply;
         Map<Integer, HeroStore.LearnedSkill> skills = Map.of();    // by skill id, read on entering
         long nextRevolver;                      // the rifle hero's second weapon has its own, slower cadence
         final Map<Integer, Long> skillReady = new HashMap<>();   // by skill id: when it may be used again
@@ -351,6 +358,8 @@ public class World {
                 case Protocol.Leave leave -> remove(session);
                 case Protocol.Ping ping -> { }
                 case Protocol.Teleport tp -> debugTeleport(session, tp);
+                case Protocol.MapTravel travel -> mapTravel(session, travel.mapId());
+                case Protocol.VaultRequest request -> vault(session, request);
                 case Protocol.InventoryRequest request -> sendInventory(session);
                 case Protocol.MoveItem move -> changeItems(session,
                         heroId -> items.move(heroId, move.instanceId(), move.x(), move.y()));
@@ -380,6 +389,63 @@ public class World {
                 case Protocol.Enter enter -> { }
             }
         });
+    }
+
+    private boolean atKeeper(Session s, int keeperId) {
+        Keeper keeper = KEEPERS.get(keeperId);
+        return keeper != null && s.curHp > 0 && s.mapId == keeper.map()
+                && maps.safe(s.mapId, s.x, s.y) && reaches(4, s.x, s.y, keeper.x(), keeper.y());
+    }
+
+    private void vault(Session s, Protocol.VaultRequest request) {
+        if (request.requestId() == 0 || request.requestId() < s.vaultRequest) {
+            return;
+        }
+        if (!atKeeper(s, request.keeperId())) {
+            sendVault(s, request.requestId(), new VaultReply(1, List.of()));
+            return;
+        }
+        if (request.requestId() == s.vaultRequest) {
+            if (s.vaultReply != null) {
+                sendVault(s, request.requestId(), s.vaultReply);
+            }
+            return;
+        }
+        if (s.changingItems) {
+            return; // the client retries this request
+        }
+        s.vaultRequest = request.requestId();
+        s.vaultReply = null;
+        s.changingItems = true;
+        long heroId = s.heroId;
+        store.itemQuery(() -> {
+            int result = request.instanceId() == 0 ? 0
+                    : items.vaultTransfer(heroId, request.instanceId(), request.deposit() != 0);
+            return new VaultReply(result, items.vault(heroId));
+        }).whenCompleteAsync((reply, error) -> {
+            s.changingItems = false;
+            if (sessions.get(s.key) != s || s.heroId != heroId) {
+                return;
+            }
+            s.vaultReply = error == null ? reply : new VaultReply(4, List.of());
+            if (atKeeper(s, request.keeperId())) {
+                sendVault(s, request.requestId(), s.vaultReply);
+            }
+            if (error == null && request.instanceId() != 0 && reply.result() == 0) {
+                sendInventory(s);
+            }
+        }, loop);
+    }
+
+    private void sendVault(Session s, long request, VaultReply reply) {
+        if (reply.items().isEmpty()) {
+            s.connection.send(Protocol.vaultItem(request, 0, 0, reply.result(), 0, 0, 0, 0));
+        }
+        for (int i = 0; i < reply.items().size(); i++) {
+            ItemService.VaultItem item = reply.items().get(i);
+            s.connection.send(Protocol.vaultItem(request, i, reply.items().size(), reply.result(),
+                    item.id(), item.itemId(), item.quantity(), item.stored() ? 1 : 0));
+        }
     }
 
     /**
@@ -482,6 +548,16 @@ public class World {
         s.changed = true;
         publish(s);
         welcome(s);
+    }
+
+    private void mapTravel(Session s, int mapId) {
+        if (mapId < 1 || mapId > 4 || s.curHp <= 0) {
+            return;
+        }
+        int[] spawn = mapId == 3 ? new int[] {128, 128} : maps.spawn(mapId);
+        if (spawn != null) {
+            arrive(s, mapId, spawn);
+        }
     }
 
     private void move(Session s, Protocol.Move move) {
@@ -961,7 +1037,8 @@ public class World {
         }
         for (Session s : sessions.values()) {
             if (s.heroId == heroId && p != null) {
-                s.connection.send(Protocol.progress(p.level(), p.exp(), HeroStore.Progress.needed(p.level()), p.strength(),
+                long next = p.level() >= HeroStore.Progress.MAX_LEVEL ? 0 : HeroStore.Progress.needed(p.level());
+                s.connection.send(Protocol.progress(p.level(), p.exp(), next, p.strength(),
                         p.agility(), p.energy(), p.points(), gained));
             }
         }
@@ -1205,13 +1282,19 @@ public class World {
         if (to == null) {
             return;   // that map is not there
         }
-        s.mapId = p.toMap;
+        arrive(s, p.toMap, to);
+    }
+
+    private void arrive(Session s, int mapId, int[] to) {
+        s.mapId = mapId;
         int[] at = freeForHero(s.heroId, s.mapId, to[0], to[1]);
         s.x = s.goalX = at[0];
         s.y = s.goalY = at[1];
         s.targetMob = 0;
         s.progress = 0;
         s.snapBudget = 0;
+        s.told.clear();
+        s.toldMobs.clear();
         s.changed = s.dirty = true;
         publish(s);
         welcome(s);
@@ -1298,6 +1381,19 @@ public class World {
             s.changed = true;
             publish(s);
             welcome(s);
+        }));
+    }
+
+    /** The admin page changed this hero's numbers: a hero in the world takes them over at once. */
+    public void reloadHero(long heroId) {
+        loop.execute(() -> sessions.values().stream().filter(s -> s.heroId == heroId).forEach(session -> {
+            store.progress(heroId).whenCompleteAsync((progress, error) -> sendProgress(heroId, progress, error, 0), loop);
+            store.load(heroId).whenCompleteAsync((hero, error) -> {
+                if (hero != null && sessions.get(session.key) == session && session.heroId == heroId) {
+                    applyStored(session, hero);
+                    sendVitals(session);
+                }
+            }, loop);
         }));
     }
 

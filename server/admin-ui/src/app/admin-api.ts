@@ -32,6 +32,9 @@ export interface Stats {
   hp: number;
   maxMana: number;
   mana: number;
+  strength: number;
+  agility: number;
+  energy: number;
 }
 
 export interface Hero extends NewHero, Stats {
@@ -153,6 +156,9 @@ export class AdminApi {
   users = () => this.http.get<User[]>(`${this.base}/users`);
   addUser = (username: string, password: string) =>
     this.http.post<{ id: number }>(`${this.base}/users`, { username, password });
+  /** An empty password keeps the old one. */
+  editUser = (id: number, username: string, password: string) =>
+    this.http.put<void>(`${this.base}/users/${id}`, { username, password });
   deleteUser = (id: number) => this.http.delete<void>(`${this.base}/users/${id}`);
   addHero = (userId: number, hero: NewHero) =>
     this.http.post<Hero>(`${this.base}/users/${userId}/characters`, hero);

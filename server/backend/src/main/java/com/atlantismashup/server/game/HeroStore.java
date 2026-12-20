@@ -122,8 +122,12 @@ class HeroStore {
     /** What a hero carries, for the client's inventory window. */
     CompletableFuture<List<StoredItem>> inventory(long heroId) {
         return CompletableFuture.supplyAsync(() -> db.sql(
-                "SELECT id, item_id, coalesce(x, 255) AS x, coalesce(y, 255) AS y, quantity, equipped FROM item_instance WHERE hero_id = ? ORDER BY id")
+                "SELECT id, item_id, coalesce(x, 255) AS x, coalesce(y, 255) AS y, quantity, equipped FROM item_instance WHERE hero_id = ? AND NOT stored ORDER BY id")
                 .param(heroId).query(StoredItem.class).list(), thread);
+    }
+
+    <T> CompletableFuture<T> itemQuery(java.util.function.Supplier<T> query) {
+        return CompletableFuture.supplyAsync(query, thread);
     }
 
     /** Every hero there is: they all stand in the world, whether someone is playing them or not. */

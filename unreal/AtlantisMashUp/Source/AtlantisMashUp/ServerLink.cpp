@@ -4,6 +4,9 @@
 #include "QualityPreset.h"
 
 #include "GameProtocol.h"
+#include "GameMaps.h"
+#include "ClientEndpoint.h"
+#include "ServerPicker.h"
 #include "HeroGear.h"
 #include "PlayerHud.h"
 
@@ -52,17 +55,13 @@
 namespace
 {
 	const TCHAR* ConfigSection = TEXT("AtlantisDebugLogin");
-	const TCHAR* LoginUrl = TEXT("http://127.0.0.1:8095/game/api/login");
-	const TCHAR* TcpUrl = TEXT("ws://127.0.0.1:8095/game/ws");
 	const TCHAR* TopMap = TEXT("Lvl_TopDown");                    // where the game starts and logout returns to
 	const TCHAR* TopMapPath = TEXT("/Game/TopDown/Lvl_TopDown");
 	constexpr int32 TileOffset = 128; // server tile = client tile + 128
 	constexpr double UdpPatience = 2.0;
 	constexpr double LostAfter = 5.0;
 
-	/** Level of each map id in the database (1 LandCity, 2 WaterCity1, 3 Dungeon). */
-	const TCHAR* MapNames[] = { TEXT("LandCity"), TEXT("WaterCity1"), TEXT("Dungeon") };
-	constexpr int32 TeleportMaps = 3;
+	constexpr int32 TeleportMaps = UE_ARRAY_COUNT(GameMaps::All);
 	FString HeroClassName(int32 Number)
 	{
 		static const TCHAR* Names[] = { TEXT("Rifle"), TEXT("Mage"), TEXT("Warrior"), TEXT("Medic") };
@@ -73,7 +72,8 @@ namespace
 
 	FString MapName(int32 Id)
 	{
-		return Id >= 1 && Id <= UE_ARRAY_COUNT(MapNames) ? MapNames[Id - 1] : TEXT("?");
+		const GameMaps::FDestination* Map = GameMaps::Find(Id);
+		return Map ? Map->Label : TEXT("?");
 	}
 
 	const FSlateBrush* Circle()
@@ -95,6 +95,7 @@ bool UServerLink::ShouldCreateSubsystem(UObject* Outer) const
 void UServerLink::Deinitialize()
 {
 	Disconnect(TEXT("Not connected"));
+	CloseClientScreen();
 	if (Panel && GEngine && GEngine->GameViewport)
 	{
 		GEngine->GameViewport->RemoveViewportWidgetContent(Panel.ToSharedRef());
@@ -133,6 +134,7 @@ void UServerLink::KeepPanelOnScreen()
 		Hud = MakeShared<FPlayerHud>();
 		Hud->OnOpenInventory = [this]() { Send(GameProtocol::FInventoryRequest().Write()); };
 		Hud->OnOpenStats = [this]() { Send(GameProtocol::FStatsRequest().Write()); };
+		Hud->OnLogout = [this]() { OpenClient(); };
 		Hud->OnAddStat = [this](int32 Attribute, int32 Count)
 		{
 			GameProtocol::FAddStat Add;
@@ -248,7 +250,7 @@ void UServerLink::BuildPanel()
 	GConfig->GetInt(ConfigSection, TEXT("TeleMap"), TeleMap, GGameUserSettingsIni);
 	GConfig->GetInt(ConfigSection, TEXT("TeleX"), TeleX, GGameUserSettingsIni);
 	GConfig->GetInt(ConfigSection, TEXT("TeleY"), TeleY, GGameUserSettingsIni);
-	TeleMap = FMath::Clamp(TeleMap, 1, 3);
+	TeleMap = FMath::Clamp(TeleMap, 1, TeleportMaps);
 	TeleX = FMath::Clamp(TeleX, 0, 255);
 	TeleY = FMath::Clamp(TeleY, 0, 255);
 
@@ -276,6 +278,7 @@ void UServerLink::BuildPanel()
 
 	SAssignNew(HeroCombo, SComboBox<TSharedPtr<uint32>>)
 		.OptionsSource(&HeroOptions)
+		.IsEnabled_Lambda([Self]() { return Self.IsValid() && !Self->bClientMode; })
 		.OnGenerateWidget_Lambda([Self, Font](TSharedPtr<uint32> Item)
 		{
 			FString Text;
@@ -318,7 +321,7 @@ void UServerLink::BuildPanel()
 	.HAlign(HAlign_Left)
 	.VAlign(VAlign_Top)
 	.Padding(FMargin(10.f, 110.f, 0.f, 0.f))
-	.Visibility(EVisibility::SelfHitTestInvisible)
+	.Visibility_Lambda([Self]() { return Self.IsValid() && !Self->IsClientScreen() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 	[
 		SNew(SDPIScaler).DPIScale(1.4f)          // the whole debug window is 1.4x bigger
 		[
@@ -437,6 +440,10 @@ TSharedRef<SWidget> UServerLink::BuildLoginTab()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2) [ PasswordBox.ToSharedRef() ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
 		[
+			ServerPicker::Make(Font, FMargin(4))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
+		[
 			SNew(SCheckBox)
 			.OnCheckStateChanged_Lambda([Self](ECheckBoxState Box) { if (Self.IsValid()) { Self->bForceTcp = Box == ECheckBoxState::Checked; } })
 			[ SNew(STextBlock).Text(FText::FromString(TEXT("Use TCP (skip UDP)"))).Font(Font).ColorAndOpacity(FLinearColor::White) ]
@@ -467,6 +474,14 @@ TSharedRef<SWidget> UServerLink::BuildLoginTab()
 			.HAlign(HAlign_Center)
 			.OnClicked_Lambda([Self]() { if (Self.IsValid()) { Self->Logout(); } return FReply::Handled(); })
 			[ SNew(STextBlock).Font(Font).Text(FText::FromString(TEXT("Logout (forget account)"))) ]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+		[
+			SNew(SButton)
+			.IsFocusable(false)
+			.HAlign(HAlign_Center)
+			.OnClicked_Lambda([Self]() { if (Self.IsValid()) { Self->OpenClient(); } return FReply::Handled(); })
+			[ SNew(STextBlock).Font(Font).Text(FText::FromString(TEXT("Client login"))) ]
 		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
@@ -561,7 +576,7 @@ TSharedRef<SWidget> UServerLink::BuildHeroTab()
 				if (Self.IsValid()) { Self->TeleMap = Id; Self->SaveSettings(); }
 				return FReply::Handled();
 			})
-			[ SNew(STextBlock).Font(Font).Text(FText::FromString(MapNames[Id - 1])) ];
+			[ SNew(STextBlock).Font(Font).Text(FText::FromString(MapName(Id))) ];
 	};
 	auto Tile = [Self, Font](bool bX)
 	{
@@ -597,6 +612,7 @@ TSharedRef<SWidget> UServerLink::BuildHeroTab()
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ MapButton(1) ]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 2, 0) [ MapButton(2) ]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ MapButton(3) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ MapButton(4) ]
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 2)
 		[ SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor::White).Text(FText::FromString(TEXT("Tile X and Y (0 to 255, as on the walk map)"))) ]
@@ -661,6 +677,7 @@ void UServerLink::RebuildHeroList()
 	{
 		HeroCombo->RefreshOptions();
 	}
+	RebuildClientRoster();
 }
 
 void UServerLink::ChooseHero(uint32 Id)
@@ -688,12 +705,20 @@ void UServerLink::ChooseHero(uint32 Id)
 
 void UServerLink::Login(uint32 Wanted)
 {
-	const FString Username = UsernameBox->GetText().ToString().TrimStartAndEnd();
-	const FString Password = PasswordBox->GetText().ToString();
-	// Kept in Saved/Config on this PC (plain text, never in git). Debug accounts only.
-	GConfig->SetString(ConfigSection, TEXT("Username"), *Username, GGameUserSettingsIni);
-	GConfig->SetString(ConfigSection, TEXT("Password"), *Password, GGameUserSettingsIni);
-	GConfig->Flush(false, GGameUserSettingsIni);
+	const bool bClientLogin = IsClientScreen();
+	const FString Username = (bClientLogin ? ClientAccount : UsernameBox)->GetText().ToString().TrimStartAndEnd();
+	const FString Password = (bClientLogin ? ClientPassword : PasswordBox)->GetText().ToString();
+	if (Username.IsEmpty() || Password.IsEmpty())
+	{
+		SetStatus(TEXT("Enter your account and password"));
+		return;
+	}
+	if (!bClientLogin)
+	{
+		GConfig->SetString(ConfigSection, TEXT("Username"), *Username, GGameUserSettingsIni);
+		GConfig->SetString(ConfigSection, TEXT("Password"), *Password, GGameUserSettingsIni);
+		GConfig->Flush(false, GGameUserSettingsIni);
+	}
 
 	TSharedRef<FJsonObject> Json = MakeShared<FJsonObject>();
 	Json->SetStringField(TEXT("username"), Username);
@@ -706,7 +731,7 @@ void UServerLink::Login(uint32 Wanted)
 	const uint32 This = ++Attempt;
 	TWeakObjectPtr<UServerLink> Self(this);
 	TSharedRef<IHttpRequest> Request = FHttpModule::Get().CreateRequest();
-	Request->SetURL(LoginUrl);
+	Request->SetURL(ClientEndpoint::LocalUrl(TEXT("http"), TEXT("/game/api/login")));
 	Request->SetVerb(TEXT("POST"));
 	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
 	Request->SetContentAsString(Body);
@@ -718,7 +743,10 @@ void UServerLink::Login(uint32 Wanted)
 			Self->OnLogin(Response.IsValid() ? Response->GetContentAsString() : FString(), bOk && Response.IsValid() ? Response->GetResponseCode() : 0, Wanted);
 		}
 	});
-	Request->ProcessRequest();
+	if (!Request->ProcessRequest() && Attempt == This)
+	{
+		Disconnect(TEXT("Could not start the login request"));
+	}
 }
 
 void UServerLink::OnLogin(const FString& Body, int32 Code, uint32 Wanted)
@@ -726,7 +754,7 @@ void UServerLink::OnLogin(const FString& Body, int32 Code, uint32 Wanted)
 	if (Code != 200)
 	{
 		Disconnect(Code == 401 ? TEXT("Wrong username or password")
-			: Code == 0 ? TEXT("Server does not answer. Run server/start-backend.bat")
+			: Code == 0 ? *FString::Printf(TEXT("No answer from %s. Is the server running, or the gateway open?"), *ClientEndpoint::Host())
 			: *FString::Printf(TEXT("Login failed (%d)"), Code));
 		return;
 	}
@@ -734,6 +762,11 @@ void UServerLink::OnLogin(const FString& Body, int32 Code, uint32 Wanted)
 	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Body), Json) || !Json)
 	{
 		Disconnect(TEXT("Unreadable login answer"));
+		return;
+	}
+	if (Json->GetIntegerField(TEXT("version")) != GameProtocol::Version)
+	{
+		Disconnect(TEXT("Game protocol differs. Update the client and restart the backend."));
 		return;
 	}
 	SessionKey = FCString::Strtoui64(*Json->GetStringField(TEXT("sessionKey")), nullptr, 10);
@@ -766,6 +799,7 @@ void UServerLink::OnLogin(const FString& Body, int32 Code, uint32 Wanted)
 	if (HeroId == 0)
 	{
 		State = EState::Choosing;
+		if (IsClientScreen() && ClientPassword) { ClientPassword->SetText(FText::GetEmpty()); }
 		SetStatus(Heroes.Num() ? TEXT("Choose a character") : TEXT("No characters yet. Add one in the admin page"));
 		return;
 	}
@@ -778,10 +812,10 @@ void UServerLink::StartUdp()
 	ISocketSubsystem* Sockets = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
 	UdpServer = Sockets->CreateInternetAddr();
 	bool bValid = false;
-	UdpServer->SetIp(TEXT("127.0.0.1"), bValid);
+	UdpServer->SetIp(*ClientEndpoint::Host(), bValid);
 	UdpServer->SetPort(UdpPort);
 	Udp = FUdpSocketBuilder(TEXT("AtlantisUdp")).AsNonBlocking().Build();
-	if (!Udp)
+	if (!Udp || !bValid) // a host name instead of an IP address goes over TCP
 	{
 		StartTcp();
 		return;
@@ -800,7 +834,7 @@ void UServerLink::StartTcp()
 	SetStatus(TEXT("Connecting over TCP..."));
 
 	FModuleManager::LoadModuleChecked<FWebSocketsModule>(TEXT("WebSockets"));
-	Tcp = FWebSocketsModule::Get().CreateWebSocket(TcpUrl);
+	Tcp = FWebSocketsModule::Get().CreateWebSocket(ClientEndpoint::LocalUrl(TEXT("ws"), TEXT("/game/ws")));
 	const uint32 This = Attempt;
 	TWeakObjectPtr<UServerLink> Self(this);
 	Tcp->OnConnected().AddLambda([Self, This]() { if (Self.IsValid() && Self->Attempt == This) { Self->SendEnter(); } });
@@ -843,6 +877,7 @@ void UServerLink::CloseTransports()
 
 void UServerLink::Disconnect(const FString& Why)
 {
+	CloseDialogue();
 	if (State == EState::Online)
 	{
 		GameProtocol::FLeave Leave;
@@ -850,6 +885,9 @@ void UServerLink::Disconnect(const FString& Why)
 	}
 	++Attempt;
 	bPickFirst = false;
+	bClientEntering = false;
+	RequestedMap = 0;
+	ActiveMapId = 0;
 	CloseTransports();
 	OtherHeroes::Clear();
 	Mobs::Clear();
@@ -932,6 +970,17 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	GameProtocol::FActor Actor;
 	if (Welcome.Read(Data, Length))
 	{
+		const GameMaps::FDestination* Map = GameMaps::Find(Welcome.MapId);
+		if (!Map || Welcome.HeroId != HeroId) { return; }
+		CloseDialogue();
+		if (RequestedMap == Welcome.MapId) { RequestedMap = 0; }
+		if (ActiveMapId != Welcome.MapId)
+		{
+			OtherHeroes::Clear();
+			Mobs::Clear();
+			HeroFx::Clear();
+		}
+		ActiveMapId = Welcome.MapId;
 		OtherHeroes::Remove(Welcome.HeroId); // it is the player now
 		TargetMob = TargetHero = 0;           // a new place (or a death): nothing is focused
 		bAttacking = false;
@@ -951,11 +1000,11 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 			Send(GameProtocol::FStatsRequest().Write());     // for the points badge, and to see a level go up
 		}
 		SetStatus(FString::Printf(TEXT("%s in %s, over %s"), *HeroName, *MapName(Welcome.MapId), Udp ? TEXT("UDP") : TEXT("TCP")));
-		const FString Level = TEXT("L_") + MapName(Welcome.MapId);
+		const FString Level = Map->Level;
 		if (TravelTo.IsEmpty() && LevelName() != Level)
 		{
 			TravelTo = Level;
-			UGameplayStatics::OpenLevel(World(), FName(*Level));
+			UGameplayStatics::OpenLevel(World(), FName(Map->Package));
 		}
 	}
 	else if (Server.Read(Data, Length) && State == EState::Online)
@@ -1010,6 +1059,11 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 			Item.InstanceId = Entry.InstanceId; Item.Id = Entry.ItemId; Item.X = Entry.X; Item.Y = Entry.Y; Item.Quantity = Entry.Quantity; Item.bEquipped = Entry.Equipped != 0;
 			Hud->AddItem(Entry.Index, Entry.Count, Item);
 		}
+	}
+	else if (GameProtocol::FVaultItem Vault; Vault.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		ReceiveVault(Vault);
 	}
 	else if (Actor.Read(Data, Length) && State == EState::Online)
 	{
@@ -1202,8 +1256,9 @@ void UServerLink::Tick(float DeltaTime)
 {
 	const double Now = FPlatformTime::Seconds();
 	KeepPanelOnScreen();
+	TickClientScreen();
 	if (Quality && (Hero() != QualityPawn.Get() || OtherHeroes::Revision() != QualityOthers)) { RefreshQuality(); }
-	if (!bAutoTried && Panel && PanelWorld.IsValid() && State == EState::Offline)
+	if (!bClientMode && !bAutoTried && Panel && PanelWorld.IsValid() && State == EState::Offline)
 	{
 		AutoLogin();
 	}
@@ -1211,6 +1266,7 @@ void UServerLink::Tick(float DeltaTime)
 	Mobs::Tick(DeltaTime);
 	HeroFx::Tick();
 	KeepOverlayOnScreen();
+	TickCity(Now);
 	FightInput(Now);
 	bool bCameraMoved = false;
 	const UWorld* Playing = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
@@ -1234,6 +1290,7 @@ void UServerLink::Tick(float DeltaTime)
 		if (LevelName() == TravelTo && Pawn && Pawn->HasActorBegunPlay())
 		{
 			TravelTo.Reset();
+			bClientEntering = false;
 			IdleSince = Now;
 		}
 	}
@@ -1272,6 +1329,7 @@ void UServerLink::Tick(float DeltaTime)
 			LastPing = Now;
 			GameProtocol::FPing Ping;
 			Send(Ping.Write());
+			if (Hud && Hud->Level() == 0) { Send(GameProtocol::FStatsRequest().Write()); }
 		}
 		if (Udp && bMoveUnacked && Now - LastMoveSent > 0.2)
 		{
@@ -1283,7 +1341,9 @@ void UServerLink::Tick(float DeltaTime)
 			LastInventoryAsk = Now;
 			Send(GameProtocol::FInventoryRequest().Write());
 		}
-		if (TravelTo.IsEmpty()) { Follow(Now); }
+		if (RequestedMap != 0 && Now - MapRequestedAt > 4.0) { RequestedMap = 0; }
+		if (RequestedMap != 0 && Now - MapLastSent > 0.6) { SendMapTravel(); }
+		if (TravelTo.IsEmpty() && RequestedMap == 0) { Follow(Now); }
 		break;
 	default:
 		break;

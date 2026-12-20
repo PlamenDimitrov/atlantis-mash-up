@@ -79,6 +79,24 @@ class AdminService {
         world.kickAccount(id);
     }
 
+    /** A new name, and a new password only when one was typed. */
+    void editUser(long id, AdminModel.UserEdit edit) {
+        String hash = null;
+        String password = edit.password();
+        if (password != null && !password.isEmpty()) {
+            if (password.length() < 4 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+                throw new ResponseStatusException(BAD_REQUEST, "Password must be 4-64 characters");
+            }
+            hash = passwords.encode(password);
+        }
+        try {
+            require(db.sql("UPDATE account SET username = ?, password_hash = coalesce(?, password_hash) WHERE id = ?")
+                    .params(edit.username(), hash, id).update(), "User");
+        } catch (DuplicateKeyException e) {
+            throw new ResponseStatusException(CONFLICT, "User name " + edit.username() + " is already taken");
+        }
+    }
+
     @Transactional
     public Hero addHero(long accountId, NewHero hero) {
         requireMap(hero.mapId());
@@ -116,8 +134,11 @@ class AdminService {
         if (stats.hp() > stats.maxHp() || stats.mana() > stats.maxMana()) {
             throw new ResponseStatusException(BAD_REQUEST, "Health and mana cannot be above their maximum");
         }
-        require(db.sql("UPDATE hero SET level = coalesce(?, level), max_hp = ?, hp = ?, max_mana = ?, mana = ? WHERE id = ?")
-                .params(stats.level(), stats.maxHp(), stats.hp(), stats.maxMana(), stats.mana(), id).update(), "Character");
+        require(db.sql("UPDATE hero SET level = coalesce(?, level), max_hp = ?, hp = ?, max_mana = ?, mana = ?, "
+                        + "strength = coalesce(?, strength), agility = coalesce(?, agility), energy = coalesce(?, energy) WHERE id = ?")
+                .params(stats.level(), stats.maxHp(), stats.hp(), stats.maxMana(), stats.mana(),
+                        stats.strength(), stats.agility(), stats.energy(), id).update(), "Character");
+        world.reloadHero(id);
     }
 
     List<AdminModel.Mob> mobs() {
@@ -176,7 +197,8 @@ class AdminService {
                 .stream().map(h -> {
                     World.Live at = world.bots().get(h.id());
                     return at == null ? h : new Hero(h.id(), 0, 0, h.name(), h.heroClass(), at.mapId(), at.x(), at.y(),
-                            h.level(), h.hp(), h.maxHp(), h.mana(), h.maxMana(), null);
+                            h.level(), h.hp(), h.maxHp(), h.mana(), h.maxMana(),
+                            h.strength(), h.agility(), h.energy(), null);
                 }).toList();
     }
 
@@ -227,13 +249,15 @@ class AdminService {
         return new Hero(rs.getLong("id"), rs.getLong("account_id"), rs.getInt("slot"), rs.getString("name"),
                 HeroClass.valueOf(rs.getString("hero_class")),
                 rs.getInt("map_id"), rs.getInt("tile_x"), rs.getInt("tile_y"), rs.getInt("level"),
-                rs.getInt("hp"), rs.getInt("max_hp"), rs.getInt("mana"), rs.getInt("max_mana"), null);
+                rs.getInt("hp"), rs.getInt("max_hp"), rs.getInt("mana"), rs.getInt("max_mana"),
+                rs.getInt("strength"), rs.getInt("agility"), rs.getInt("energy"), null);
     }
 
     /** A hero in the world is newer in memory than in the database. */
     private Hero live(Hero h) {
         World.Live live = world.online().get(h.id());
         return live == null ? h : new Hero(h.id(), h.accountId(), h.slot(), h.name(), h.heroClass(),
-                live.mapId(), live.x(), live.y(), h.level(), h.hp(), h.maxHp(), h.mana(), h.maxMana(), live.transport());
+                live.mapId(), live.x(), live.y(), h.level(), h.hp(), h.maxHp(), h.mana(), h.maxMana(),
+                h.strength(), h.agility(), h.energy(), live.transport());
     }
 }

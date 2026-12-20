@@ -21,3 +21,6 @@
 *.ubulk  binary
 *.blend  binary
 *.fbx    binary
+
+# Shell scripts keep Unix line ends
+*.sh text eol=lf

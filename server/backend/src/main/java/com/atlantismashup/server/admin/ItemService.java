@@ -32,6 +32,7 @@ public class ItemService {
     /** The inventory grid: 16 cells wide, 40 high. */
     static final int GRID_W = 16;
     static final int GRID_H = 40;
+    private static final int VAULT_CAPACITY = 80;
     static final int IMAGE_MAX = 1024;
     static final int THUMB_MAX = 128;
     static final int UPLOAD_MAX = 6_000_000;
@@ -90,10 +91,56 @@ public class ItemService {
     private record Row(long id, int itemId, boolean equipped, int quantity, Integer x, Integer y, int width, int height,
             Slot slot) {}
 
+    public record VaultItem(long id, int itemId, int quantity, boolean stored) {}
+
+    public List<VaultItem> vault(long heroId) {
+        return db.sql("""
+                SELECT id, item_id, quantity, stored FROM item_instance
+                WHERE hero_id = ? AND NOT equipped ORDER BY id""")
+                .param(heroId).query(VaultItem.class).list();
+    }
+
+    /** 0 succeeded, 2 the destination is full, 3 the item is no longer available. */
+    @Transactional
+    public int vaultTransfer(long heroId, long instanceId, boolean deposit) {
+        lockInventory(heroId);
+        if (deposit) {
+            long count = db.sql("SELECT count(*) FROM item_instance WHERE hero_id = ? AND stored")
+                    .param(heroId).query(Long.class).single();
+            if (count >= VAULT_CAPACITY) {
+                return 2;
+            }
+            return db.sql("""
+                    UPDATE item_instance SET stored = true, x = NULL, y = NULL
+                    WHERE id = ? AND hero_id = ? AND NOT equipped AND NOT stored""")
+                    .params(instanceId, heroId).update() == 1 ? 0 : 3;
+        }
+        int[] size = db.sql("""
+                SELECT i.width, i.height FROM item_instance n JOIN item i ON i.id = n.item_id
+                WHERE n.id = ? AND n.hero_id = ? AND n.stored""")
+                .params(instanceId, heroId).query((rs, k) -> new int[] {rs.getInt(1), rs.getInt(2)})
+                .optional().orElse(null);
+        if (size == null) {
+            return 3;
+        }
+        int[] at = freeSpot(rows(heroId), 0, size[0], size[1]);
+        if (at == null) {
+            return 2;
+        }
+        return db.sql("""
+                UPDATE item_instance SET stored = false, x = ?, y = ? WHERE id = ? AND hero_id = ? AND stored""")
+                .params(at[0], at[1], instanceId, heroId).update() == 1 ? 0 : 3;
+    }
+
+    private void lockInventory(long heroId) {
+        db.sql("SELECT id FROM hero WHERE id = ? FOR UPDATE").param(heroId).query(Long.class).optional()
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Character not found"));
+    }
+
     private List<Row> rows(long heroId) {
         return db.sql("""
                 SELECT n.id, n.item_id, n.equipped, n.quantity, n.x, n.y, i.width, i.height, i.slot
-                FROM item_instance n JOIN item i ON i.id = n.item_id WHERE n.hero_id = ? ORDER BY n.id""")
+                FROM item_instance n JOIN item i ON i.id = n.item_id WHERE n.hero_id = ? AND NOT n.stored ORDER BY n.id""")
                 .param(heroId).query((rs, k) -> new Row(rs.getLong("id"), rs.getInt("item_id"), rs.getBoolean("equipped"),
                         rs.getInt("quantity"), (Integer) rs.getObject("x"), (Integer) rs.getObject("y"),
                         rs.getInt("width"), rs.getInt("height"), Slot.valueOf(rs.getString("slot")))).list();
@@ -148,6 +195,7 @@ public class ItemService {
     /** A new instance of the item type in the hero's first free spot (potions join the stack they already have). */
     @Transactional
     public void give(long heroId, int itemId) {
+        lockInventory(heroId);
         Item item = fits(heroId, itemId);
         if (item.grade() == 0) {
             throw new ResponseStatusException(BAD_REQUEST, item.name()
@@ -170,12 +218,14 @@ public class ItemService {
                 .params(itemId, heroId, spot[0], spot[1]).update();
     }
 
-    void take(long heroId, long instanceId) {
-        if (db.sql("UPDATE item_instance SET quantity = quantity - 1 WHERE id = ? AND hero_id = ? AND quantity > 1")
+    @Transactional
+    public void take(long heroId, long instanceId) {
+        lockInventory(heroId);
+        if (db.sql("UPDATE item_instance SET quantity = quantity - 1 WHERE id = ? AND hero_id = ? AND NOT stored AND quantity > 1")
                 .params(instanceId, heroId).update() > 0) {
             return; // a stack of potions loses one
         }
-        require(db.sql("DELETE FROM item_instance WHERE id = ? AND hero_id = ?").params(instanceId, heroId).update(),
+        require(db.sql("DELETE FROM item_instance WHERE id = ? AND hero_id = ? AND NOT stored").params(instanceId, heroId).update(),
                 "The hero does not have that item");
     }
 
@@ -187,7 +237,7 @@ public class ItemService {
     /** Moves an item to another place in the grid: the whole item must lie inside it, on free cells. */
     @Transactional
     public void move(long heroId, long instanceId, int x, int y) {
-        heroClass(heroId);
+        lockInventory(heroId);
         List<Row> rows = rows(heroId);
         Row row = row(rows, instanceId);
         if (row.equipped()) {
@@ -205,7 +255,7 @@ public class ItemService {
     /** Equipping puts the item on (it leaves the grid) and the item worn in its slot goes back to the grid. */
     @Transactional
     public void equip(long heroId, long instanceId, boolean on) {
-        heroClass(heroId);
+        lockInventory(heroId);
         List<Row> rows = rows(heroId);
         Row row = row(rows, instanceId);
         Item item = item(row.itemId());

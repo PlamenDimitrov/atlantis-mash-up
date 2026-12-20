@@ -21,14 +21,17 @@ final class AdminModel {
 
     /** online is null when the hero is not in the world, else "UDP" or "TCP". */
     record Hero(long id, long accountId, int slot, String name, HeroClass heroClass, int mapId, int tileX, int tileY, int level,
-            int hp, int maxHp, int mana, int maxMana, String online) {}
+            int hp, int maxHp, int mana, int maxMana, int strength, int agility, int energy, String online) {}
 
     record Stats(
             @Min(1) @Max(999) Integer level,
             @NotNull @Min(1) @Max(100000) Integer maxHp,
             @NotNull @Min(0) Integer hp,
             @NotNull @Min(0) @Max(100000) Integer maxMana,
-            @NotNull @Min(0) Integer mana) {} // level unchanged when left out
+            @NotNull @Min(0) Integer mana,
+            @Min(0) @Max(65000) Integer strength,
+            @Min(0) @Max(65000) Integer agility,
+            @Min(0) @Max(65000) Integer energy) {} // level and attributes unchanged when left out
 
     enum Slot { HELM, ARMOR, GLOVES, PANTS, BOOTS, WEAPON, OFFHAND, POTION }
 
@@ -58,6 +61,11 @@ final class AdminModel {
     record NewUser(
             @NotNull @Pattern(regexp = "[A-Za-z0-9_]{3,20}", message = "must be 3-20 letters, digits or _") String username,
             @NotNull @Size(min = 4, max = 64, message = "must be 4-64 characters") String password) {}
+
+    /** password null or empty keeps the one the user has. */
+    record UserEdit(
+            @NotNull @Pattern(regexp = "[A-Za-z0-9_]{3,20}", message = "must be 3-20 letters, digits or _") String username,
+            @Size(max = 64, message = "must be at most 64 characters") String password) {}
 
     record NewHero(
             @NotNull @Pattern(regexp = "[A-Za-z0-9]{3,16}", message = "must be 3-16 letters or digits") String name,

@@ -1,9 +1,11 @@
 #include "WalkMap.h"
 
 #include "Mobs.h"
+#include "CityNpc.h"
 #include "OtherHeroes.h"
 
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -83,7 +85,8 @@ bool UWalkMapLibrary::IsCursorOnTarget(const UObject* Context)
 		return false;
 	}
 	FHitResult Under;
-	if (Player->GetHitResultUnderCursor(ECC_Camera, false, Under) && Mobs::IdOf(Under.GetActor()) != 0)
+	if (Player->GetHitResultUnderCursor(ECC_Camera, false, Under)
+		&& (Mobs::IdOf(Under.GetActor()) != 0 || Cast<ACityNpc>(Under.GetActor())))
 	{
 		return true;
 	}

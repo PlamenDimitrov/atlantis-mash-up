@@ -20,6 +20,12 @@ A top-down MU-style mobile game built in Unreal Engine 5.9, with characters mode
 
 Keep all model files (source and export) in `game\characters\<name>\`. Do not put Blender files in the Unreal project.
 
+## City NPCs
+
+Edit Commander Kaelen and the Vault Keeper in [game/characters/npc](game/characters/npc). Export the edited model as FBX and reimport the matching static mesh in Unreal under `/Game/Characters/NPC`. The models are editable static meshes with separate parts in Blender.
+
+`CityNpc` is placeable in Unreal and exposes its model, name, and dialogue. Each city receives a keeper at its registered tile. A placed NPC with the same keeper ID replaces the automatic one. Keep the replacement near that tile so server-side vault access still works. Commander Kaelen uses ID 0, the Land City keeper uses ID 1, and the Water City I keeper uses ID 2.
+
 ## Character model workflow
 
 Follow these steps for each character. They exist because the first dwarf import used up all the video memory and crashed the Unreal editor.

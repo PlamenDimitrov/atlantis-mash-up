@@ -7,6 +7,7 @@
     <button type="button" [class.active]="tab() === 'mobs'" (click)="show('mobs')"><b aria-hidden="true">&#9760;</b>Mobs</button>
     <button type="button" [class.active]="tab() === 'skills'" (click)="show('skills')"><b aria-hidden="true">&#10038;</b>Skills</button>
     <button type="button" [class.active]="tab() === 'map'" (click)="show('map')"><b aria-hidden="true">&#9737;</b>Map</button>
+    <button type="button" [class.active]="tab() === 'network'" (click)="show('network')"><b aria-hidden="true">&#8644;</b>Network</button>
   </nav>
   <button type="button" class="refresh" [disabled]="busy()" (click)="refresh()">Refresh</button>
 </header>
@@ -46,6 +47,21 @@
         <button class="danger" [disabled]="busy()" (click)="deleteUser(user)">
           {{ confirming() === 'user' + user.id ? 'Sure?' : 'Delete user' }}
         </button>
+      </div>
+      <button type="button" class="primary floatsave" [disabled]="busy() || !userChanged(user)" (click)="saveUser(user)">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 3h11l3 3v15H5zM8 3v6h7V3M8 21v-7h8v7" />
+        </svg>
+        Save
+      </button>
+      <div class="fields two account">
+        <label>User name
+          <input type="text" autocomplete="off" maxlength="20" [ngModel]="editName() ?? user.username" (ngModelChange)="editName.set($event)" />
+        </label>
+        <label>Enter new password
+          <input type="password" autocomplete="new-password" maxlength="64" placeholder="Leave empty to keep it"
+            [ngModel]="editPassword()" (ngModelChange)="editPassword.set($event)" />
+        </label>
       </div>
       <div class="herogrid">
         @for (hero of user.heroes; track hero.id) {
@@ -118,6 +134,8 @@
 <app-mobs />
 } @else if (tab() === 'map') {
 <app-map />
+} @else if (tab() === 'network') {
+<app-network />
 } @else if (tab() === 'skills') {
 <app-skills />
 } @else {
@@ -286,6 +304,13 @@
                 </label>
                 <label>X <input type="number" inputmode="numeric" min="0" max="255" [(ngModel)]="h.tileX" /></label>
                 <label>Y <input type="number" inputmode="numeric" min="0" max="255" [(ngModel)]="h.tileY" /></label>
+              </div>
+
+              <h3>Stats <small>{{ freePoints(h) }} free points</small></h3>
+              <div class="fields two">
+                <label>Strength <input type="number" inputmode="numeric" min="0" max="65000" [(ngModel)]="h.strength" /></label>
+                <label>Agility <input type="number" inputmode="numeric" min="0" max="65000" [(ngModel)]="h.agility" /></label>
+                <label>Energy <input type="number" inputmode="numeric" min="0" max="65000" [(ngModel)]="h.energy" /></label>
               </div>
 
               <div class="invlayout">

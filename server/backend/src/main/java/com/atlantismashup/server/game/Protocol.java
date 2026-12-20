@@ -6,7 +6,7 @@ import java.nio.ByteBuffer;
 /** Little-endian, fixed size per message. The first byte is the message id. */
 final class Protocol {
 
-    static final int VERSION = 15;
+    static final int VERSION = 16;
 
     static final int WRONG_VERSION = 1;
     static final int BAD_SESSION = 2;
@@ -14,7 +14,7 @@ final class Protocol {
     static final int REMOVED_BY_ADMIN = 4;
     static final int BAD_DATA = 5;
 
-    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, Leave {}
+    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, MapTravel, VaultRequest, Leave {}
 
     record Enter(int version, long sessionKey, long heroId) implements ClientMessage {}
     record Move(int seq, int fromX, int fromY, int goalX, int goalY, int gait) implements ClientMessage {}
@@ -27,6 +27,8 @@ final class Protocol {
     record UseSkill(int skill, long targetId) implements ClientMessage {}
     record StatsRequest() implements ClientMessage {}
     record AddStat(int stat, int count) implements ClientMessage {}
+    record MapTravel(int mapId) implements ClientMessage {}
+    record VaultRequest(long requestId, int keeperId, long instanceId, int deposit) implements ClientMessage {}
     record Leave() implements ClientMessage {}
 
     /** Returns null for anything that is not exactly one well-formed client message. */
@@ -48,6 +50,8 @@ final class Protocol {
             case 10 -> in.remaining() == 5 ? new UseSkill(in.get() & 0xFF, in.getInt() & 0xFFFFFFFFL) : null;
             case 11 -> in.remaining() == 0 ? new StatsRequest() : null;
             case 12 -> in.remaining() == 2 ? new AddStat(in.get() & 0xFF, in.get() & 0xFF) : null;
+            case 13 -> in.remaining() == 1 ? new MapTravel(in.get() & 0xFF) : null;
+            case 14 -> in.remaining() == 10 ? new VaultRequest(in.getInt() & 0xFFFFFFFFL, in.get() & 0xFF, in.getInt() & 0xFFFFFFFFL, in.get() & 0xFF) : null;
             case 4 -> in.remaining() == 0 ? new Leave() : null;
             default -> null;
         };
@@ -191,6 +195,20 @@ final class Protocol {
         out.put((byte) tier);
         out.put((byte) minLevel);
         out.put((byte) maxLevel);
+        return out.array();
+    }
+
+    static byte[] vaultItem(long requestId, int index, int count, int result, long instanceId, int itemId, int quantity, int stored) {
+        ByteBuffer out = ByteBuffer.allocate(19).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 78);
+        out.putInt((int) requestId);
+        out.putShort((short) index);
+        out.putShort((short) count);
+        out.put((byte) result);
+        out.putInt((int) instanceId);
+        out.putShort((short) itemId);
+        out.putShort((short) quantity);
+        out.put((byte) stored);
         return out.array();
     }
 

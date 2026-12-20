@@ -1,5 +1,6 @@
 #include "PlayerHud.h"
 
+#include "ClientEndpoint.h"
 #include "TapShield.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -28,7 +29,6 @@
 
 namespace
 {
-	const TCHAR* ItemsUrl = TEXT("http://127.0.0.1:8095/game/api/items");
 	constexpr float Cell = 24.f;          // one inventory cell on the screen
 	constexpr float Portrait = 64.f;     // the round inventory button
 	constexpr float BarWidth = 300.f;
@@ -403,6 +403,46 @@ public:
 	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
 };
 
+/** The round gear button left of the inventory one: opens the settings menu. */
+class SSettingsButton : public SLeafWidget
+{
+public:
+	BLOCK_MAP_TAPS()
+	SLATE_BEGIN_ARGS(SSettingsButton) {}
+	SLATE_END_ARGS()
+
+	TWeakPtr<FPlayerHud> Owner;
+
+	void Construct(const FArguments&) {}
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(Portrait, Portrait); }
+
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
+		int32 Layer, const FWidgetStyle&, bool) const override
+	{
+		FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(), Round(), ESlateDrawEffect::None, FLinearColor(0.05f, 0.1f, 0.14f, 0.92f));
+		const FLinearColor Gold(0.95f, 0.85f, 0.6f, 1.f);
+		const FVector2f Centre(32.f, 32.f);
+		auto Spoke = [&](float Angle, float Radius) { return Centre + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius; };
+		TArray<FVector2f> Ring;
+		for (int32 i = 0; i <= 24; ++i) { Ring.Add(Spoke(UE_TWO_PI * i / 24.f, 11.f)); }
+		FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), Ring, ESlateDrawEffect::None, Gold, true, 4.f);
+		for (int32 i = 0; i < 8; ++i)     // the teeth
+		{
+			const float Angle = UE_TWO_PI * i / 8.f;
+			FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), TArray<FVector2f>{ Spoke(Angle, 12.f), Spoke(Angle, 18.f) },
+				ESlateDrawEffect::None, Gold, true, 5.f);
+		}
+		return Layer + 2;
+	}
+
+	virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override
+	{
+		if (TSharedPtr<FPlayerHud> Hud = Owner.Pin()) { Hud->bSettings = !Hud->bSettings; }
+		return FReply::Handled();
+	}
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
+};
+
 /** The top left corner: a sword with the damage, a shield with the armor. It only shows; taps pass to the map. */
 class SStatBox : public SLeafWidget
 {
@@ -472,6 +512,16 @@ void FPlayerHud::Build()
 {
 	const FSlateFontInfo Small = FCoreStyle::GetDefaultFontStyle("Regular", 10);
 	TWeakPtr<FPlayerHud> Self = AsShared();
+	auto ExpFraction = [Self]()
+	{
+		const TSharedPtr<FPlayerHud> Hud = Self.Pin();
+		if (!Hud || !Hud->Progress.Level) { return 0.f; }
+		const FProgress& Xp = Hud->Progress;
+		return Xp.ExpNext ? FMath::Clamp(static_cast<float>(Xp.Exp) / Xp.ExpNext, 0.f, 1.f) : 1.f;
+	};
+	static const FSlateRoundedBoxBrush ExpTrack(FLinearColor::White, 5.f,
+		FLinearColor(0.55f, 0.41f, 0.22f), 1.f, FVector2f(300.f, 22.f));
+	static const FSlateRoundedBoxBrush ExpFill(FLinearColor::White, 4.f, FVector2f(300.f, 20.f));
 
 	// A bar: dark back, coloured fill (a sized box inside), numbers on top.
 	auto Bar = [Self, Small](bool bHealth)
@@ -513,15 +563,51 @@ void FPlayerHud::Build()
 	Stats->SetVisibility(EVisibility::HitTestInvisible);
 	TSharedRef<SStatsButton> StatsButton = SNew(SStatsButton);
 	StatsButton->Owner = AsShared();
+	TSharedRef<SSettingsButton> SettingsButton = SNew(SSettingsButton);
+	SettingsButton->Owner = AsShared();
 	SAssignNew(Root, SOverlay)
 	.Visibility(EVisibility::SelfHitTestInvisible)
 	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(10.f, 10.f, 0.f, 0.f)
 	[
 		Stats
 	]
-	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 16.f)
+	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 8.f)
 	[
-		SNew(STapShield) [ Bar(true) ]
+		SNew(STapShield)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 4)
+			[ Bar(true) ]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SBox).WidthOverride(BarWidth).HeightOverride(22.f)
+				[
+					SNew(SOverlay)
+					+ SOverlay::Slot()
+					[ SNew(SBorder).BorderImage(&ExpTrack).BorderBackgroundColor(FLinearColor(0.055f, 0.07f, 0.08f)) ]
+					+ SOverlay::Slot().HAlign(HAlign_Left).Padding(1)
+					[
+						SNew(SBox).WidthOverride_Lambda([ExpFraction]() { return (BarWidth - 2.f) * ExpFraction(); })
+						[ SNew(SBorder).BorderImage(&ExpFill).BorderBackgroundColor(FLinearColor(0.17f, 0.48f, 0.52f)) ]
+					]
+					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[
+						SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 10)).ShadowOffset(FVector2D(1, 1))
+						.Text_Lambda([Self]()
+						{
+							const TSharedPtr<FPlayerHud> Hud = Self.Pin();
+							if (!Hud || !Hud->Progress.Level) { return FText::FromString(TEXT("Loading XP…")); }
+							const FProgress& Xp = Hud->Progress;
+							if (!Xp.ExpNext) { return FText::FromString(FString::Printf(TEXT("Level %d  ·  Max level"), Xp.Level)); }
+							const uint32 Left = Xp.ExpNext - FMath::Min(Xp.Exp, Xp.ExpNext);
+							const uint32 Percent = static_cast<uint64>(Xp.ExpNext - Left) * 100 / Xp.ExpNext;
+							return FText::Format(FText::FromString(TEXT("Level {0}  ·  {1}%  ·  {2} XP left")),
+								Xp.Level, Percent, FText::AsNumber(Left));
+						})
+					]
+				]
+			]
+		]
 	]
 	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 84.f, 320.f)
 	[
@@ -530,6 +616,44 @@ void FPlayerHud::Build()
 	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 84.f, 320.f + Portrait + 10.f)
 	[
 		StatsButton
+	]
+	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 84.f + Portrait + 10.f, 320.f)
+	[
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0.f, 0.f, 0.f, 8.f)
+		[
+			SNew(STapShield)
+			.Visibility_Lambda([Self]() { TSharedPtr<FPlayerHud> Hud = Self.Pin(); return Hud && Hud->bSettings ? EVisibility::Visible : EVisibility::Collapsed; })
+			[
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.95f)).Padding(8.f)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, 6.f)
+					[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 12)).Text(FText::FromString(TEXT("Settings"))) ]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SBox).WidthOverride(150.f)
+						[
+							SNew(SButton).IsFocusable(false).HAlign(HAlign_Center).ContentPadding(8.f)
+							.OnClicked_Lambda([Self]()
+							{
+								if (TSharedPtr<FPlayerHud> Hud = Self.Pin())
+								{
+									Hud->bSettings = false;
+									if (Hud->OnLogout) { Hud->OnLogout(); }
+								}
+								return FReply::Handled();
+							})
+							[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 12)).Text(FText::FromString(TEXT("Logout"))) ]
+						]
+					]
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+		[
+			SettingsButton
+		]
 	]
 	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 	[
@@ -680,6 +804,12 @@ void FPlayerHud::Build()
 	];
 }
 
+FText FPlayerHud::ItemName(int32 Id) const
+{
+	const FInfo* Item = Info.Find(Id);
+	return Item ? FText::FromString(Item->Name) : FText::Format(FText::FromString(TEXT("Item {0}")), Id);
+}
+
 void FPlayerHud::Attach()
 {
 	if (!GEngine || !GEngine->GameViewport)
@@ -713,6 +843,7 @@ void FPlayerHud::Hide()
 {
 	bOpen = false;
 	bStats = false;
+	bSettings = false;
 	Progress = FProgress();
 	Items.Reset();
 	Got.Reset();
@@ -725,6 +856,7 @@ void FPlayerHud::ToggleWindow()
 {
 	bOpen = !bOpen;
 	bStats = false;
+	bSettings = false;
 	Selected = 0;
 	Moving = 0;
 	if (bOpen)
@@ -740,6 +872,7 @@ void FPlayerHud::ToggleStats()
 {
 	bStats = !bStats;
 	bOpen = false;
+	bSettings = false;
 	if (bStats && OnOpenStats) { OnOpenStats(); }
 }
 
@@ -947,7 +1080,7 @@ void FPlayerHud::AddItem(int32 Index, int32 Count, const FItem& Item)
 		Got.Add(true); // an empty inventory is complete
 		return;
 	}
-	if (Got.Num() != Count)
+	if (Items.Num() != Count)
 	{
 		Items.Init(FItem(), Count);
 		Got.Init(false, Count);
@@ -965,7 +1098,7 @@ void FPlayerHud::FetchCatalogue()
 	bCatalogueAsked = true;
 	TWeakPtr<FPlayerHud> Self = AsShared();
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
-	Request->SetURL(ItemsUrl);
+	Request->SetURL(ClientEndpoint::LocalUrl(TEXT("http"), TEXT("/game/api/items")));
 	Request->SetVerb(TEXT("GET"));
 	Request->OnProcessRequestComplete().BindLambda([Self](FHttpRequestPtr, FHttpResponsePtr Response, bool bOk)
 	{
@@ -1006,7 +1139,8 @@ void FPlayerHud::FetchThumb(int32 ItemId)
 	Entry.bAsked = true;
 	TWeakPtr<FPlayerHud> Self = AsShared();
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
-	Request->SetURL(FString::Printf(TEXT("%s/%d/thumb"), ItemsUrl, ItemId));
+	const FString Path = FString::Printf(TEXT("/game/api/items/%d/thumb"), ItemId);
+	Request->SetURL(ClientEndpoint::LocalUrl(TEXT("http"), *Path));
 	Request->SetVerb(TEXT("GET"));
 	Request->OnProcessRequestComplete().BindLambda([Self, ItemId](FHttpRequestPtr, FHttpResponsePtr Response, bool bOk)
 	{

@@ -47,9 +47,12 @@ public:
 	struct FProgress { int32 Level = 0; uint32 Exp = 0, ExpNext = 0; int32 Attribute[3] = { 0, 0, 0 }; int32 Points = 0; };
 	void SetProgress(const FProgress& New) { Progress = New; }
 	int32 Level() const { return Progress.Level; }
+	FText ItemName(int32 Id) const;
 
 	/** The stats window opened; the player spent points (attribute 0 strength, 1 agility, 2 energy). */
 	TFunction<void()> OnOpenStats;
+	/** Logout from the settings menu: the owner goes to the login page. */
+	TFunction<void()> OnLogout;
 	TFunction<void(int32 Attribute, int32 Count)> OnAddStat;
 
 	/** Puts the widgets on the screen (once per level: loading a level clears the screen). */
@@ -81,6 +84,7 @@ private:
 	TSharedRef<SWidget> BuildStatsWindow();
 	FProgress Progress;
 	bool bStats = false;
+	bool bSettings = false;
 	const FItem* WornIn(const FString& Slot) const;
 	const FItem* Find(uint32 InstanceId) const;
 	FText Describe() const;
@@ -119,4 +123,5 @@ private:
 	friend class SEquipmentPanel;
 	friend class SStatBox;
 	friend class SStatsButton;
+	friend class SSettingsButton;
 };

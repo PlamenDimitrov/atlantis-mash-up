@@ -31,6 +31,7 @@ export const routes: Routes = [
   { path: 'bots', children: [] },
   { path: 'mobs', children: [] },
   { path: 'skills', children: [] },
+  { path: 'network', children: [] },
   { path: 'map', children: [] },
   { path: 'items', children: [{ path: ':itemId', children: [] }] },
   { path: '**', redirectTo: 'users' },

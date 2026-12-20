@@ -63,6 +63,10 @@ export class GameDetailPage {
     { path: 'pvp-modes', label: 'PVP Modes' },
     { path: 'stat-progress', label: 'Stats Progress' },
     { path: 'talent-tree', label: 'Talent Tree' },
+    { path: 'quests', label: 'Quests' },
+    { path: 'pots', label: 'Pots' },
+    { path: 'currency-system', label: 'Currency System' },
+    { path: 'daily-engagement', label: 'Daily Engagement' },
     { path: 'details', label: 'Details' }
   ];
 

@@ -15,6 +15,8 @@ class FPlayerHud;
 class FQualityPreset;
 class SEditableTextBox;
 class SVerticalBox;
+class ACityNpc;
+namespace GameProtocol { struct FVaultItem; }
 template <typename ItemType> class SComboBox;
 
 /**
@@ -42,6 +44,10 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual bool IsTickable() const override { return !IsTemplate(); }
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UServerLink, STATGROUP_Tickables); }
+	bool IsClientScreen() const;
+	bool CanTravel() const;
+	bool TravelToMap(uint8 MapId);
+	void InteractWith(ACityNpc& Npc);
 
 private:
 	enum class EState : uint8 { Offline, LoggingIn, Choosing, TryingUdp, TryingTcp, Online };
@@ -56,6 +62,11 @@ private:
 	void BuildPanel();
 	void KeepPanelOnScreen();
 	void RebuildHeroList();
+	void OpenClient();
+	void TickClientScreen();
+	void RebuildClientRoster();
+	TSharedRef<SWidget> BuildClientScreen();
+	void CloseClientScreen();
 	TSharedRef<SWidget> BuildLoginTab();
 	TSharedRef<SWidget> BuildEnvironmentTab();
 	TSharedRef<SWidget> BuildHeroTab();
@@ -110,6 +121,38 @@ private:
 	TSharedPtr<FPlayerHud> Hud;
 	double LastInventoryAsk = 0;
 	TSharedPtr<SEditableTextBox> UsernameBox, PasswordBox;
+	TSharedPtr<SEditableTextBox> ClientAccount, ClientPassword;
+	TSharedPtr<SVerticalBox> ClientRoster;
+	TSharedPtr<SWidget> ClientScreen;
+	TWeakObjectPtr<UWorld> ClientScreenWorld;
+	bool bClientMode = false;
+	bool bClientEntering = false;
+	/** The character marked on the selection page; Enter world takes it. */
+	uint32 ClientPick = 0;
+	void EnterWorld();
+	bool bClientMenuTravel = false;
+	bool bClientScreenAttached = false;
+	uint8 ActiveMapId = 0;
+	uint8 RequestedMap = 0;
+	double MapRequestedAt = 0, MapLastSent = 0;
+	void SendMapTravel();
+	void TickCity(double Now);
+	void CloseDialogue();
+	void AskVault(uint32 InstanceId = 0, bool bDeposit = false);
+	void ReceiveVault(const GameProtocol::FVaultItem& Entry);
+	void PopulateVault();
+	TWeakObjectPtr<UWorld> NpcWorld;
+	TWeakObjectPtr<ACityNpc> DialogueNpc;
+	TSharedPtr<SWidget> DialogueWidget;
+	TSharedPtr<SVerticalBox> VaultBag, VaultStorage;
+	FText VaultStatus;
+	struct FVaultEntry { uint32 Id = 0; uint16 Item = 0, Quantity = 0; bool bStored = false; };
+	TArray<FVaultEntry> VaultEntries;
+	TBitArray<> VaultReceived;
+	uint32 VaultRequest = 0;
+	TArray<uint8> VaultPacket;
+	double VaultSentAt = 0, VaultStartedAt = 0;
+	bool bNpcTouchDown = false;
 	TArray<TSharedPtr<uint32>> HeroOptions;
 	TSharedPtr<SComboBox<TSharedPtr<uint32>>> HeroCombo;
 	/** The development quality presets (the button under the debug menu), and the pawn they were last applied to. */

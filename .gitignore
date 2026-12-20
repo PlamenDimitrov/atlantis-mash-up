@@ -43,3 +43,15 @@ game/characters/manny/SKM_Manny_Simple.fbx
 
 # third-party reference code (MU Immortal client Lua, OpenMU server)
 arpg-design-workbench/real game code/
+
+# ---- Packaged game builds (made by package/build.ps1) ----
+package/out/
+
+# WSM build output
+wsm/bin/
+wsm/obj/
+wsm/out/
+
+# This PC's own certificate authority
+wsm/certs/
+unreal/AtlantisMashUp/Content/Certificates/

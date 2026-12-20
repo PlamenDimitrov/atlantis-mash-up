@@ -5,12 +5,13 @@ import { NavigationEnd, Router } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import { MapPage } from './map.page';
 import { MobsPage } from './mobs.page';
+import { NetworkPage } from './network.page';
 import { SkillsPage } from './skills.page';
 import { AdminApi, Carried, Hero, Item, Meta, NewHero, Slot, User } from './admin-api';
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, MobsPage, MapPage, SkillsPage],
+  imports: [FormsModule, MobsPage, MapPage, SkillsPage, NetworkPage],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './app.html',
   host: { '(document:keydown.escape)': 'closeModal()' },
@@ -19,7 +20,7 @@ export class App {
   private readonly api = inject(AdminApi);
   private readonly router = inject(Router);
 
-  readonly tab = signal<'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills'>('users');
+  readonly tab = signal<'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills' | 'network'>('users');
   readonly slots: Slot[] = ['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND', 'POTION'];
   readonly bots = signal<Hero[]>([]);
   /** Ids of the ticked bots. */
@@ -51,11 +52,11 @@ export class App {
     () => this.meta().maxHeroes - (this.selected()?.heroes.length ?? 0),
   );
 
-  show(tab: 'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills'): void {
+  show(tab: 'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills' | 'network'): void {
     void this.router.navigate([tab]);
   }
 
-  private applyTab(tab: 'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills'): void {
+  private applyTab(tab: 'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills' | 'network'): void {
     this.tab.set(tab);
     this.confirming.set('');
     this.message.set(null);
@@ -126,7 +127,7 @@ export class App {
   private apply(): void {
     const root = this.router.parseUrl(this.router.url).root.children['primary'];
     const part = root?.segments.map((x) => x.path) ?? [];
-    const tab = part[0] === 'bots' || part[0] === 'items' || part[0] === 'mobs' || part[0] === 'map' || part[0] === 'skills' ? part[0] : 'users';
+    const tab = part[0] === 'bots' || part[0] === 'items' || part[0] === 'mobs' || part[0] === 'map' || part[0] === 'skills' || part[0] === 'network' ? part[0] : 'users';
     const number = (text: string | undefined) => (text && /^\d+$/.test(text) ? Number(text) : null);
     if (this.tab() !== tab) this.applyTab(tab);
     if (tab === 'items') {
@@ -180,7 +181,27 @@ export class App {
     void this.router.navigate(id == null ? ['users'] : ['users', id]);
   }
 
+  /** What is typed on the user's page; null: the name is untouched. An empty password keeps the old one. */
+  readonly editName = signal<string | null>(null);
+  readonly editPassword = signal('');
+
+  userChanged(user: User): boolean {
+    return (this.editName() ?? user.username) !== user.username || this.editPassword() !== '';
+  }
+
+  saveUser(user: User): Promise<void> {
+    const name = (this.editName() ?? user.username).trim();
+    const password = this.editPassword();
+    return this.change(password ? `${name} saved with a new password` : `${name} saved`, async () => {
+      await firstValueFrom(this.api.editUser(user.id, name, password));
+      this.editName.set(null);
+      this.editPassword.set('');
+    });
+  }
+
   private applySelect(id: number | null): void {
+    this.editName.set(null);
+    this.editPassword.set('');
     this.selectedId.set(id);
     this.openHeroId.set(null);
     this.confirming.set('');
@@ -258,12 +279,17 @@ export class App {
     this.confirming.set('');
   }
 
+  /** As the server counts them: 5 a level, on top of the 170 a new hero starts with. */
+  freePoints(h: Hero): number {
+    return Math.max(0, 5 * (h.level - 1) + 170 - h.strength - h.agility - h.energy);
+  }
+
   saveHero(): Promise<void> {
     const hero = this.editHero();
     if (!hero) return Promise.resolve();
-    const { mapId, tileX, tileY, level, maxHp, hp, maxMana, mana } = hero;
+    const { mapId, tileX, tileY, level, maxHp, hp, maxMana, mana, strength, agility, energy } = hero;
     return this.run(async () => {
-      await firstValueFrom(this.api.setStats(hero.id, { level, maxHp, hp, maxMana, mana }));
+      await firstValueFrom(this.api.setStats(hero.id, { level, maxHp, hp, maxMana, mana, strength, agility, energy }));
       await firstValueFrom(this.api.moveHero(hero.id, { mapId, tileX, tileY, level }));
       await this.load();
       this.message.set({ text: `${hero.name} saved`, error: false });

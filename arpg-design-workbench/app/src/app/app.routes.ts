@@ -16,6 +16,10 @@ export const routes: Routes = [
       { path: 'pvp-modes', loadComponent: () => import('./pages/game-pvp-modes.tab').then(m => m.GamePvpModesTab) },
       { path: 'stat-progress', loadComponent: () => import('./pages/game-stat-progress.tab').then(m => m.GameStatProgressTab) },
       { path: 'talent-tree', loadComponent: () => import('./pages/game-talent-tree.tab').then(m => m.GameTalentTreeTab) },
+      { path: 'quests', loadComponent: () => import('./pages/game-research.tab').then(m => m.GameResearchTab) },
+      { path: 'pots', loadComponent: () => import('./pages/game-research.tab').then(m => m.GameResearchTab) },
+      { path: 'currency-system', loadComponent: () => import('./pages/game-research.tab').then(m => m.GameResearchTab) },
+      { path: 'daily-engagement', loadComponent: () => import('./pages/game-research.tab').then(m => m.GameResearchTab) },
       { path: 'details', loadComponent: () => import('./pages/game-details.tab').then(m => m.GameDetailsTab) }
     ]
   },

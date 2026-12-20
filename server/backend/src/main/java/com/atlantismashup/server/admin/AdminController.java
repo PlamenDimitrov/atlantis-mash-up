@@ -90,6 +90,12 @@ class AdminController {
         return Map.of("id", service.addUser(user));
     }
 
+    @PutMapping("/users/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void editUser(@PathVariable long id, @Valid @RequestBody AdminModel.UserEdit edit) {
+        service.editUser(id, edit);
+    }
+
     @DeleteMapping("/users/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void deleteUser(@PathVariable long id) {

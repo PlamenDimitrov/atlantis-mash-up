@@ -1,25 +1,27 @@
 # Server
 
-Backend for Atlantis MashUp. **Status: admin page, game login, online status and movement work, on this PC only. No encryption, other players, combat or bots yet.**
+Backend for Atlantis MashUp. The development server runs on this PC and supports multiplayer over UDP with TCP fallback.
 
 ## Test from Unreal
 
-Start `start-backend.bat`, open the Unreal project, press Play, and use the panel below the AIM and HERO buttons: **Connect** logs in and lists your characters, and clicking one loads its map and places it on its tile. The panel remembers the username and password on this PC.
+Start `start-backend.bat`, open the Unreal project, and press Play. In **Debug menu → Client**, sign in with an account from the admin page and select a character to enter the world. The client screen keeps the password out of saved settings. To connect Unreal to a different local server port, launch it with `-AtlantisPort=<port>`.
+
+The minimap’s **Destinations** list travels to each map’s arrival point. Talk to Commander Kaelen near the Land City arrival point. Vault keepers in Land City and Water City I can move backpack items into the character’s 80-slot vault and return them at either city.
 
 Heroes in the world are held in memory and written to the database when they leave and every 30 seconds.
 
 ## Run it (development)
 
-Docker Desktop must be running. Then start, each in its own window:
+Docker Desktop must be running.
 
-1. `start-backend.bat`: database and Java server, http://127.0.0.1:8095
-2. `start-admin-ui.bat`: admin page, **http://127.0.0.1:4215**
+1. `start-backend.bat`: builds and starts the database and the Java server in Docker, http://127.0.0.1:8095. They keep running after the window closes. Run it again after changing server code. Log: `docker logs -f atlantis_backend`; stop: `docker compose stop` in this folder.
+2. `start-admin-ui.bat` (or `sh admin-ui/start.sh` in Git Bash): admin page, **http://127.0.0.1:4215**
 
 | Folder | What |
 |---|---|
 | `backend/` | Java 25, Spring Boot 4.2, Gradle. Database changes are Flyway files in `src/main/resources/db/migration/`; never edit one that has already run, add the next |
 | `admin-ui/` | Angular 22 on Node 24 LTS. The start script picks Node 24 itself; for other commands in this folder run `nvm use 24.22.3` first (this switches Node for the whole PC; `nvm use 22.14.0` switches back) |
-| `compose.yaml` | PostgreSQL 17 in Docker, port 5440, data kept in the volume `atlantis_db` |
+| `compose.yaml` | PostgreSQL 17 (port 5440, data kept in the volume `atlantis_db`) and the server (`backend/Dockerfile`, heap limited to 256 MB), both restarted by Docker |
 
 **The admin page has no login.** It answers only on this PC. It must get a login before it is ever put on a rented server.
 
