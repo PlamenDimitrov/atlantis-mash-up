@@ -34,7 +34,7 @@ base.PALETTE.append(("g0_leather", (118, 78, 48), 0))
 base.PALETTE.append(("g0_trim", (64, 40, 26), 0))
 # Parts of the head that are worn, not grown.
 HELM = {"rifle": ("Helmet", "BrowPlate", "Goggle", "WingRoot", "Feather"), "mage": ("Tiara",),
-        "medic": ("HairBand",), "warrior": ()}[HERO]
+        "medic": ("HairBand",), "warrior": ("Helm",)}[HERO]
 SKIN_PARTS = ("Thigh", "Calf", "UpperArm", "Forearm", "Neck")     # existing parts that are bare skin when skin coloured
 
 
@@ -204,9 +204,36 @@ def make_item(subset, name, arm):
     return mesh
 
 
+def warrior_helm():
+    """The warrior's helm (his model has none): a bronze dome over the skull, gold rim and nose guard, a crest and two horns."""
+    dome = base.add_part("sphere", "HelmDome", (0, 0.016, 1.738), (0.114, 0.124, 0.108))
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bm = bmesh.new()
+    bm.from_mesh(dome.data)
+    cut = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 1.730),
+                                 plane_no=(0, 0, 1), clear_inner=True)["geom_cut"]
+    bmesh.ops.holes_fill(bm, edges=[e for e in cut if isinstance(e, bmesh.types.BMEdge)])
+    bm.to_mesh(dome.data)
+    bm.free()
+    out = [(dome, colour("bronze"), "head")]
+    rim = base.add_part("torus", "HelmRim", (0, 0.016, 1.732), (1, 1.085, 1), major_radius=0.113, minor_radius=0.012)
+    out.append((rim, colour("gold"), "head"))
+    nose = base.add_part("cube", "HelmNose", (0, -0.121, 1.708), (0.011, 0.008, 0.034))
+    out.append((nose, colour("gold"), "head"))
+    crest = base.add_part("sphere", "HelmCrest", (0, 0.025, 1.840), (0.016, 0.105, 0.045))
+    out.append((crest, colour("teal"), "head"))
+    for x in (-1, 1):
+        horn = base.add_part("cone", f"HelmHorn{x}", (x * 0.142, 0.005, 1.800), (1, 1, 1), rot=(0, math.radians(x * 48), 0),
+                             radius1=0.030, radius2=0.002, depth=0.125)
+        out.append((horn, colour("gold"), "head"))
+    return out
+
+
 def main():
     base.clear_scene()
     parts = hero.build_parts()
+    if HERO == "warrior":
+        parts += warrior_helm()
     if HERO == "medic":     # the drone is a separate prop
         for obj, _, bone in parts:
             if bone == "drone":

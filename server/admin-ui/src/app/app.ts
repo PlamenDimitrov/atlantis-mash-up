@@ -3,11 +3,14 @@ import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@a
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
+import { MapPage } from './map.page';
+import { MobsPage } from './mobs.page';
+import { SkillsPage } from './skills.page';
 import { AdminApi, Carried, Hero, Item, Meta, NewHero, Slot, User } from './admin-api';
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule],
+  imports: [FormsModule, MobsPage, MapPage, SkillsPage],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './app.html',
   host: { '(document:keydown.escape)': 'closeModal()' },
@@ -16,7 +19,7 @@ export class App {
   private readonly api = inject(AdminApi);
   private readonly router = inject(Router);
 
-  readonly tab = signal<'users' | 'bots' | 'items'>('users');
+  readonly tab = signal<'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills'>('users');
   readonly slots: Slot[] = ['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND', 'POTION'];
   readonly bots = signal<Hero[]>([]);
   /** Ids of the ticked bots. */
@@ -48,11 +51,11 @@ export class App {
     () => this.meta().maxHeroes - (this.selected()?.heroes.length ?? 0),
   );
 
-  show(tab: 'users' | 'bots' | 'items'): void {
+  show(tab: 'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills'): void {
     void this.router.navigate([tab]);
   }
 
-  private applyTab(tab: 'users' | 'bots' | 'items'): void {
+  private applyTab(tab: 'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills'): void {
     this.tab.set(tab);
     this.confirming.set('');
     this.message.set(null);
@@ -123,7 +126,7 @@ export class App {
   private apply(): void {
     const root = this.router.parseUrl(this.router.url).root.children['primary'];
     const part = root?.segments.map((x) => x.path) ?? [];
-    const tab = part[0] === 'bots' || part[0] === 'items' ? part[0] : 'users';
+    const tab = part[0] === 'bots' || part[0] === 'items' || part[0] === 'mobs' || part[0] === 'map' || part[0] === 'skills' ? part[0] : 'users';
     const number = (text: string | undefined) => (text && /^\d+$/.test(text) ? Number(text) : null);
     if (this.tab() !== tab) this.applyTab(tab);
     if (tab === 'items') {

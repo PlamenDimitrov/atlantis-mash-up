@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class GameItemsController {
 
-    record ItemInfo(int id, String name, String slot, String heroClass, int grade, int width, int height, long picture) {}
+    record ItemInfo(int id, String name, String slot, String heroClass, int grade, int width, int height, long picture, int dmg, int armor) {}
 
     private final JdbcClient db;
 
@@ -28,11 +28,11 @@ class GameItemsController {
     @GetMapping("/game/api/items")
     List<ItemInfo> items() {
         return db.sql("""
-                SELECT id, name, slot, hero_class, grade, width, height,
+                SELECT id, name, slot, hero_class, grade, width, height, dmg, armor,
                        coalesce(extract(epoch from image_at) * 1000, 0)::bigint AS picture FROM item ORDER BY id""")
                 .query((rs, n) -> new ItemInfo(rs.getInt("id"), rs.getString("name"), rs.getString("slot"),
                         rs.getString("hero_class"), rs.getInt("grade"), rs.getInt("width"), rs.getInt("height"),
-                        rs.getLong("picture"))).list();
+                        rs.getLong("picture"), rs.getInt("dmg"), rs.getInt("armor"))).list();
     }
 
     @GetMapping("/game/api/items/{id}/thumb")

@@ -10,13 +10,20 @@ class APawn;
  */
 namespace OtherHeroes
 {
-	/** One report about one hero, in client tiles. Own is the player's hero, used as the pattern. */
-	/** Gait: 0 running, 1 walking (half the speed). */
-	void Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntPoint Tile, FIntPoint Goal, uint8 Gait, uint8 Costume);
-	/** Puts every hero shown into the costume (0 leather, 1 grade 1). */
-	void Dress(uint8 Costume);
+	/** One report about a hero: it appears, walks towards its goal, and wears what the server says. */
+	void Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntPoint Tile, FIntPoint Goal, uint8 Gait, uint32 Gear);
 	/** Removes the ones the server has stopped mentioning. */
 	void Tick();
+	/** A shown hero, for picking and focusing: where its feet are and its class (0 rifle, 1 mage, 2 warrior, 3 medic). */
+	struct FView { uint32 Id; FVector Location; FVector Feet; uint8 HeroClass; };
+	void Visible(TArray<FView>& Out);
+	/** The shown heroes' pawns, and a number that changes when one appears, leaves or changes clothes. */
+	void Pawns(TArray<APawn*>& Out);
+	uint32 Revision();
+	/** The shown hero with this id, or null. */
+	APawn* Find(uint32 Id);
+	/** Whether another hero stands on the tile (two heroes never share one; monsters do not count). */
+	bool Occupies(const UWorld* World, int32 X, int32 Y);
 	void Remove(uint32 Id);
 	void Clear();
 }

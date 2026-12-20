@@ -72,6 +72,71 @@ export interface Carried {
   y: number | null;
 }
 
+export interface SkillRank {
+  rank: number;
+  cooldownMs: number;
+  damageMultiplier: number;
+  /** Hundredths of a tile. */
+  castRangeCentitiles: number;
+  effectRadiusCentitiles: number;
+  heroes: string[];
+}
+
+export interface Skill {
+  id: number;
+  code: string;
+  name: string;
+  heroClass: string;
+  ranks: SkillRank[];
+}
+
+export interface Mob {
+  id: number;
+  code: string;
+  name: string;
+  region: string;
+  level: number;
+  maxHp: number;
+  armor: number;
+  dmgMin: number;
+  dmgMax: number;
+  hitChance: number;
+  attackSpeed: number;
+  attackRange: number;
+  mapId: number;
+  spawnX: number;
+  spawnY: number;
+  spawnRadius: number;
+  spawnCount: number;
+  respawnSeconds: number;
+  /** How many of this mob stand in the world right now. */
+  alive: number;
+  goldMax: number;
+  expReward: number;
+}
+
+/** Somebody on a map: a player ("ONLINE"), a "BOT", or a hero nobody plays ("OFFLINE"). */
+export interface Figure {
+  id: number;
+  name: string;
+  heroClass: string;
+  mapId: number;
+  x: number;
+  y: number;
+  kind: 'ONLINE' | 'BOT' | 'OFFLINE';
+}
+
+export interface MobFigure {
+  id: number;
+  typeId: number;
+  mapId: number;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  alive: boolean;
+}
+
 export interface User {
   id: number;
   username: string;
@@ -93,6 +158,10 @@ export class AdminApi {
     this.http.post<Hero>(`${this.base}/users/${userId}/characters`, hero);
   moveHero = (id: number, to: Position) =>
     this.http.put<void>(`${this.base}/characters/${id}/position`, to);
+  skills = () => this.http.get<Skill[]>(`${this.base}/skills`);
+  mobs = () => this.http.get<Mob[]>(`${this.base}/mobs`);
+  world = (mapId: number) => this.http.get<{ heroes: Figure[]; mobs: MobFigure[] }>(`${this.base}/world?mapId=${mapId}`);
+  walkmap = (mapId: number) => this.http.get(`${this.base}/maps/${mapId}/walkmap`, { responseType: 'arraybuffer' });
   bots = () => this.http.get<Hero[]>(`${this.base}/bots`);
   addBots = (count: number, mapId: number | null) =>
     this.http.post<{ count: number }>(`${this.base}/bots`, { count, mapId });

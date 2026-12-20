@@ -17,9 +17,11 @@ namespace
 		TWeakObjectPtr<ACharacter> Pawn;
 		uint16 Seq = 0;
 		uint8 HeroClass = 0;
+		uint32 Gear = 0;
 		double Heard = 0;
 	};
 	TMap<uint32, FOther> Others;
+	uint32 Changes = 0;
 
 	int32 Read(const APawn& Pawn, const TCHAR* Name)
 	{
@@ -63,7 +65,7 @@ namespace
 		Pawn.SetActorLocation(Location, false, nullptr, ETeleportType::TeleportPhysics);
 	}
 
-	ACharacter* Spawn(const APawn& Own, uint8 HeroClass, FIntPoint Tile, uint8 Costume)
+	ACharacter* Spawn(const APawn& Own, uint8 HeroClass, FIntPoint Tile, uint32 Gear)
 	{
 		FActorSpawnParameters Params;
 		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -79,13 +81,13 @@ namespace
 		{
 			Call(*Pawn, Classes[HeroClass], nullptr, 0);
 		}
-		UHeroGear::Dress(*Pawn, HeroClass, Costume);
+		UHeroGear::Dress(*Pawn, HeroClass, Gear);
 		Place(*Pawn, Tile);
 		return Pawn;
 	}
 }
 
-void OtherHeroes::Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntPoint Tile, FIntPoint Goal, uint8 Gait, uint8 Costume)
+void OtherHeroes::Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntPoint Tile, FIntPoint Goal, uint8 Gait, uint32 Gear)
 {
 	FOther& Other = Others.FindOrAdd(Id);
 	ACharacter* Pawn = Other.Pawn.Get();
@@ -99,11 +101,20 @@ void OtherHeroes::Seen(APawn& Own, uint32 Id, uint16 Seq, uint8 HeroClass, FIntP
 	if (!Pawn || Pawn->GetWorld() != Own.GetWorld())
 	{
 		Other.HeroClass = HeroClass;
-		Other.Pawn = Pawn = Spawn(Own, HeroClass, Tile, Costume);
+		Other.Gear = Gear;
+		Other.Pawn = Pawn = Spawn(Own, HeroClass, Tile, Gear);
 		if (!Pawn)
 		{
 			return;
 		}
+		++Changes;
+	}
+
+	if (Other.Gear != Gear)
+	{
+		Other.Gear = Gear;
+		++Changes;
+		UHeroGear::Dress(*Pawn, HeroClass, Gear);
 	}
 
 	// It walks at the speed the other player chose: the hero Blueprint's RunningSpeed, or half of it.
@@ -143,19 +154,56 @@ void OtherHeroes::Tick()
 				Pawn->Destroy();
 			}
 			It.RemoveCurrent();
+			++Changes;
 		}
 	}
 }
 
-void OtherHeroes::Dress(uint8 Costume)
+void OtherHeroes::Visible(TArray<FView>& Out)
 {
-	for (TPair<uint32, FOther>& Pair : Others)
+	for (const TPair<uint32, FOther>& Pair : Others)
+	{
+		if (const ACharacter* Pawn = Pair.Value.Pawn.Get())
+		{
+			const FVector At = Pawn->GetActorLocation();
+			Out.Add({ Pair.Key, At, At - FVector(0, 0, Pawn->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), Pair.Value.HeroClass });
+		}
+	}
+}
+
+void OtherHeroes::Pawns(TArray<APawn*>& Out)
+{
+	for (const TPair<uint32, FOther>& Pair : Others)
 	{
 		if (ACharacter* Pawn = Pair.Value.Pawn.Get())
 		{
-			UHeroGear::Dress(*Pawn, Pair.Value.HeroClass, Costume);
+			Out.Add(Pawn);
 		}
 	}
+}
+
+uint32 OtherHeroes::Revision()
+{
+	return Changes;
+}
+
+APawn* OtherHeroes::Find(uint32 Id)
+{
+	const FOther* Other = Others.Find(Id);
+	return Other ? Other->Pawn.Get() : nullptr;
+}
+
+bool OtherHeroes::Occupies(const UWorld* World, int32 X, int32 Y)
+{
+	for (const TPair<uint32, FOther>& Pair : Others)
+	{
+		const ACharacter* Pawn = Pair.Value.Pawn.Get();
+		if (Pawn && Pawn->GetWorld() == World && Read(*Pawn, TEXT("TileX")) == X && Read(*Pawn, TEXT("TileY")) == Y)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 void OtherHeroes::Remove(uint32 Id)
@@ -164,6 +212,7 @@ void OtherHeroes::Remove(uint32 Id)
 	if (Others.RemoveAndCopyValue(Id, Other) && Other.Pawn.IsValid())
 	{
 		Other.Pawn->Destroy();
+		++Changes;
 	}
 }
 
@@ -177,4 +226,5 @@ void OtherHeroes::Clear()
 		}
 	}
 	Others.Reset();
+	++Changes;
 }

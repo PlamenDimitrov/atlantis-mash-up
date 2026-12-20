@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Engine/TimerHandle.h"
 #include "HeroGear.generated.h"
 
 class APawn;
@@ -24,8 +25,13 @@ class UHeroGear : public UActorComponent
 	GENERATED_BODY()
 
 public:
-	/** Hero class: 0 rifle, 1 mage, 2 warrior, 3 medic. Costume: 0 basic leather (grade 0), 1 grade 1. */
-	static void Dress(APawn& Pawn, uint8 HeroClass, uint8 Costume);
+	/**
+	 * Hero class: 0 rifle, 1 mage, 2 warrior, 3 medic. Gear, as the server says: the grade worn in each place, 4 bits each
+	 * from the lowest (helm, armor, gloves, pants, boots, weapon, second hand); 0 is the basic leather clothes.
+	 */
+	static void Dress(APawn& Pawn, uint8 HeroClass, uint32 Gear);
+	/** A revolver shot: takes it from the holster, points it at the target for a moment and puts it back. */
+	static void Draw(APawn& Pawn, const FVector& Target);
 
 	/**
 	 * Swimming swaps the hero's animation Blueprint for the shared swimming one (ABP_HeroSwim) and back to the hero's
@@ -37,7 +43,18 @@ private:
 	UPROPERTY(Transient)
 	TSubclassOf<UAnimInstance> LandAnim;
 
-	void Apply(APawn& Pawn, uint8 HeroClass, uint8 Costume);
+	void Apply(APawn& Pawn, uint8 HeroClass, uint32 Gear);
+	/** Shows or removes the belt holster with the revolver in it. */
+	void Belt(APawn& Pawn, bool bWorn);
+	void PutBack();
+
+	/**
+	 * The second hand, as plain meshes. Rifle: the holster and the revolver, moved from the belt to the hand.
+	 * The other heroes: Holster is their shield on the left forearm.
+	 */
+	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Holster;
+	UPROPERTY() TObjectPtr<class UStaticMeshComponent> Revolver;
+	FTimerHandle PutBackTimer;
 
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<USkeletalMeshComponent>> Slots;

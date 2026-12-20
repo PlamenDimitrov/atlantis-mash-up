@@ -1,5 +1,8 @@
 #include "ServerLink.h"
 
+#include "MobSpots.h"
+#include "QualityPreset.h"
+
 #include "GameProtocol.h"
 #include "HeroGear.h"
 #include "PlayerHud.h"
@@ -11,11 +14,16 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "HttpModule.h"
 #include "Kismet/GameplayStatics.h"
 #include "OtherHeroes.h"
+#include "HeroFx.h"
+#include "Mobs.h"
+#include "TapShield.h"
+#include "GameFramework/PlayerController.h"
 #include "IWebSocket.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
@@ -92,6 +100,17 @@ void UServerLink::Deinitialize()
 		GEngine->GameViewport->RemoveViewportWidgetContent(Panel.ToSharedRef());
 	}
 	Panel.Reset();
+	if (Overlay && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(Overlay.ToSharedRef());
+	}
+	if (PadWidget && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(PadWidget.ToSharedRef());
+	}
+	PadWidget.Reset();
+	Overlay.Reset();
+	Quality.Reset();     // puts the screen settings back
 	Super::Deinitialize();
 }
 
@@ -113,9 +132,33 @@ void UServerLink::KeepPanelOnScreen()
 	{
 		Hud = MakeShared<FPlayerHud>();
 		Hud->OnOpenInventory = [this]() { Send(GameProtocol::FInventoryRequest().Write()); };
+		Hud->OnOpenStats = [this]() { Send(GameProtocol::FStatsRequest().Write()); };
+		Hud->OnAddStat = [this](int32 Attribute, int32 Count)
+		{
+			GameProtocol::FAddStat Add;
+			Add.Stat = static_cast<uint8>(Attribute);
+			Add.Count = static_cast<uint8>(Count);
+			Send(Add.Write());
+		};
+		Hud->OnMoveItem = [this](uint32 Item, int32 X, int32 Y)
+		{
+			GameProtocol::FMoveItem Move;
+			Move.InstanceId = Item;
+			Move.X = static_cast<uint8>(X);
+			Move.Y = static_cast<uint8>(Y);
+			Send(Move.Write());
+		};
+		Hud->OnEquipItem = [this](uint32 Item, bool bOn)
+		{
+			GameProtocol::FEquipItem Equip;
+			Equip.InstanceId = Item;
+			Equip.On = bOn ? 1 : 0;
+			Send(Equip.Write());
+		};
 	}
 	if (State == EState::Online) { Hud->Attach(); } // the screen was cleared by the level change
 	PanelWorld = Current;
+	RefreshQuality();
 }
 
 void UServerLink::SaveSettings() const
@@ -126,7 +169,6 @@ void UServerLink::SaveSettings() const
 	GConfig->SetFloat(ConfigSection, TEXT("Yaw"), Yaw, GGameUserSettingsIni);
 	GConfig->SetFloat(ConfigSection, TEXT("Tilt"), Tilt, GGameUserSettingsIni);
 	GConfig->SetInt(ConfigSection, TEXT("Gait"), Gait, GGameUserSettingsIni);
-	GConfig->SetInt(ConfigSection, TEXT("GearGrade"), Costume, GGameUserSettingsIni);
 	GConfig->SetInt(ConfigSection, TEXT("TeleMap"), TeleMap, GGameUserSettingsIni);
 	GConfig->SetInt(ConfigSection, TEXT("TeleX"), TeleX, GGameUserSettingsIni);
 	GConfig->SetInt(ConfigSection, TEXT("TeleY"), TeleY, GGameUserSettingsIni);
@@ -168,13 +210,25 @@ void UServerLink::ApplySpeed() const
 	}
 }
 
-void UServerLink::ApplyCostume()
+void UServerLink::ApplyGear()
 {
 	if (APawn* Pawn = Hero())
 	{
-		if (State == EState::Online) { UHeroGear::Dress(*Pawn, HeroClass, Costume); }
+		if (State == EState::Online) { UHeroGear::Dress(*Pawn, HeroClass, Gear); }
 	}
-	OtherHeroes::Dress(Costume);
+	RefreshQuality();
+}
+
+void UServerLink::RefreshQuality()
+{
+	if (Quality)
+	{
+		QualityPawn = Hero();
+		QualityOthers = OtherHeroes::Revision();
+		TArray<APawn*> Others;
+		OtherHeroes::Pawns(Others);
+		Quality->Refresh(QualityPawn.Get(), Others);
+	}
 }
 
 void UServerLink::BuildPanel()
@@ -182,17 +236,15 @@ void UServerLink::BuildPanel()
 	FString Username, Password;
 	GConfig->GetString(ConfigSection, TEXT("Username"), Username, GGameUserSettingsIni);
 	GConfig->GetString(ConfigSection, TEXT("Password"), Password, GGameUserSettingsIni);
-	int32 SavedGait = 0, SavedCostume = 0;
+	int32 SavedGait = 0;
 	GConfig->GetBool(ConfigSection, TEXT("Expanded"), bExpanded, GGameUserSettingsIni);
 	GConfig->GetInt(ConfigSection, TEXT("Tab"), Tab, GGameUserSettingsIni);
 	GConfig->GetFloat(ConfigSection, TEXT("Zoom"), Zoom, GGameUserSettingsIni);
 	GConfig->GetFloat(ConfigSection, TEXT("Yaw"), Yaw, GGameUserSettingsIni);
 	GConfig->GetFloat(ConfigSection, TEXT("Tilt"), Tilt, GGameUserSettingsIni);
 	GConfig->GetInt(ConfigSection, TEXT("Gait"), SavedGait, GGameUserSettingsIni);
-	GConfig->GetInt(ConfigSection, TEXT("GearGrade"), SavedCostume, GGameUserSettingsIni);
 	Gait = SavedGait == 1 ? 1 : 0;
-	Costume = SavedCostume == 0 ? 0 : 1;
-	Tab = FMath::Clamp(Tab, 0, 2);
+	Tab = FMath::Clamp(Tab, 0, 3);
 	GConfig->GetInt(ConfigSection, TEXT("TeleMap"), TeleMap, GGameUserSettingsIni);
 	GConfig->GetInt(ConfigSection, TEXT("TeleX"), TeleX, GGameUserSettingsIni);
 	GConfig->GetInt(ConfigSection, TEXT("TeleY"), TeleY, GGameUserSettingsIni);
@@ -203,6 +255,7 @@ void UServerLink::BuildPanel()
 	TWeakObjectPtr<UServerLink> Self(this);
 	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 12);
 	const FLinearColor Selected(0.15f, 0.45f, 0.65f, 1.f), Idle(0.16f, 0.16f, 0.2f, 1.f);
+	Quality = MakeShared<FQualityPreset>();
 
 	UsernameBox = SNew(SEditableTextBox).HintText(FText::FromString(TEXT("Username"))).Text(FText::FromString(Username)).Font(Font);
 	PasswordBox = SNew(SEditableTextBox).HintText(FText::FromString(TEXT("Password"))).Text(FText::FromString(Password)).IsPassword(true).Font(Font);
@@ -264,10 +317,12 @@ void UServerLink::BuildPanel()
 	SAssignNew(Panel, SBox)
 	.HAlign(HAlign_Left)
 	.VAlign(VAlign_Top)
-	.Padding(FMargin(10.f, 8.f, 0.f, 0.f))
+	.Padding(FMargin(10.f, 110.f, 0.f, 0.f))
 	.Visibility(EVisibility::SelfHitTestInvisible)
 	[
 		SNew(SDPIScaler).DPIScale(1.4f)          // the whole debug window is 1.4x bigger
+		[
+		SNew(STapShield)
 		[
 		SNew(SBox).WidthOverride(340.f)
 		[
@@ -313,7 +368,8 @@ void UServerLink::BuildPanel()
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ TabButton(TEXT("Login"), 0) ]
 						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 2, 0) [ TabButton(TEXT("Environment"), 1) ]
-						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ TabButton(TEXT("Hero"), 2) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 2, 0) [ TabButton(TEXT("Hero"), 2) ]
+						+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ TabButton(TEXT("Quality"), 3) ]
 					]
 					+ SVerticalBox::Slot().AutoHeight()
 					[
@@ -333,8 +389,39 @@ void UServerLink::BuildPanel()
 						.Visibility_Lambda([Self]() { return Self.IsValid() && Self->Tab == 2 ? EVisibility::Visible : EVisibility::Collapsed; })
 						[ BuildHeroTab() ]
 					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SVerticalBox)
+						.Visibility_Lambda([Self]() { return Self.IsValid() && Self->Tab == 3 ? EVisibility::Visible : EVisibility::Collapsed; })
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
+						[
+							SNew(SButton)
+							.IsFocusable(false)
+							.HAlign(HAlign_Center)
+							.OnClicked_Lambda([Self]()
+							{
+								if (Self.IsValid() && Self->Quality)
+								{
+									TArray<APawn*> Others;
+									OtherHeroes::Pawns(Others);
+									Self->Quality->Cycle(Self->Hero(), Others);
+								}
+								return FReply::Handled();
+							})
+							[
+								SNew(STextBlock).Font(Font)
+								.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->Quality ? Self->Quality->Title() : FString()); })
+							]
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
+						[
+							SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 9)).ColorAndOpacity(FLinearColor::White)
+							.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->Quality ? Self->Quality->Readout() : FString()); })
+						]
+					]
 				]
 			]
+		]
 		]
 		]
 	];
@@ -424,20 +511,6 @@ TSharedRef<SWidget> UServerLink::BuildEnvironmentTab()
 			[ SNew(STextBlock).Font(Font).Text(FText::FromString(Text)) ];
 	};
 
-	auto CostumeButton = [Self, Font, Selected, Idle](const TCHAR* Text, uint8 Value)
-	{
-		return SNew(SButton)
-			.IsFocusable(false)
-			.HAlign(HAlign_Center)
-			.ButtonColorAndOpacity_Lambda([Self, Value, Selected, Idle]() { return Self.IsValid() && Self->Costume == Value ? Selected : Idle; })
-			.OnClicked_Lambda([Self, Value]()
-			{
-				if (Self.IsValid()) { Self->Costume = Value; Self->ApplyCostume(); Self->SaveSettings(); }
-				return FReply::Handled();
-			})
-			[ SNew(STextBlock).Font(Font).Text(FText::FromString(Text)) ];
-	};
-
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
 		[ Label([](UServerLink& L) { return FString::Printf(TEXT("Zoom %d%%"), FMath::RoundToInt(L.Zoom)); }) ]
@@ -467,14 +540,6 @@ TSharedRef<SWidget> UServerLink::BuildEnvironmentTab()
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ GaitButton(TEXT("Running"), 0) ]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ GaitButton(TEXT("Walking (half speed)"), 1) ]
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 2)
-		[ SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor::White).Text(FText::FromString(TEXT("Gear"))) ]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0, 0, 2, 0) [ CostumeButton(TEXT("Grade 0 (leather)"), 0) ]
-			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ CostumeButton(TEXT("Grade 1"), 1) ]
 		];
 }
 
@@ -612,6 +677,10 @@ void UServerLink::ChooseHero(uint32 Id)
 	}
 	CloseTransports();
 	OtherHeroes::Clear();
+	Mobs::Clear();
+	HeroFx::Clear();
+	TargetMob = TargetHero = 0;
+	bAttacking = false;
 	PendingPlace.Reset();
 	TravelTo.Reset();
 	Login(Id); // every entry uses a fresh session key
@@ -783,6 +852,10 @@ void UServerLink::Disconnect(const FString& Why)
 	bPickFirst = false;
 	CloseTransports();
 	OtherHeroes::Clear();
+	Mobs::Clear();
+	HeroFx::Clear();
+	TargetMob = TargetHero = 0;
+	bAttacking = false;
 	if (Hud) { Hud->Hide(); }
 	State = EState::Offline;
 	PendingPlace.Reset();
@@ -860,9 +933,12 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	if (Welcome.Read(Data, Length))
 	{
 		OtherHeroes::Remove(Welcome.HeroId); // it is the player now
+		TargetMob = TargetHero = 0;           // a new place (or a death): nothing is focused
+		bAttacking = false;
 		LastHeard = Now;
 		State = EState::Online;
 		HeroClass = Welcome.HeroClass;
+		MobSpots::CurrentMap = Welcome.MapId;
 		const FIntPoint Tile(Welcome.X - TileOffset, Welcome.Y - TileOffset);
 		PendingPlace = Tile;
 		SentGoal = Tile;
@@ -871,6 +947,8 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		{
 			Hud->SetHero(HeroName, HeroClassName(Welcome.HeroClass));
 			Hud->Attach();
+			for (double& Ready : SkillReadyAt) { Ready = 0; }
+			Send(GameProtocol::FStatsRequest().Write());     // for the points badge, and to see a level go up
 		}
 		SetStatus(FString::Printf(TEXT("%s in %s, over %s"), *HeroName, *MapName(Welcome.MapId), Udp ? TEXT("UDP") : TEXT("TCP")));
 		const FString Level = TEXT("L_") + MapName(Welcome.MapId);
@@ -907,6 +985,21 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	{
 		LastHeard = Now;
 		if (Hud) { Hud->SetVitals(Vitals.Hp, Vitals.MaxHp, Vitals.Mana, Vitals.MaxMana); }
+		if (Hud) { Hud->SetStats(Vitals.Dmg, Vitals.Armor); Hud->SetGold(Vitals.Gold); }
+		if (Gear != Vitals.Gear)
+		{
+			Gear = Vitals.Gear;
+			ApplyGear();
+		}
+		if (!Fight) { Fight = MakeShared<CombatOverlay::FState>(); }
+		Fight->HeroHp = Vitals.Hp;
+		Fight->HeroMaxHp = Vitals.MaxHp;
+		AttackReach = Vitals.AttackRange;
+		AttackSpeed = Vitals.AttackSpeed;
+	}
+	else if (GameProtocol::FMobSpot Spot; Spot.Read(Data, Length))
+	{
+		MobSpots::Add({ Spot.MapId, FIntPoint(Spot.X - TileOffset, Spot.Y - TileOffset), Spot.Tier, Spot.MinLevel, Spot.MaxLevel });
 	}
 	else if (GameProtocol::FInventoryItem Entry; Entry.Read(Data, Length) && State == EState::Online)
 	{
@@ -927,7 +1020,122 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		{
 			OtherHeroes::Seen(*Own, Actor.HeroId, Actor.Seq, Actor.HeroClass,
 				FIntPoint(Actor.X - TileOffset, Actor.Y - TileOffset),
-				FIntPoint(Actor.GoalX - TileOffset, Actor.GoalY - TileOffset), Actor.Gait, Costume);
+				FIntPoint(Actor.GoalX - TileOffset, Actor.GoalY - TileOffset), Actor.Gait, Actor.Gear);
+		}
+	}
+	else if (GameProtocol::FProgress Progress; Progress.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		if (Hud)
+		{
+			const bool bLevelUp = Progress.Gained > 0 && Hud->Level() > 0 && Progress.Level > Hud->Level();
+			Hud->SetProgress({ Progress.Level, Progress.Exp, Progress.ExpNext, { Progress.Strength, Progress.Agility, Progress.Energy }, Progress.Points });
+			if (APawn* Own = Hero(); Own && Progress.Gained > 0)
+			{
+				HeroFx::Note(*Own, FString::Printf(TEXT("+%u exp"), Progress.Gained), FLinearColor(0.6f, 0.8f, 1.f), 0.f);
+				if (bLevelUp) { HeroFx::Note(*Own, FString::Printf(TEXT("LEVEL UP! %d"), Progress.Level), FLinearColor(0.4f, 1.f, 0.4f), 45.f); }
+			}
+		}
+	}
+	else if (GameProtocol::FGoldDrop Drop; Drop.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		APawn* Own = Hero();
+		if (Own && TravelTo.IsEmpty() && !PendingPlace)
+		{
+			FVector At((Drop.X - TileOffset) * 100.0, (Drop.Y - TileOffset) * 100.0, Own->GetActorLocation().Z);
+			FHitResult Ground;
+			FCollisionQueryParams Params;
+			Params.AddIgnoredActor(Own);
+			if (Own->GetWorld()->LineTraceSingleByChannel(Ground, At + FVector(0, 0, 3000), At - FVector(0, 0, 3000), ECC_Visibility, Params))
+			{
+				At.Z = Ground.ImpactPoint.Z;
+			}
+			HeroFx::DropGold(*Own, At, Drop.Amount, Drop.PickMs / 1000.f);
+		}
+	}
+	else if (GameProtocol::FSkillCast Cast; Cast.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		APawn* Own = Hero();
+		APawn* Thrower = Cast.CasterId == HeroId ? Own : OtherHeroes::Find(Cast.CasterId);
+		if (Own && TravelTo.IsEmpty() && !PendingPlace)
+		{
+			FVector At((Cast.X - TileOffset) * 100.0, (Cast.Y - TileOffset) * 100.0, Own->GetActorLocation().Z);
+			FHitResult Ground;
+			FCollisionQueryParams Params;
+			Params.AddIgnoredActor(Own);
+			if (Own->GetWorld()->LineTraceSingleByChannel(Ground, At + FVector(0, 0, 3000), At - FVector(0, 0, 3000), ECC_Visibility, Params))
+			{
+				At.Z = Ground.ImpactPoint.Z;
+			}
+			const float Radius = Cast.Radius;          // hundredths of a tile are centimetres
+			const FVector From = Thrower ? Thrower->GetActorLocation() + FVector(0, 0, 40) : At + FVector(0, 0, 100);
+			if (Thrower)
+			{
+				HeroFx::Shoot(*Thrower, At, false);   // the throw: a lunge towards the target
+			}
+			if (Cast.Skill == 0)
+			{
+				HeroFx::Throw(From, At, Cast.FlightMs / 1000.f, Radius);
+			}
+			else
+			{
+				HeroFx::Area(Cast.Skill, From, At, Radius);
+			}
+		}
+	}
+	else if (GameProtocol::FMobActor Mob; Mob.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		APawn* Own = Hero();
+		if (Own && TravelTo.IsEmpty() && !PendingPlace)
+		{
+			Mobs::Seen(*Own, Mob.MobId, Mob.MobType, FIntPoint(Mob.X - TileOffset, Mob.Y - TileOffset),
+				FIntPoint(Mob.GoalX - TileOffset, Mob.GoalY - TileOffset), Mob.HpPercent, Mob.State);
+			if (Mob.State == 2 && Mob.MobId == TargetMob) { TargetMob = 0; bAttacking = false; }
+		}
+	}
+	else if (GameProtocol::FSkillCooldown Cooldown; Cooldown.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		if (Cooldown.Skill < UE_ARRAY_COUNT(SkillReadyAt))
+		{
+			SkillCooldown[Cooldown.Skill] = Cooldown.Ms / 1000.f;
+			SkillReadyAt[Cooldown.Skill] = FPlatformTime::Seconds() + SkillCooldown[Cooldown.Skill];
+		}
+	}
+	else if (GameProtocol::FDamage Hit; Hit.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		Mobs::Damage(Hero(), HeroId, Hit.AttackerId, Hit.TargetId, Hit.Amount, Hit.Flags, Hit.HpPercent);
+		// a ranged monster's shot at a hero
+		if (FVector From; (Hit.Flags & 32) && Mobs::LocationOf(Hit.AttackerId, From))
+		{
+			if (const APawn* Struck = Hit.TargetId == HeroId ? Hero() : OtherHeroes::Find(Hit.TargetId))
+			{
+				if (Hit.Flags & 64)
+				{
+					HeroFx::Area(4, From, Struck->GetActorLocation() - FVector(0, 0, 80), 200.f); // a boss's water splash
+				}
+				else
+				{
+					HeroFx::Bolt(From, Struck->GetActorLocation());
+				}
+			}
+		}
+		// a hero's hit (not a monster's): show the shot
+		if (FVector At; !(Hit.Flags & 6) && Mobs::LocationOf(Hit.TargetId, At))
+		{
+			if (APawn* Shooter = Hit.AttackerId == HeroId ? Hero() : OtherHeroes::Find(Hit.AttackerId))
+			{
+				const bool bRevolver = (Hit.Flags & 8) != 0;
+				HeroFx::Shoot(*Shooter, At, bRevolver || FVector::Dist2D(Shooter->GetActorLocation(), At) > 220.0, bRevolver);
+				if (bRevolver)
+				{
+					UHeroGear::Draw(*Shooter, At);
+				}
+			}
 		}
 	}
 	else if (Rejected.Read(Data, Length))
@@ -939,15 +1147,81 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	}
 }
 
+namespace
+{
+	/** Ctrl is held: the note on screen and where the cursor was in the last frame. */
+	TSharedPtr<SWidget> CameraNote;
+	FVector2D CameraCursor;
+
+	/**
+	 * While Ctrl is held the wheel zooms and moving the mouse tilts (up, down) and turns (left, right) the camera. True once, when Ctrl is let go,
+	 * so that the new view is saved.
+	 */
+	bool AdjustCamera(const APlayerController* Controller, float& Zoom, float& Yaw, float& Tilt, bool& bChanged)
+	{
+		bChanged = false;
+		const bool bHeld = Controller && FSlateApplication::IsInitialized() && GEngine && GEngine->GameViewport
+			&& (Controller->IsInputKeyDown(EKeys::LeftControl) || Controller->IsInputKeyDown(EKeys::RightControl));
+		if (!bHeld)
+		{
+			if (!CameraNote)
+			{
+				return false;
+			}
+			if (GEngine && GEngine->GameViewport)
+			{
+				GEngine->GameViewport->RemoveViewportWidgetContent(CameraNote.ToSharedRef());
+			}
+			CameraNote.Reset();
+			return true;
+		}
+		const FVector2D Cursor = FSlateApplication::Get().GetCursorPos();
+		if (!CameraNote)
+		{
+			CameraCursor = Cursor;
+			CameraNote = SNew(SBox).Visibility(EVisibility::HitTestInvisible).HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 90.f, 0.f, 0.f)
+				[
+					SNew(STextBlock).Text(FText::FromString(TEXT("Adjusting camera"))).Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
+						.ShadowOffset(FVector2D(2.f, 2.f)).ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.9f))
+				];
+			GEngine->GameViewport->AddViewportWidgetContent(CameraNote.ToSharedRef(), 20);
+		}
+		const float OldZoom = Zoom, OldYaw = Yaw, OldTilt = Tilt;
+		// the same limits as the sliders in the debug menu
+		if (Controller->WasInputKeyJustPressed(EKeys::MouseScrollUp)) { Zoom = FMath::Min(Zoom * 1.1f, 400.f); }
+		if (Controller->WasInputKeyJustPressed(EKeys::MouseScrollDown)) { Zoom = FMath::Max(Zoom / 1.1f, 85.f); }
+		Tilt = FMath::Clamp(Tilt + static_cast<float>(Cursor.Y - CameraCursor.Y) * 0.2f, 15.f, 85.f);
+		Yaw = FRotator::NormalizeAxis(Yaw + static_cast<float>(Cursor.X - CameraCursor.X) * 0.25f);
+		CameraCursor = Cursor;
+		bChanged = Zoom != OldZoom || Yaw != OldYaw || Tilt != OldTilt;
+		return false;
+	}
+}
+
 void UServerLink::Tick(float DeltaTime)
 {
 	const double Now = FPlatformTime::Seconds();
 	KeepPanelOnScreen();
+	if (Quality && (Hero() != QualityPawn.Get() || OtherHeroes::Revision() != QualityOthers)) { RefreshQuality(); }
 	if (!bAutoTried && Panel && PanelWorld.IsValid() && State == EState::Offline)
 	{
 		AutoLogin();
 	}
 	OtherHeroes::Tick();
+	Mobs::Tick(DeltaTime);
+	HeroFx::Tick();
+	KeepOverlayOnScreen();
+	FightInput(Now);
+	bool bCameraMoved = false;
+	const UWorld* Playing = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
+	if (AdjustCamera(Playing ? Playing->GetFirstPlayerController() : nullptr, Zoom, Yaw, Tilt, bCameraMoved))
+	{
+		SaveSettings();
+	}
+	if (bCameraMoved)
+	{
+		ApplyCamera();
+	}
 	if (APawn* Pawn = Hero())
 	{
 		if (Pawn != CameraPawn.Get()) { ApplyCamera(); } // a new level has a new hero with the default camera
@@ -1068,7 +1342,8 @@ void UServerLink::Follow(double Now)
 			APawn* Pawn = Hero();
 			UFunction* Event = Pawn && HeroClass < UE_ARRAY_COUNT(Classes) ? Pawn->FindFunction(FName(Classes[HeroClass])) : nullptr;
 			if (Event && Event->NumParms == 0) { Pawn->ProcessEvent(Event, nullptr); }
-			if (Pawn) { UHeroGear::Dress(*Pawn, HeroClass, Costume); }
+			if (Pawn) { UHeroGear::Dress(*Pawn, HeroClass, Gear); }
+			RefreshQuality();
 			PlaceHero(PendingPlace->X, PendingPlace->Y);
 			PendingPlace.Reset();
 		}
@@ -1194,4 +1469,321 @@ bool UServerLink::IsStepping() const
 	const APawn* Pawn = Hero();
 	const FBoolProperty* Property = Pawn ? FindFProperty<FBoolProperty>(Pawn->GetClass(), TEXT("bStepping")) : nullptr;
 	return Property && Property->GetPropertyValue_InContainer(Pawn);
+}
+
+/** The server's rule for reach: a round area of tiles, range 1 being the eight tiles around. */
+static bool Reaches(int32 Range, int32 Dx, int32 Dy)
+{
+	return Dx * Dx + Dy * Dy <= Range * (Range + 1);
+}
+
+/** Tells the server whom the hero attacks: the focused monster, or nobody. */
+void UServerLink::SendAttack(uint32 Mob)
+{
+	GameProtocol::FAttack Attack;
+	Attack.TargetId = Mob;
+	Send(Attack.Write());
+}
+
+void UServerLink::Focus(uint32 Mob, uint32 Other, bool bAttack)
+{
+	const bool bWasAttacking = bAttacking;
+	const bool bSame = bWasAttacking && bAttack && Mob == TargetMob;
+	TargetMob = Mob;
+	TargetHero = Other;
+	bAttacking = bAttack && Mob != 0;
+	// The server keeps attacking by itself, so tapping the sword again says nothing new. It is still repeated once in a
+	// while: the order goes over UDP and may have been lost.
+	static double LastOrder = 0;
+	const double Time = FPlatformTime::Seconds();
+	if ((bAttacking || bWasAttacking) && !(bSame && Time - LastOrder < 2.0))
+	{
+		LastOrder = Time;
+		SendAttack(bAttacking ? Mob : 0);
+	}
+}
+
+uint32 UServerLink::GrenadeTarget(FVector& OutFeet, bool& bOutInRange) const
+{
+	const APawn* Own = Hero();
+	bOutInRange = false;
+	if (!Own)
+	{
+		return 0;
+	}
+	const FVector Here = Own->GetActorLocation();
+	auto InRange = [this, &Here](const FVector& At)
+	{
+		return Reaches(AttackReach, FMath::RoundToInt((At.X - Here.X) / 100.0), FMath::RoundToInt((At.Y - Here.Y) / 100.0));
+	};
+	TArray<Mobs::FView> Shown;
+	Mobs::Visible(Shown);
+	uint32 Best = 0;
+	double Nearest = TNumericLimits<double>::Max();
+	for (const Mobs::FView& Mob : Shown)
+	{
+		if (TargetMob && Mob.Id != TargetMob) { continue; }
+		const double Away = FVector::Dist2D(Here, Mob.Feet);
+		if (Away < Nearest && (TargetMob || InRange(Mob.Feet)))
+		{
+			Best = Mob.Id;
+			Nearest = Away;
+			OutFeet = Mob.Feet;
+			bOutInRange = InRange(Mob.Feet);
+		}
+	}
+	return Best;
+}
+
+int32 UServerLink::SkillOfHero() const
+{
+	// hero class (rifle, mage, warrior, medic) to skill (grenade, nova, splash, ripple)
+	const int32 Skills[] = { 0, 1, 3, 2 };
+	return HeroClass < UE_ARRAY_COUNT(Skills) ? Skills[HeroClass] : -1;
+}
+
+/** The next monster or hero after the focused one, going from the nearest outwards. */
+void UServerLink::Pad(ActionPad::EAction Action)
+{
+	const APawn* Own = Hero();
+	if (!Own || State != EState::Online)
+	{
+		bAimingGrenade = false;
+		return;
+	}
+	if (Action == ActionPad::EAction::AimGrenade || Action == ActionPad::EAction::DropGrenade)
+	{
+		bAimingGrenade = Action == ActionPad::EAction::AimGrenade;
+		return;
+	}
+	if (Action == ActionPad::EAction::ThrowGrenade)
+	{
+		bAimingGrenade = false;
+		FVector Feet;
+		bool bInRange = false;
+		const uint32 Mob = GrenadeTarget(Feet, bInRange);
+		const int32 Skill = SkillOfHero();
+		// the drone ripple also heals, so it may go off with nobody to hurt
+		if (Skill >= 0 && ((Mob && bInRange) || Skill == 2))
+		{
+			if (!TargetMob && Mob && bInRange) { Focus(Mob, 0, false); }   // shows which one was picked
+			GameProtocol::FUseSkill Use;
+			Use.Skill = static_cast<uint8>(Skill);
+			Use.TargetId = bInRange ? Mob : 0;
+			Send(Use.Write());
+		}
+		return;
+	}
+	const FVector Here = Own->GetActorLocation();
+	TArray<TPair<double, uint32>> Near;
+	auto Add = [&Near, &Here](uint32 Id, const FVector& At)
+	{
+		const double Away = FVector::Dist2D(Here, At);
+		if (Away < 2500.0) { Near.Add({ Away, Id }); }
+	};
+	const bool bHeroes = Action == ActionPad::EAction::NextHero;
+	if (bHeroes)
+	{
+		TArray<OtherHeroes::FView> Shown;
+		OtherHeroes::Visible(Shown);
+		for (const OtherHeroes::FView& Other : Shown) { Add(Other.Id, Other.Location); }
+	}
+	else
+	{
+		TArray<Mobs::FView> Shown;
+		Mobs::Visible(Shown);
+		for (const Mobs::FView& Mob : Shown) { Add(Mob.Id, Mob.Feet); }
+	}
+	Near.Sort([](const TPair<double, uint32>& A, const TPair<double, uint32>& B) { return A.Key < B.Key; });
+	const uint32 Current = bHeroes ? TargetHero : TargetMob;
+	if (Action == ActionPad::EAction::Attack)
+	{
+		// the sword: go for the focused monster, or the nearest one when none is focused
+		const uint32 Mob = TargetMob ? TargetMob : Near.Num() ? Near[0].Value : 0;
+		if (Mob) { Focus(Mob, 0, true); }
+		return;
+	}
+	if (Near.Num() == 0)
+	{
+		return;
+	}
+	const int32 At = Near.IndexOfByPredicate([Current](const TPair<double, uint32>& P) { return P.Value == Current; });
+	const uint32 Next = Near[(At + 1) % Near.Num()].Value;
+	if (bHeroes)
+	{
+		Focus(0, Next, false);
+	}
+	else
+	{
+		Focus(Next, 0, bAttacking);     // an attack that is going on moves over to the new monster
+	}
+}
+
+/**
+ * The mouse or a tap on the world: on a monster attacks it, on a hero focuses it, on the ground lets go. The hero walks
+ * into range of the monster it attacks; the server swings by itself while it is in range. Walking itself stays with the
+ * hero Blueprint.
+ */
+void UServerLink::FightInput(double Now)
+{
+	APawn* Pawn = Hero();
+	APlayerController* Controller = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+	if (!Controller || State != EState::Online || !TravelTo.IsEmpty())
+	{
+		return;
+	}
+	FHitResult Under;
+	const uint32 HoverMob = Controller->GetHitResultUnderCursor(ECC_Camera, false, Under) ? Mobs::IdOf(Under.GetActor()) : 0;
+	uint32 HoverHero = 0;
+	FVector From, Way;
+	if (!HoverMob && Controller->DeprojectMousePositionToWorld(From, Way))
+	{
+		// heroes do not block the cursor trace: take the one the line under the cursor passes closest
+		double Best = 80.0;
+		TArray<OtherHeroes::FView> Shown;
+		OtherHeroes::Visible(Shown);
+		for (const OtherHeroes::FView& Other : Shown)
+		{
+			const double Off = FMath::PointDistToLine(Other.Location, Way, From);
+			if (Off < Best) { Best = Off; HoverHero = Other.Id; }
+		}
+	}
+	if (Controller->WasInputKeyJustPressed(EKeys::LeftMouseButton))
+	{
+		// a tap only selects; the sword starts the attack (a tap elsewhere lets go and stops it)
+		if (HoverMob == 0 || HoverMob != TargetMob)
+		{
+			Focus(HoverMob, HoverHero, false);
+		}
+	}
+	FIntPoint Goal;
+	if (TargetMob != 0 && !Mobs::TileOf(TargetMob, Goal))
+	{
+		if (bAttacking)
+		{
+			SendAttack(0);              // or the server goes on shooting it, unseen, when it comes back into range
+		}
+		TargetMob = 0;                  // it died or went out of sight
+		bAttacking = false;
+	}
+	if (TargetHero != 0)
+	{
+		TArray<OtherHeroes::FView> Shown;
+		OtherHeroes::Visible(Shown);
+		if (!Shown.ContainsByPredicate([this](const OtherHeroes::FView& Other) { return Other.Id == TargetHero; })) { TargetHero = 0; }
+	}
+	if (Fight)
+	{
+		Fight->Hover = HoverMob;
+		Fight->HoverHero = HoverHero;
+		Fight->Target = TargetMob;
+		Fight->TargetHero = TargetHero;
+		// the landing area of a held grenade: 2 tiles round the target, as the server counts it
+		Fight->AimRadius = 0;
+		if (bAimingGrenade)
+		{
+			const int32 Skill = SkillOfHero();
+			const uint32 Mob = GrenadeTarget(Fight->AimAt, Fight->bAimInRange);
+			if (Skill == 2 && (!Mob || !Fight->bAimInRange))
+			{
+				// round the medic itself
+				const ACharacter* Body = Cast<ACharacter>(Pawn);
+				Fight->AimAt = Pawn->GetActorLocation() - FVector(0, 0, Body ? Body->GetSimpleCollisionHalfHeight() : 0.f);
+				Fight->bAimInRange = true;
+				Fight->AimRadius = 367.f;
+			}
+			else if (Mob)
+			{
+				Fight->AimRadius = Skill == 0 ? 245.f : 367.f;
+			}
+		}
+	}
+	if (bAttacking != bAimRaised)
+	{
+		bAimRaised = bAttacking;
+		HeroFx::Aim(*Pawn, bAttacking);
+	}
+	// Walking by hand (the joystick or WASD) ends the attack: the chase would otherwise pull the hero back.
+	const FBoolProperty* Stick = FindFProperty<FBoolProperty>(Controller->GetClass(), TEXT("bStickActive"));
+	if (bAttacking && ((Stick && Stick->GetPropertyValue_InContainer(Controller)) || Controller->IsInputKeyDown(EKeys::W)
+		|| Controller->IsInputKeyDown(EKeys::A) || Controller->IsInputKeyDown(EKeys::S) || Controller->IsInputKeyDown(EKeys::D)))
+	{
+		bAttacking = false;
+		SendAttack(0);
+	}
+	int32 X = 0, Y = 0;
+	if (!bAttacking || !Mobs::TileOf(TargetMob, Goal) || !ReadTile(TEXT("TileX"), X) || !ReadTile(TEXT("TileY"), Y))
+	{
+		return;
+	}
+	// Measure from the tile the hero will stand on. In the middle of a step TileX is still the tile being left: stopping
+	// "here" then meant walking back to it, and the next order sent it forward again, to and fro between two tiles.
+	int32 AtX = X, AtY = Y;
+	if (IsStepping() && (!ReadTile(TEXT("NextX"), AtX) || !ReadTile(TEXT("NextY"), AtY)))
+	{
+		return;
+	}
+	// one tile closer than the full range for a ranged hero, so a monster stepping back does not leave it at once
+	const bool bInRange = Reaches(FMath::Max(1, AttackReach - 1), Goal.X - AtX, Goal.Y - AtY);
+	const FIntPoint Wanted = bInRange ? FIntPoint(AtX, AtY) : Goal;
+	int32 GoalX = 0, GoalY = 0;
+	if (!ReadTile(TEXT("GoalX"), GoalX) || !ReadTile(TEXT("GoalY"), GoalY) || FIntPoint(GoalX, GoalY) == Wanted)
+	{
+		return;                                     // already going there
+	}
+	static FIntPoint LastWanted(MAX_int32, MAX_int32);
+	// A new destination goes out at once (it also overrides the walk the click itself ordered); the same one is retried slowly.
+	if (UFunction* Order = Pawn->FindFunction(FName(TEXT("GridOrder"))); Order && Order->ParmsSize == 8 && (Wanted != LastWanted || Now - LastChase > 0.3))
+	{
+		LastChase = Now;
+		LastWanted = Wanted;
+		struct { int32 X; int32 Y; } Params{ Wanted.X, Wanted.Y };
+		Pawn->ProcessEvent(Order, &Params);
+	}
+}
+
+/** Puts the overlay on the viewport of the current level (a new level clears the viewport), and takes it off when offline. */
+void UServerLink::KeepOverlayOnScreen()
+{
+	UWorld* Now = State == EState::Online && TravelTo.IsEmpty() ? World() : nullptr;
+	if (Now == OverlayWorld.Get() && (Now != nullptr) == Overlay.IsValid())
+	{
+		if (Fight) { Fight->Controller = Now ? Now->GetFirstPlayerController() : nullptr; }
+		return;
+	}
+	if (Overlay && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(Overlay.ToSharedRef());
+	}
+	if (PadWidget && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(PadWidget.ToSharedRef());
+	}
+	PadWidget.Reset();
+	Overlay.Reset();
+	OverlayWorld = Now;
+	if (Now && GEngine && GEngine->GameViewport)
+	{
+		if (!Fight) { Fight = MakeShared<CombatOverlay::FState>(); }
+		Fight->Controller = Now->GetFirstPlayerController();
+		Overlay = CombatOverlay::Create(Fight.ToSharedRef());
+		GEngine->GameViewport->AddViewportWidgetContent(Overlay.ToSharedRef(), 4);
+		TWeakObjectPtr<UServerLink> Self(this);
+		PadWidget = ActionPad::Create([Self](ActionPad::EAction Action) { if (Self.IsValid()) { Self->Pad(Action); } },
+			[Self]()
+			{
+				ActionPad::FSkill Skill;
+				if (Self.IsValid() && Self->State == EState::Online)
+				{
+					Skill.Id = Self->SkillOfHero();
+					if (Skill.Id >= 0)
+					{
+						Skill.Total = Self->SkillCooldown[Skill.Id];
+						Skill.Left = FMath::Max(0.f, float(Self->SkillReadyAt[Skill.Id] - FPlatformTime::Seconds()));
+					}
+				}
+				return Skill;
+			});
+		GEngine->GameViewport->AddViewportWidgetContent(PadWidget.ToSharedRef(), 5);
+	}
 }

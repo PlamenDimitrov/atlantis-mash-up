@@ -4,6 +4,9 @@
     <button type="button" [class.active]="tab() === 'users'" (click)="show('users')"><b aria-hidden="true">&#9786;</b>Users</button>
     <button type="button" [class.active]="tab() === 'bots'" (click)="show('bots')"><b aria-hidden="true">&#9881;</b>Bots</button>
     <button type="button" [class.active]="tab() === 'items'" (click)="show('items')"><b aria-hidden="true">&#9876;</b>Items</button>
+    <button type="button" [class.active]="tab() === 'mobs'" (click)="show('mobs')"><b aria-hidden="true">&#9760;</b>Mobs</button>
+    <button type="button" [class.active]="tab() === 'skills'" (click)="show('skills')"><b aria-hidden="true">&#10038;</b>Skills</button>
+    <button type="button" [class.active]="tab() === 'map'" (click)="show('map')"><b aria-hidden="true">&#9737;</b>Map</button>
   </nav>
   <button type="button" class="refresh" [disabled]="busy()" (click)="refresh()">Refresh</button>
 </header>
@@ -111,6 +114,12 @@
     }
   </section>
 </main>
+} @else if (tab() === 'mobs') {
+<app-mobs />
+} @else if (tab() === 'map') {
+<app-map />
+} @else if (tab() === 'skills') {
+<app-skills />
 } @else {
 <main class="wide items">
   @if (editing(); as item) {

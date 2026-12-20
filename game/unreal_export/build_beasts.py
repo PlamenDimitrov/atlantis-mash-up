@@ -173,7 +173,53 @@ def chimera():
     return m, arm
 
 
-BEASTS = {"nemean_hound": hound, "chimera": chimera}
+def cetus():
+    """The sea monster of the lake, on the same bones: a thick scaled body on four flippers, a crocodile's jaws, a crest of
+    fins along its back and a fish's fluke at the end of the tail."""
+    pal = Palette([("hide", (30, 92, 108), 0), ("back", (16, 52, 74), 0), ("belly", (188, 206, 170), 0), ("fin", (214, 92, 76), 0),
+                   ("horn", (228, 216, 180), 0), ("eye", (255, 214, 40), 1), ("tooth", (238, 234, 214), 0), ("maw", (96, 26, 40), 0),
+                   ("glow", (90, 240, 220), 1)])
+    arm = build_rig()
+    m = Mob("cetus", pal)
+    for centre, size, bone in (((0, 0.45, 0.78), (0.27, 0.3, 0.27), "pelvis"), ((0, 0.14, 0.8), (0.34, 0.34, 0.32), "spine_01"),
+                               ((0, -0.14, 0.83), (0.38, 0.34, 0.35), "spine_02"), ((0, -0.42, 0.86), (0.34, 0.3, 0.32), "spine_03")):
+        m.sphere(V(centre), size, "hide", bone)
+        m.sphere(V(centre) + V((0, 0, -size[2] * 0.45)), (size[0] * 0.8, size[1] * 0.9, size[2] * 0.62), "belly", bone)
+    m.cone(J("neck_01"), J("neck_02"), 0.24, 0.19, "hide", "neck_01", 10)
+    m.cone(J("neck_02"), J("head"), 0.19, 0.17, "hide", "neck_02", 10)
+    h = J("head")
+    m.sphere(h + V((0, -0.04, 0.02)), (0.19, 0.2, 0.16), "hide", "head")
+    m.cone(h + V((0, -0.12, 0.02)), h + V((0, -0.56, -0.01)), 0.13, 0.06, "back", "head", 8)        # the long snout
+    m.box(h + V((0, -0.3, -0.06)), (0.075, 0.22, 0.012), "maw", "head")
+    m.cone(h + V((0, -0.08, -0.13)), h + V((0, -0.52, -0.13)), 0.11, 0.04, "belly", "jaw", 8)       # lower jaw, hanging open
+    for sx in (-1, 1):
+        m.sphere(h + V((sx * 0.12, -0.13, 0.09)), (0.045,) * 3, "eye", "head")
+        m.cone(h + V((sx * 0.1, 0.02, 0.12)), h + V((sx * 0.25, 0.2, 0.36)), 0.055, 0.0, "horn", "head", 6)
+        sheet(m, [h + V((sx * 0.16, -0.02, 0.0)), h + V((sx * 0.42, 0.18, 0.12)), h + V((sx * 0.34, 0.2, -0.08)), h + V((sx * 0.14, 0.06, -0.1))],
+              [(0, 1, 2, 3)], 0.012, "fin", "head")                                                  # ear fins
+        for k in range(4):                                                                           # rows of teeth
+            y = -0.22 - k * 0.09
+            m.cone(h + V((sx * (0.085 - k * 0.012), y, -0.035)), h + V((sx * (0.085 - k * 0.012), y, -0.115)), 0.018, 0.0, "tooth", "head", 4)
+    for bone, y, z, high in (("neck_02", -0.7, 1.2, 0.2), ("neck_01", -0.55, 1.17, 0.26), ("spine_03", -0.38, 1.14, 0.34),
+                             ("spine_02", -0.14, 1.14, 0.4), ("spine_01", 0.13, 1.09, 0.34), ("pelvis", 0.42, 1.01, 0.24)):
+        sheet(m, [V((0, y - 0.12, z - 0.06)), V((0, y + 0.08, z + high)), V((0, y + 0.14, z - 0.06))], [(0, 1, 2)], 0.02, "fin", bone)
+    for sx in (-1, 1):                                                                               # glowing spots on the flanks
+        for k, (y, x) in enumerate(((-0.3, 0.355), (-0.08, 0.375), (0.16, 0.33))):
+            m.sphere(V((sx * x, y, 0.9)), (0.02, 0.035, 0.035), "glow", ("spine_03", "spine_02", "spine_01")[k])
+    legs(m, "hide", "back", "horn", 1.35)
+    for s, sx in (("l", 1), ("r", -1)):                                                              # webbed flippers
+        for pre in ("fl", "hl"):
+            c, tip = J(f"{pre}_paw_{s}"), T(f"{pre}_paw_{s}")
+            sheet(m, [c + V((0, 0.03, 0.02)), tip + V((sx * 0.26, 0.02, 0.0)), tip + V((sx * 0.08, -0.16, 0.0)), tip + V((-sx * 0.1, -0.1, 0.0))],
+                  [(0, 1, 2, 3)], 0.02, "fin", f"{pre}_paw_{s}")
+    for name, r0, r1 in (("tail_01", 0.2, 0.14), ("tail_02", 0.14, 0.09), ("tail_03", 0.09, 0.05)):
+        m.limb(J(name), T(name), r0, r1, "hide", name, joint=True)
+    e = T("tail_03")
+    sheet(m, [e + V((0, -0.08, 0.0)), e + V((0.34, 0.3, 0.05)), e + V((0, 0.16, 0.02)), e + V((-0.34, 0.3, 0.05))], [(0, 1, 2, 3)], 0.02, "fin", "tail_03")
+    return m, arm
+
+
+BEASTS = {"nemean_hound": hound, "chimera": chimera, "cetus": cetus}
 
 
 def main():

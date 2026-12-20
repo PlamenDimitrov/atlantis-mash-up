@@ -27,7 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
  * every owned item is an instance (table item_instance) with its own id; grade 0 items (the basic clothes) are never owned, every hero always wears them; an item fits only its own hero class.
  */
 @Service
-class ItemService {
+public class ItemService {
 
     /** The inventory grid: 16 cells wide, 40 high. */
     static final int GRID_W = 16;

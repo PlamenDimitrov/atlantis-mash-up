@@ -1,5 +1,8 @@
 #include "MiniMap.h"
 
+#include "MobSpots.h"
+#include "WalkMap.h"
+
 #include "Camera/PlayerCameraManager.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
@@ -86,6 +89,12 @@ namespace
 	bool CanStep(const UWorld& World, const FCollisionQueryParams& Params, FIntPoint From, FIntPoint To, float& Z)
 	{
 		if (FMath::Abs(To.X) > 127 || FMath::Abs(To.Y) > 127)
+		{
+			return false;
+		}
+		// the walk map too, or the way leads over tiles the hero then refuses, and it stops at their edge
+		const APlayerController* Player = World.GetFirstPlayerController();
+		if (Player && UWalkMapLibrary::IsStepBlocked(Player->GetPawn(), From.X, From.Y, To.X, To.Y))
 		{
 			return false;
 		}
@@ -230,6 +239,32 @@ namespace
 			SLATE_ARGUMENT(TFunction<bool(FVector2D&)>, Target)
 		SLATE_END_ARGS()
 
+		/**
+		 * The mark of a place with monsters: a skull on a disc. Mob: red. Elite: purple with a gold ring. Boss: larger,
+		 * black with a red ring.
+		 */
+		static void Skull(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, FVector2D At, int32 Tier, float Size)
+		{
+			static const FSlateRoundedBoxBrush Dot(FLinearColor::White, 32.f, FVector2f(64.f, 64.f));
+			auto Oval = [&](FVector2D Centre, FVector2D Half, FLinearColor Color, int32 On)
+			{
+				const FVector2D All = Half * 2.0;
+				const FSlateRoundedBoxBrush Round(FLinearColor::White, FMath::Min(Half.X, Half.Y), FVector2f(All));
+				FSlateDrawElement::MakeBox(Out, On, Geometry.ToPaintGeometry(FVector2f(All), FSlateLayoutTransform(FVector2f(Centre - Half))),
+					&Round, ESlateDrawEffect::None, Color);
+			};
+			const float R = Size * (Tier >= 2 ? 1.4f : 1.f);
+			const FLinearColor Ground = Tier >= 2 ? FLinearColor(0.02f, 0.f, 0.f) : Tier == 1 ? FLinearColor(0.2f, 0.02f, 0.45f) : FLinearColor(0.6f, 0.02f, 0.01f);
+			const FLinearColor Ring = Tier >= 2 ? FLinearColor(0.9f, 0.04f, 0.02f) : Tier == 1 ? FLinearColor(1.f, 0.65f, 0.1f) : FLinearColor(0.03f, 0.f, 0.f);
+			const FLinearColor Bone(0.9f, 0.86f, 0.72f);
+			Oval(At, FVector2D(R, R), Ring, Layer);
+			Oval(At, FVector2D(R, R) * 0.82, Ground, Layer + 1);
+			Oval(At + FVector2D(0, -0.10) * R, FVector2D(0.52, 0.45) * R, Bone, Layer + 2);
+			Oval(At + FVector2D(0, 0.30) * R, FVector2D(0.28, 0.24) * R, Bone, Layer + 2);
+			Oval(At + FVector2D(-0.22, -0.08) * R, FVector2D(0.15, 0.16) * R, Ground, Layer + 3);
+			Oval(At + FVector2D(0.22, -0.08) * R, FVector2D(0.15, 0.16) * R, Ground, Layer + 3);
+		}
+
 		TWeakObjectPtr<UMiniMap> Owner;
 		const FSlateBrush* Picture = nullptr;
 
@@ -306,17 +341,44 @@ namespace
 				}
 			}
 
+			// Where monsters live. The big map also says what and how strong.
+			for (const MobSpots::FSpot& Spot : MobSpots::All)
+			{
+				FVector2D SpotUv;
+				if (Spot.MapId != MobSpots::CurrentMap || !Owner->Place(FVector(Spot.Tile.X * 100.0, Spot.Tile.Y * 100.0, 0.0), SpotUv))
+				{
+					continue;
+				}
+				const FVector2D At = bBig ? FVector2D(2, 2) + SpotUv * Inner
+					: Middle + (SpotUv - Uv) * FrameSize / ViewSize * Inner;
+				if (At.X < 10 || At.Y < 10 || At.X > Inner.X - 6 || At.Y > Inner.Y - 6)
+				{
+					continue;
+				}
+				Skull(Out, Layer + 2, Geometry, At, Spot.Tier, bBig ? 13.f : 8.f);
+				if (bBig)
+				{
+					const TCHAR* Kind = Spot.Tier >= 2 ? TEXT("BOSS ") : Spot.Tier == 1 ? TEXT("ELITE ") : TEXT("");
+					const FString Text = FString::Printf(TEXT("%s%d+ LVL"), Kind, Spot.MinLevel);
+					FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 11);
+					Font.OutlineSettings.OutlineSize = 2;
+					FSlateDrawElement::MakeText(Out, Layer + 6,
+						Geometry.ToPaintGeometry(FVector2f(120.f, 18.f), FSlateLayoutTransform(FVector2f(At + FVector2D(-34.0, 17.0)))),
+						Text, Font, ESlateDrawEffect::None, FLinearColor(1.f, 0.9f, 0.75f));
+				}
+			}
+
 			// The hero: an arrow.
 			const FVector2D Side(-Forward.Y, Forward.X);
 			const TArray<FVector2D> Arrow = { Middle + Forward * 9, Middle - Forward * 6 + Side * 6, Middle - Forward * 2,
 				Middle - Forward * 6 - Side * 6, Middle + Forward * 9 };
-			FSlateDrawElement::MakeLines(Out, Layer + 3, Geometry.ToPaintGeometry(), Arrow, ESlateDrawEffect::None, FLinearColor::Black, true, 5.f);
-			FSlateDrawElement::MakeLines(Out, Layer + 4, Geometry.ToPaintGeometry(), Arrow, ESlateDrawEffect::None, FLinearColor(1.f, 0.85f, 0.1f), true, 2.5f);
+			FSlateDrawElement::MakeLines(Out, Layer + 7, Geometry.ToPaintGeometry(), Arrow, ESlateDrawEffect::None, FLinearColor::Black, true, 5.f);
+			FSlateDrawElement::MakeLines(Out, Layer + 8, Geometry.ToPaintGeometry(), Arrow, ESlateDrawEffect::None, FLinearColor(1.f, 0.85f, 0.1f), true, 2.5f);
 
 			FSlateDrawElement::MakeText(Out, Layer + 3,
 				Geometry.ToPaintGeometry(FVector2f(Inner.X - 8.f, 18.f), FSlateLayoutTransform(FVector2f(6.f, bBig ? 6.f : WidgetSize + 1.f))),
 				Label, FCoreStyle::GetDefaultFontStyle("Regular", bBig ? 12 : 10), ESlateDrawEffect::None, FLinearColor::White);
-			return Layer + 4;
+			return Layer + 8;
 		}
 
 		virtual bool ComputeVolatility() const override { return true; } // repainted every frame
@@ -463,6 +525,9 @@ namespace
 
 		SLATE_BEGIN_ARGS(SMiniMapRoot) {}
 		SLATE_END_ARGS()
+
+		/** Tab: opens the big map, and closes it again. */
+		void Toggle() { Mode = Mode == EMode::Small ? EMode::Big : EMode::Small; }
 
 		void Construct(const FArguments&, UMiniMap* InOwner, const FSlateBrush* Picture)
 		{
@@ -613,6 +678,20 @@ void UMiniMap::Tick(float DeltaTime)
 		GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), 5);
 	}
 
+	if (const APlayerController* Controller = World->GetFirstPlayerController();
+		Widget && Controller && Controller->WasInputKeyJustPressed(EKeys::Tab))
+	{
+		static_cast<SMiniMapRoot*>(Widget.Get())->Toggle();
+	}
+
+	// The camera was turned: photograph again, so that up on the map stays up on the screen (once Ctrl is let go).
+	if (const APlayerController* Controller = World->GetFirstPlayerController(); Photos >= 2 && Controller && Controller->PlayerCameraManager
+		&& !Controller->IsInputKeyDown(EKeys::LeftControl) && !Controller->IsInputKeyDown(EKeys::RightControl)
+		&& FMath::Abs(FMath::FindDeltaAngleDegrees(Yaw, static_cast<float>(Controller->PlayerCameraManager->GetCameraRotation().Yaw))) > 1.f)
+	{
+		Photograph(*World);
+	}
+
 	// Once shortly after loading, and once more in case materials were still being prepared.
 	Age += DeltaTime;
 	if ((Photos == 0 && Age > 0.3f) || (Photos == 1 && Age > 4.f))
@@ -650,6 +729,13 @@ void UMiniMap::Photograph(UWorld& World)
 	Capture->ShowFlags.SetSkeletalMeshes(false); // heroes are not part of the map
 	Capture->CaptureScene();
 	Camera->Destroy();
+}
+
+bool UMiniMap::Place(const FVector& Point, FVector2D& OutUv) const
+{
+	const FVector At = FRotator(0.f, -Yaw, 0.f).RotateVector(Point);
+	OutUv = FVector2D(At.Y - FrameCorner.X, FrameCorner.Y - At.X) / FrameSize;
+	return Photos > 0;
 }
 
 bool UMiniMap::Locate(FVector2D& OutUv, FVector2D& OutForward, FString& OutLabel) const

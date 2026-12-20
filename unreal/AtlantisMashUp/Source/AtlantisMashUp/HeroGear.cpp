@@ -1,7 +1,12 @@
 #include "HeroGear.h"
 
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "TimerManager.h"
+#include "ReferenceSkeleton.h"
 #include "Animation/AnimInstance.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/Character.h"
 
 namespace
@@ -10,7 +15,7 @@ namespace
 	// Slot name, and whether it exists in the naked set.
 	struct FSlot { const TCHAR* Name; bool bNaked; };
 	const FSlot SlotList[] = { { TEXT("Helm"), false }, { TEXT("Armor"), true }, { TEXT("Gloves"), true },
-		{ TEXT("Pants"), true }, { TEXT("Boots"), true }, { TEXT("Weapon"), false } };
+		{ TEXT("Pants"), true }, { TEXT("Boots"), true }, { TEXT("Weapon"), false }, { TEXT("Offhand"), false } };
 
 	USkeletalMesh* Find(const FString& Folder, const FString& Name)
 	{
@@ -18,7 +23,7 @@ namespace
 	}
 }
 
-void UHeroGear::Dress(APawn& Pawn, uint8 HeroClass, uint8 Costume)
+void UHeroGear::Dress(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 {
 	if (HeroClass >= UE_ARRAY_COUNT(Folders))
 	{
@@ -30,10 +35,10 @@ void UHeroGear::Dress(APawn& Pawn, uint8 HeroClass, uint8 Costume)
 		Gear = NewObject<UHeroGear>(&Pawn, TEXT("HeroGear"));
 		Gear->RegisterComponent();
 	}
-	Gear->Apply(Pawn, HeroClass, Costume);
+	Gear->Apply(Pawn, HeroClass, Worn);
 }
 
-void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint8 Costume)
+void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 {
 	ACharacter* Character = Cast<ACharacter>(&Pawn);
 	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
@@ -48,12 +53,14 @@ void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint8 Costume)
 		Body->SetSkeletalMeshAsset(Head);
 	}
 
-	for (const FSlot& Slot : SlotList)
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(SlotList); ++Index)
 	{
+		const FSlot& Slot = SlotList[Index];
+		const uint32 Grade = (Worn >> (4 * Index)) & 15;
 		USkeletalMesh* Mesh = nullptr;
-		if (Costume != 0 || Slot.bNaked)
+		if (Grade != 0 || Slot.bNaked)
 		{
-			Mesh = Find(Folder, FString::Printf(TEXT("SKM_%s_%s_G%d"), *Folder, Slot.Name, Costume != 0 ? 1 : 0));
+			Mesh = Find(Folder, FString::Printf(TEXT("SKM_%s_%s_G%u"), *Folder, Slot.Name, Grade));
 		}
 		TObjectPtr<USkeletalMeshComponent>& Piece = Slots.FindOrAdd(Slot.Name);
 		if (!Piece)
@@ -69,6 +76,122 @@ void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint8 Costume)
 		Piece->SetVisibility(Mesh != nullptr);
 		Piece->SetLeaderPoseComponent(Body);
 	}
+	const bool bSecondHand = ((Worn >> 24) & 15) != 0;
+	Belt(Pawn, HeroClass == 0 && bSecondHand);
+	if (HeroClass == 0)
+	{
+		return;
+	}
+
+	// the other heroes' second hand is a shield, fixed to the left forearm
+	if (!bSecondHand)
+	{
+		if (Holster) { Holster->SetVisibility(false); }
+		return;
+	}
+	const FReferenceSkeleton& Bones = Head->GetRefSkeleton();
+	auto AtRest = [&Bones](FName Name)
+	{
+		FTransform Result = FTransform::Identity;
+		for (int32 Bone = Bones.FindBoneIndex(Name); Bone != INDEX_NONE; Bone = Bones.GetParentIndex(Bone))
+		{
+			Result *= Bones.GetRefBonePose()[Bone];
+		}
+		return Result;
+	};
+	UStaticMesh* Shield = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/%s/SM_%s_Shield.SM_%s_Shield"), *Folder, *Folder, *Folder));
+	if (!Shield)
+	{
+		return;
+	}
+	if (!Holster)
+	{
+		Holster = NewObject<UStaticMeshComponent>(&Pawn);
+		Holster->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Holster->SetGenerateOverlapEvents(false);
+		Holster->SetCanEverAffectNavigation(false);
+		Holster->RegisterComponent();
+	}
+	Holster->SetStaticMesh(Shield);
+	Holster->SetVisibility(true);
+	// Worked out on the resting skeleton, so it does not depend on the pose of the moment: halfway along the forearm,
+	// a little outwards, its face (+X) away from the body and its top towards the elbow.
+	const FTransform Elbow = AtRest(TEXT("lowerarm_l"));
+	const FVector ElbowAt = Elbow.GetLocation(), HandAt = AtRest(TEXT("hand_l")).GetLocation();
+	const float Outwards = ElbowAt.X >= 0.f ? 1.f : -1.f;
+	const FTransform OnArm(FRotationMatrix::MakeFromXZ(FVector(Outwards, 0.f, 0.f), ElbowAt - HandAt).Rotator(),
+		FMath::Lerp(ElbowAt, HandAt, 0.6f) + FVector(Outwards * 8.f, 0.f, 0.f));
+	Holster->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, TEXT("lowerarm_l"));
+	Holster->SetRelativeTransform(OnArm.GetRelativeTransform(Elbow));
+}
+
+void UHeroGear::Belt(APawn& Pawn, bool bWorn)
+{
+	ACharacter* Character = Cast<ACharacter>(&Pawn);
+	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
+	if (!Body)
+	{
+		return;
+	}
+	auto Piece = [&Pawn, bWorn](TObjectPtr<UStaticMeshComponent>& Component, const TCHAR* Name)
+	{
+		if (!Component && bWorn)
+		{
+			Component = NewObject<UStaticMeshComponent>(&Pawn);
+			Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Component->SetGenerateOverlapEvents(false);
+			Component->SetCanEverAffectNavigation(false);
+			Component->RegisterComponent();
+			Component->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/Rifle/%s.%s"), Name, Name)));
+		}
+		if (Component)
+		{
+			Component->SetVisibility(bWorn);
+		}
+	};
+	Piece(Holster, TEXT("SM_Rifle_Holster"));
+	Piece(Revolver, TEXT("SM_Rifle_Revolver"));
+	if (bWorn)
+	{
+		Pawn.GetWorldTimerManager().ClearTimer(PutBackTimer);
+		PutBack();
+	}
+}
+
+/** Both meshes hang from the left hip, barrel down, and follow the pelvis from there. */
+void UHeroGear::PutBack()
+{
+	const ACharacter* Character = Cast<ACharacter>(GetOwner());
+	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
+	if (!Body || !Holster || !Revolver)
+	{
+		return;
+	}
+	const FRotator Facing(0.f, Character->GetActorRotation().Yaw, 0.f);
+	const FVector At = Body->GetSocketLocation(TEXT("pelvis")) + Facing.RotateVector(FVector(3, -23, 4));
+	const FTransform Hip(FRotator(-78.f, Facing.Yaw, 0.f), At);
+	for (UStaticMeshComponent* Component : { Holster.Get(), Revolver.Get() })
+	{
+		Component->SetWorldTransform(Hip);
+		Component->AttachToComponent(Body, FAttachmentTransformRules::KeepWorldTransform, TEXT("pelvis"));
+	}
+}
+
+void UHeroGear::Draw(APawn& Pawn, const FVector& Target)
+{
+	UHeroGear* Gear = Pawn.FindComponentByClass<UHeroGear>();
+	const ACharacter* Character = Cast<ACharacter>(&Pawn);
+	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
+	if (!Gear || !Body || !Gear->Revolver || !Gear->Revolver->IsVisible())
+	{
+		return;
+	}
+	const FRotator Facing(0.f, Pawn.GetActorRotation().Yaw, 0.f);
+	// held a little out to the left of the hand, so the rifle does not hide it
+	const FVector At = Body->GetSocketLocation(TEXT("hand_l")) + Facing.RotateVector(FVector(8, -16, 6));
+	Gear->Revolver->SetWorldTransform(FTransform((Target + FVector(0, 0, 40) - At).Rotation(), At));
+	Gear->Revolver->AttachToComponent(Body, FAttachmentTransformRules::KeepWorldTransform, TEXT("hand_l"));
+	Pawn.GetWorldTimerManager().SetTimer(Gear->PutBackTimer, FTimerDelegate::CreateUObject(Gear, &UHeroGear::PutBack), 0.8f, false);
 }
 
 void UHeroGear::SetSwimming(APawn& Pawn, bool bSwimming)

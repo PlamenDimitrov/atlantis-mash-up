@@ -29,7 +29,7 @@ public class WalkMaps {
     private final Map<Integer, Rules> byMap = new HashMap<>();
 
     WalkMaps(@Value("${game.maps-dir:../../game/maps}") String dir) {
-        load(1, dir, "landcity", 127, 112, false);   // Land City: the plaza south of the fountain
+        load(1, dir, "landcity", 207, 47, false);   // Land City (south-east corner): the plaza south of the fountain
         load(2, dir, "watercity1", 43, 46, true);    // WaterCity1: the fountain square of Poseidonia
         load(4, dir, "watercity2", 20, 17, true);    // WaterCity2: the warp from Poseidonia
     }
@@ -57,6 +57,27 @@ public class WalkMaps {
         return rules == null || (at(rules, x, y) & BLOCKED) == 0;
     }
 
+    /**
+     * Whether one step (to one of the 8 neighbours) is allowed: the tile is walkable and a diagonal step does not squeeze
+     * past a blocked corner (both straight neighbours must be walkable too). The client has the same rule (WalkMap.cpp).
+     */
+    boolean step(int mapId, int x, int y, int toX, int toY) {
+        return walkable(mapId, toX, toY) && (x == toX || y == toY || walkable(mapId, toX, y) && walkable(mapId, x, toY));
+    }
+
+    /** Whether the walk from one tile to another (diagonal first, then straight) is free all the way. */
+    boolean clear(int mapId, int x, int y, int toX, int toY) {
+        while (x != toX || y != toY) {
+            int nx = x + Integer.signum(toX - x), ny = y + Integer.signum(toY - y);
+            if (!step(mapId, x, y, nx, ny)) {
+                return false;
+            }
+            x = nx;
+            y = ny;
+        }
+        return true;
+    }
+
     boolean safe(int mapId, int x, int y) {
         Rules rules = byMap.get(mapId);
         return rules != null && (at(rules, x, y) & SAFE) != 0;
@@ -69,6 +90,12 @@ public class WalkMaps {
             return chosen;
         }
         return safe(mapId, x, y) ? WALKING : SWIMMING;
+    }
+
+    /** The raw 256 x 256 tiles of a map, for the admin map page; null when the map has no walk map. */
+    public byte[] tiles(int mapId) {
+        Rules rules = byMap.get(mapId);
+        return rules == null ? null : rules.tiles;
     }
 
     /** Where a hero stands when its saved tile is not walkable (a hero saved before this map had a walk map). */

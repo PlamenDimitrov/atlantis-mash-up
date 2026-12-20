@@ -37,9 +37,9 @@ base.PALETTE = [
     ("bronze", (146, 126, 74), 0), ("bronze_dark", (92, 78, 46), 0), ("gold", (204, 166, 84), 0),
     ("steel", (176, 194, 196), 0), ("leather", (104, 60, 36), 0), ("skin", (214, 158, 120), 0),
     ("hair", (104, 66, 38), 0), ("fur", (176, 152, 118), 0), ("teal", (34, 112, 116), 0),
-    ("teal_dark", (22, 76, 84), 0), ("glow", (120, 235, 245), 255), ("dark", (36, 28, 24), 0),
+    ("teal_dark", (22, 76, 84), 0), ("glow", (120, 235, 245), 255), ("dark", (36, 28, 24), 0), ("eye_white", (234, 230, 220), 0), ("iris", (70, 110, 130), 0),
 ]
-(BRONZE, BRONZE_DARK, GOLD, STEEL, LEATHER, SKIN, HAIR, FUR, TEAL, TEAL_DARK, GLOW, DARK) = range(len(base.PALETTE))
+(BRONZE, BRONZE_DARK, GOLD, STEEL, LEATHER, SKIN, HAIR, FUR, TEAL, TEAL_DARK, GLOW, DARK, EYE_WHITE, IRIS) = range(len(base.PALETTE))
 LOD2_MAX_TRIS = 690
 SIDES = (("L", -1), ("R", 1))
 
@@ -186,7 +186,8 @@ def build_parts():
     add(spike("BeardTip", (0, -0.075, 1.585), (0, -0.095, 1.490), 0.045, 7), HAIR, h)
     add(ball("Moustache", (0, -0.108, 1.640), (0.042, 0.016, 0.011)), HAIR, h)
     for side, x in SIDES:
-        add(ball(f"Eye_{side}", (x * 0.034, -0.097, 1.692), (0.013, 0.008, 0.008)), DARK, h)
+        add(ball(f"EyeWhite_{side}", (x * 0.034, -0.096, 1.690), (0.016, 0.008, 0.009)), EYE_WHITE, h)
+        add(ball(f"Iris_{side}", (x * 0.033, -0.103, 1.689), (0.007, 0.004, 0.008)), IRIS, h)
         add(box(f"Eyebrow_{side}", (x * 0.036, -0.108, 1.716), (0.024, 0.006, 0.006),
                 rot=(0, math.radians(x * -12), 0)), HAIR, h)
         add(ball(f"Ear_{side}", (x * 0.086, 0.005, 1.680), (0.012, 0.022, 0.028)), SKIN, h)

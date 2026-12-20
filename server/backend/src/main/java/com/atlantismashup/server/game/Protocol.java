@@ -6,7 +6,7 @@ import java.nio.ByteBuffer;
 /** Little-endian, fixed size per message. The first byte is the message id. */
 final class Protocol {
 
-    static final int VERSION = 7;
+    static final int VERSION = 15;
 
     static final int WRONG_VERSION = 1;
     static final int BAD_SESSION = 2;
@@ -14,13 +14,19 @@ final class Protocol {
     static final int REMOVED_BY_ADMIN = 4;
     static final int BAD_DATA = 5;
 
-    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Leave {}
+    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, Leave {}
 
     record Enter(int version, long sessionKey, long heroId) implements ClientMessage {}
     record Move(int seq, int fromX, int fromY, int goalX, int goalY, int gait) implements ClientMessage {}
     record Ping() implements ClientMessage {}
     record Teleport(int mapId, int x, int y) implements ClientMessage {}
     record InventoryRequest() implements ClientMessage {}
+    record Attack(long targetId) implements ClientMessage {}
+    record MoveItem(long instanceId, int x, int y) implements ClientMessage {}
+    record EquipItem(long instanceId, int on) implements ClientMessage {}
+    record UseSkill(int skill, long targetId) implements ClientMessage {}
+    record StatsRequest() implements ClientMessage {}
+    record AddStat(int stat, int count) implements ClientMessage {}
     record Leave() implements ClientMessage {}
 
     /** Returns null for anything that is not exactly one well-formed client message. */
@@ -36,6 +42,12 @@ final class Protocol {
             case 3 -> in.remaining() == 0 ? new Ping() : null;
             case 5 -> in.remaining() == 3 ? new Teleport(in.get() & 0xFF, in.get() & 0xFF, in.get() & 0xFF) : null;
             case 6 -> in.remaining() == 0 ? new InventoryRequest() : null;
+            case 7 -> in.remaining() == 4 ? new Attack(in.getInt() & 0xFFFFFFFFL) : null;
+            case 8 -> in.remaining() == 6 ? new MoveItem(in.getInt() & 0xFFFFFFFFL, in.get() & 0xFF, in.get() & 0xFF) : null;
+            case 9 -> in.remaining() == 5 ? new EquipItem(in.getInt() & 0xFFFFFFFFL, in.get() & 0xFF) : null;
+            case 10 -> in.remaining() == 5 ? new UseSkill(in.get() & 0xFF, in.getInt() & 0xFFFFFFFFL) : null;
+            case 11 -> in.remaining() == 0 ? new StatsRequest() : null;
+            case 12 -> in.remaining() == 2 ? new AddStat(in.get() & 0xFF, in.get() & 0xFF) : null;
             case 4 -> in.remaining() == 0 ? new Leave() : null;
             default -> null;
         };
@@ -71,13 +83,19 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] vitals(long hp, long maxHp, long mana, long maxMana) {
-        ByteBuffer out = ByteBuffer.allocate(17).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] vitals(long hp, long maxHp, long mana, long maxMana, int attackRange, int attackSpeed, int dmg, int armor, long gear, long gold) {
+        ByteBuffer out = ByteBuffer.allocate(32).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 69);
         out.putInt((int) hp);
         out.putInt((int) maxHp);
         out.putInt((int) mana);
         out.putInt((int) maxMana);
+        out.put((byte) attackRange);
+        out.putShort((short) attackSpeed);
+        out.putShort((short) dmg);
+        out.putShort((short) armor);
+        out.putInt((int) gear);
+        out.putInt((int) gold);
         return out.array();
     }
 
@@ -95,8 +113,89 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] actor(int seq, long heroId, int heroClass, int x, int y, int goalX, int goalY, int gait) {
+    static byte[] mobActor(long mobId, int mobType, int x, int y, int goalX, int goalY, int hpPercent, int state) {
+        ByteBuffer out = ByteBuffer.allocate(12).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 71);
+        out.putInt((int) mobId);
+        out.put((byte) mobType);
+        out.put((byte) x);
+        out.put((byte) y);
+        out.put((byte) goalX);
+        out.put((byte) goalY);
+        out.put((byte) hpPercent);
+        out.put((byte) state);
+        return out.array();
+    }
+
+    static byte[] damage(long attackerId, long targetId, int amount, int flags, int hpPercent) {
         ByteBuffer out = ByteBuffer.allocate(13).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 72);
+        out.putInt((int) attackerId);
+        out.putInt((int) targetId);
+        out.putShort((short) amount);
+        out.put((byte) flags);
+        out.put((byte) hpPercent);
+        return out.array();
+    }
+
+    static byte[] skillCast(long casterId, int skill, int x, int y, int radius, int flightMs) {
+        ByteBuffer out = ByteBuffer.allocate(12).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 73);
+        out.putInt((int) casterId);
+        out.put((byte) skill);
+        out.put((byte) x);
+        out.put((byte) y);
+        out.putShort((short) radius);
+        out.putShort((short) flightMs);
+        return out.array();
+    }
+
+    static byte[] goldDrop(int x, int y, long amount, int pickMs) {
+        ByteBuffer out = ByteBuffer.allocate(9).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 74);
+        out.put((byte) x);
+        out.put((byte) y);
+        out.putInt((int) amount);
+        out.putShort((short) pickMs);
+        return out.array();
+    }
+
+    static byte[] progress(int level, long exp, long expNext, int strength, int agility, int energy, int points, long gained) {
+        ByteBuffer out = ByteBuffer.allocate(23).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 75);
+        out.putShort((short) level);
+        out.putInt((int) exp);
+        out.putInt((int) expNext);
+        out.putShort((short) strength);
+        out.putShort((short) agility);
+        out.putShort((short) energy);
+        out.putShort((short) points);
+        out.putInt((int) gained);
+        return out.array();
+    }
+
+    static byte[] skillCooldown(int skill, long ms) {
+        ByteBuffer out = ByteBuffer.allocate(6).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 76);
+        out.put((byte) skill);
+        out.putInt((int) ms);
+        return out.array();
+    }
+
+    static byte[] mobSpot(int mapId, int x, int y, int tier, int minLevel, int maxLevel) {
+        ByteBuffer out = ByteBuffer.allocate(7).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 77);
+        out.put((byte) mapId);
+        out.put((byte) x);
+        out.put((byte) y);
+        out.put((byte) tier);
+        out.put((byte) minLevel);
+        out.put((byte) maxLevel);
+        return out.array();
+    }
+
+    static byte[] actor(int seq, long heroId, int heroClass, int x, int y, int goalX, int goalY, int gait, long gear) {
+        ByteBuffer out = ByteBuffer.allocate(17).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 68);
         out.putShort((short) seq);
         out.putInt((int) heroId);
@@ -106,6 +205,7 @@ final class Protocol {
         out.put((byte) goalX);
         out.put((byte) goalY);
         out.put((byte) gait);
+        out.putInt((int) gear);
         return out.array();
     }
 

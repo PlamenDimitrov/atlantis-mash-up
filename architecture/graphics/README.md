@@ -1,6 +1,6 @@
 # Graphics quality and development guide
 
-**Status: planned.** The hero LOD models exist. The presets, the debug button and the crowd rule are not built.
+**Status: first pass of the debug button built** (`QualityPreset.cpp`, under the Debug menu button, not in Shipping). It starts in the preset chosen last time (Flat the first time, kept in the user's `GameUserSettings.ini`) and sets the own hero's LOD, shadows (off in Flat and Low), resolution, material quality level, bloom and Niagara quality. **Not wired:** "own hero only" shadows in Medium, the dark circle in Low, plain-colour materials, turning the hand-drawn shots and explosions down, crowd LODs, device profiles. What each preset sets is in `unreal/AtlantisMashUp/Config/QualityPresets.ini`, read on every preset change. Gear pieces get LOD1 and LOD2 from `import_gear.py`. **Crowd rule:** from `CrowdFrom` other heroes shown, they use `CrowdLod`; `CrowdFrom` is 100 for now, a placeholder for the real implementation, so it does not switch in practice.
 
 ## The idea
 

@@ -89,9 +89,10 @@ def cyl(name, a, b, radius):
 PALETTE = [
     ("teal", (30, 100, 128), 0), ("teal_dark", (20, 62, 86), 0), ("gold", (205, 156, 52), 0),
     ("glow", (90, 215, 255), 255), ("leather", (96, 58, 34), 0), ("skin", (214, 150, 112), 0),
-    ("beard", (112, 66, 36), 0), ("steel", (54, 62, 74), 0),
+    ("beard", (112, 66, 36), 0), ("steel", (54, 62, 74), 0), ("eye_white", (236, 232, 220), 0),
+    ("iris", (34, 24, 20), 0),
 ]
-TEAL, TEAL_DARK, GOLD, GLOW, LEATHER, SKIN_C, BEARD_C, STEEL = range(len(PALETTE))
+TEAL, TEAL_DARK, GOLD, GLOW, LEATHER, SKIN_C, BEARD_C, STEEL, EYE_WHITE, IRIS = range(len(PALETTE))
 PALETTE_PATH = os.path.join(OUT_DIR, "rifle_male_palette.png")
 
 
@@ -170,7 +171,15 @@ def build_parts():
                    colour, bone)
 
     # ---- Head: face, beard, winged helmet, goggles ----
-    ball("Head", (0, 0, 1.60), (0.115, 0.12, 0.12), SKIN_C, "head")
+    ball("Head", (0, 0, 1.60), (0.112, 0.118, 0.125), SKIN_C, "head")
+    ball("Hair", (0, 0.03, 1.645), (0.122, 0.115, 0.095), BEARD_C, "head")   # behind the face, inside the helmet
+    for side, x in (("L", -1), ("R", 1)):
+        ball(f"EyeWhite_{side}", (x * 0.044, -0.107, 1.618), (0.027, 0.014, 0.018), EYE_WHITE, "head")
+        ball(f"Iris_{side}", (x * 0.042, -0.119, 1.617), (0.013, 0.007, 0.014), IRIS, "head")
+        add(add_part("sphere", f"EyeBrow_{side}", (x * 0.048, -0.114, 1.645), (0.036, 0.016, 0.01),
+                     rot=(0, -x * math.radians(12), 0)), BEARD_C, "head")   # frowning a little
+        ball(f"Cheek_{side}", (x * 0.062, -0.07, 1.575), (0.042, 0.042, 0.034), SKIN_C, "head")
+        ball(f"Ear_{side}", (x * 0.112, 0.0, 1.60), (0.018, 0.028, 0.038), SKIN_C, "head")
     ball("Nose", (0, -0.125, 1.585), (0.032, 0.035, 0.035), SKIN_C, "head")
     ball("Beard", (0, -0.085, 1.50), (0.12, 0.075, 0.10), BEARD_C, "head")
     spike("BeardTip", (0, -0.125, 1.40), 0.085, 0.20, BEARD_C, "head", rot=(math.radians(180), 0, 0),
@@ -179,16 +188,16 @@ def build_parts():
         tube(f"Mustache_{side}", (0, -0.135, 1.555), (x * 0.09, -0.11, 1.49), 0.022, BEARD_C, "head")
         tube(f"Braid_{side}", (x * 0.055, -0.14, 1.47), (x * 0.075, -0.17, 1.34), 0.022, BEARD_C, "head")
         ring(f"BraidRing_{side}", (x * 0.073, -0.167, 1.355), 0.022, 0.008, GOLD, "head")
-    ball("Helmet", (0, 0.015, 1.68), (0.14, 0.15, 0.115), TEAL, "head")
-    ring("HelmetBrim", (0, 0.005, 1.655), 0.133, 0.016, GOLD, "head", scale=(1, 1.08, 1))
-    box("HelmetCrest", (0, 0.01, 1.79), (0.016, 0.11, 0.022), GOLD, "head")
-    box("BrowPlate", (0, -0.142, 1.69), (0.028, 0.014, 0.05), GOLD, "head")
+    ball("Helmet", (0, 0.015, 1.70), (0.14, 0.15, 0.115), TEAL, "head")
+    ring("HelmetBrim", (0, 0.005, 1.675), 0.133, 0.016, GOLD, "head", scale=(1, 1.08, 1))
+    box("HelmetCrest", (0, 0.01, 1.81), (0.016, 0.11, 0.022), GOLD, "head")
+    box("BrowPlate", (0, -0.142, 1.715), (0.028, 0.014, 0.05), GOLD, "head")
     for side, x in (("L", -1), ("R", 1)):
-        ring(f"GoggleRim_{side}", (x * 0.052, -0.125, 1.628), 0.034, 0.011, GOLD, "head",
+        ring(f"GoggleRim_{side}", (x * 0.052, -0.126, 1.708), 0.034, 0.011, GOLD, "head",
              rot=(math.radians(90), 0, 0))
-        ball(f"Goggle_{side}", (x * 0.052, -0.122, 1.628), (0.032, 0.014, 0.032), GLOW, "head")
-        ball(f"WingRoot_{side}", (x * 0.14, 0.0, 1.69), (0.025, 0.045, 0.045), GOLD, "head")
-        for i, (length, lean, z) in enumerate(((0.24, 18, 1.78), (0.19, 42, 1.73), (0.14, 66, 1.69))):
+        ball(f"Goggle_{side}", (x * 0.052, -0.123, 1.708), (0.032, 0.014, 0.032), GLOW, "head")
+        ball(f"WingRoot_{side}", (x * 0.14, 0.0, 1.71), (0.025, 0.045, 0.045), GOLD, "head")
+        for i, (length, lean, z) in enumerate(((0.24, 18, 1.80), (0.19, 42, 1.75), (0.14, 66, 1.71))):
             a = math.radians(lean)
             box(f"Feather{i}_{side}", (x * (0.148 + math.sin(a) * length * 0.45), 0.03 + i * 0.025, z),
                 (0.024, 0.008, length / 2.0), GOLD, "head", rot=(0, x * a, 0), bevel=0.008)

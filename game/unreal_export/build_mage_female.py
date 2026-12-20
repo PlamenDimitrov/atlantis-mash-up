@@ -28,9 +28,9 @@ base.PALETTE = [
     ("blue", (36, 122, 168), 0), ("blue_dark", (22, 66, 112), 0), ("gold", (196, 158, 78), 0),
     ("glow", (110, 225, 255), 255), ("bronze", (128, 88, 46), 0), ("skin", (240, 196, 166), 0),
     ("hair", (232, 194, 112), 0), ("aqua", (130, 196, 208), 0), ("wood", (92, 62, 38), 0),
-    ("lips", (176, 86, 82), 0),
+    ("lips", (176, 86, 82), 0), ("eye_white", (240, 238, 232), 0), ("iris", (28, 104, 160), 0),
 ]
-BLUE, BLUE_DARK, GOLD, GLOW, BRONZE, SKIN, HAIR, AQUA, WOOD, LIPS = range(len(base.PALETTE))
+BLUE, BLUE_DARK, GOLD, GLOW, BRONZE, SKIN, HAIR, AQUA, WOOD, LIPS, EYE_WHITE, IRIS = range(len(base.PALETTE))
 base.RIFLE_CENTRE = 0.15       # staff middle, measured from the weapon bone head
 LOD2_MAX_TRIS = 640
 
@@ -71,7 +71,11 @@ def build_parts():
     ball("Nose", (0, -0.102, 1.565), (0.014, 0.018, 0.022), SKIN, "head")
     ball("Lips", (0, -0.092, 1.522), (0.03, 0.012, 0.011), LIPS, "head")
     for side, x in (("L", -1), ("R", 1)):
-        ball(f"Eye_{side}", (x * 0.036, -0.092, 1.59), (0.017, 0.008, 0.011), BLUE_DARK, "head")
+        ball(f"EyeWhite_{side}", (x * 0.036, -0.091, 1.590), (0.019, 0.008, 0.012), EYE_WHITE, "head")
+        ball(f"Iris_{side}", (x * 0.035, -0.098, 1.589), (0.009, 0.004, 0.010), IRIS, "head")
+        box(f"EyeBrow_{side}", (x * 0.038, -0.096, 1.621), (0.022, 0.004, 0.003), BRONZE, "head",
+            rot=(0, math.radians(x * 6), 0), bevel=0)
+    ball("Chin", (0, -0.038, 1.494), (0.038, 0.042, 0.028), SKIN, "head")
     ball("HairCap", (0, 0.022, 1.62), (0.115, 0.115, 0.11), HAIR, "head")
     box("HairFall", (0, 0.085, 1.42), (0.105, 0.04, 0.22), HAIR, "head", rot=(math.radians(8), 0, 0), bevel=0.035)
     ball("HairEnd", (0, 0.12, 1.20), (0.10, 0.045, 0.10), HAIR, "head")

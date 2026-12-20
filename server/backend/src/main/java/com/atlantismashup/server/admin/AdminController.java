@@ -39,8 +39,14 @@ class AdminController {
 
     private final AdminService service;
     private final ItemService items;
+    private final com.atlantismashup.server.game.WalkMaps walkMaps;
 
-    AdminController(AdminService service, ItemService items) {
+    private final SkillService skills;
+
+    AdminController(AdminService service, ItemService items, SkillService skills,
+            com.atlantismashup.server.game.WalkMaps walkMaps) {
+        this.skills = skills;
+        this.walkMaps = walkMaps;
         this.service = service;
         this.items = items;
     }
@@ -48,6 +54,29 @@ class AdminController {
     @GetMapping("/meta")
     Meta meta() {
         return new Meta(service.maps(), HeroClass.values(), AdminModel.MAX_HEROES, ItemService.GRID_W, ItemService.GRID_H);
+    }
+
+    @GetMapping("/skills")
+    List<SkillService.Skill> skills() {
+        return skills.skills();
+    }
+
+    @GetMapping("/mobs")
+    List<AdminModel.Mob> mobs() {
+        return service.mobs();
+    }
+
+    @GetMapping("/world")
+    AdminModel.WorldView world(@org.springframework.web.bind.annotation.RequestParam(required = false) Integer mapId) {
+        return service.worldView(mapId);
+    }
+
+    /** The map's 65536 tile bytes (row y * 256 + x, y up): 1 safe, 2 wall, 4 blocked, 8 low ground. */
+    @GetMapping(value = "/maps/{id}/walkmap", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    ResponseEntity<byte[]> walkmap(@PathVariable int id) {
+        byte[] tiles = walkMaps.tiles(id);
+        return tiles == null ? ResponseEntity.notFound().build()
+                : ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(10))).body(tiles);
     }
 
     @GetMapping("/users")

@@ -73,6 +73,18 @@ final class AdminModel {
             @NotNull @Min(0) @Max(255) Integer tileY,
             @Min(1) @Max(999) Integer level) {} // unchanged when left out
 
+    /** A kind of monster with its spawn area; alive and total count the ones standing in the world now. */
+    record Mob(int id, String code, String name, String region, int level, int maxHp, int armor, int dmgMin, int dmgMax,
+            int hitChance, int attackSpeed, int attackRange, int mapId, int spawnX, int spawnY, int spawnRadius, int spawnCount, int respawnSeconds,
+            int goldMax, int expReward, int alive) {}
+
+    /** Somebody standing on a map: kind is "ONLINE" (a player), "BOT" or "OFFLINE" (a hero nobody plays). */
+    record Figure(long id, String name, HeroClass heroClass, int mapId, int x, int y, String kind) {}
+
+    record MobFigure(long id, int typeId, int mapId, int x, int y, int hp, int maxHp, boolean alive) {}
+
+    record WorldView(List<Figure> heroes, List<MobFigure> mobs) {}
+
     static final int MAX_BOTS = 1000;
 
     /** mapId null spreads the bots over all maps. */

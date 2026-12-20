@@ -7,9 +7,12 @@ Rules for how the game is built. One subfolder per subject. Read the subject bef
 | Subject | Document |
 |---|---|
 | Server authoritative world: tick, monsters, spawns (research and proposal) | [server-authoritative/MONSTERS_SPAWM_README.md](server-authoritative/MONSTERS_SPAWM_README.md) |
+| Real-time optimizations: prediction, reconciliation, interpolation, lag compensation (proposal) | [real-time-optimizations/README.md](real-time-optimizations/README.md) |
 | Movement | [movement/README.md](movement/README.md) |
 | Graphics quality and development guide | [graphics/README.md](graphics/README.md) |
 | Mobs: roster, skeletons, pipeline | [mobs/README.md](mobs/README.md) |
+| Skills: data, ranks, range, and automatic offense | [skills/README.md](skills/README.md) |
+| Auto Farming: hunt modes, pickup, and recycling | [features/AUTO_FARMING.MD](features/AUTO_FARMING.MD) |
 | Accounts, login, heroes and maps | [accounts/README.md](accounts/README.md) |
 | Communication (UDP, TCP fallback) | [communication/README.md](communication/README.md) |
 | Hosting (one VPS, backups elsewhere) | [hosting/README.md](hosting/README.md) |

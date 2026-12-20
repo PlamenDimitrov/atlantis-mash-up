@@ -1,5 +1,7 @@
 #include "PlayerHud.h"
 
+#include "TapShield.h"
+
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -20,6 +22,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -27,7 +30,8 @@ namespace
 {
 	const TCHAR* ItemsUrl = TEXT("http://127.0.0.1:8095/game/api/items");
 	constexpr float Cell = 24.f;          // one inventory cell on the screen
-	constexpr float Portrait = 64.f;
+	constexpr float Portrait = 64.f;     // the round inventory button
+	constexpr float BarWidth = 300.f;
 	const FLinearColor HpRed(0.85f, 0.15f, 0.15f);
 	const FLinearColor ManaBlue(0.2f, 0.4f, 0.95f);
 
@@ -48,104 +52,6 @@ namespace
 	const FLinearColor Chosen(1.f, 0.85f, 0.2f, 1.f);
 }
 
-/** The grid: lines, then every item as a box of its size with its picture, name and count. Taps do nothing yet. */
-class SInventoryGrid : public SLeafWidget
-{
-public:
-	SLATE_BEGIN_ARGS(SInventoryGrid) {}
-	SLATE_END_ARGS()
-
-	TWeakPtr<FPlayerHud> Owner;
-
-	void Construct(const FArguments&) {}
-
-	/** A tap picks the item under it (or nothing); it is always taken here, so it never reaches the game and sends the hero walking. */
-	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
-	{
-		TSharedPtr<FPlayerHud> Hud = Owner.Pin();
-		if (Hud.IsValid())
-		{
-			const FVector2f P = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition());
-			const int32 CX = FMath::FloorToInt(P.X / Cell), CY = FMath::FloorToInt(P.Y / Cell);
-			Hud->Selected = 0;
-			for (const FPlayerHud::FItem& Item : Hud->Items)
-			{
-				const FPlayerHud::FInfo* Info = Hud->Info.Find(Item.Id);
-				const int32 W = Info ? Info->Width : 1, H = Info ? Info->Height : 1;
-				if (!Item.bEquipped && CX >= Item.X && CX < Item.X + W && CY >= Item.Y && CY < Item.Y + H)
-				{
-					Hud->Selected = Item.InstanceId;
-					break;
-				}
-			}
-		}
-		return FReply::Handled();
-	}
-	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
-
-	virtual FVector2D ComputeDesiredSize(float) const override
-	{
-		return FVector2D(FPlayerHud::GridWidth * Cell, FPlayerHud::GridHeight * Cell);
-	}
-
-	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
-		int32 Layer, const FWidgetStyle&, bool) const override
-	{
-		TSharedPtr<FPlayerHud> Hud = Owner.Pin();
-		auto Box = [&](FVector2f At, FVector2f Size, const FSlateBrush* Brush, FLinearColor Color, int32 On)
-		{
-			FSlateDrawElement::MakeBox(Out, On, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Brush,
-				ESlateDrawEffect::None, Color);
-		};
-		Box(FVector2f::ZeroVector, FVector2f(FPlayerHud::GridWidth * Cell, FPlayerHud::GridHeight * Cell), White(),
-			FLinearColor(0.03f, 0.04f, 0.05f, 1.f), Layer);
-		const FLinearColor Line(0.16f, 0.2f, 0.24f, 1.f);
-		for (int32 X = 0; X <= FPlayerHud::GridWidth; ++X)
-		{
-			Box(FVector2f(X * Cell - 0.5f, 0.f), FVector2f(1.f, FPlayerHud::GridHeight * Cell), White(), Line, Layer + 1);
-		}
-		for (int32 Y = 0; Y <= FPlayerHud::GridHeight; ++Y)
-		{
-			Box(FVector2f(0.f, Y * Cell - 0.5f), FVector2f(FPlayerHud::GridWidth * Cell, 1.f), White(), Line, Layer + 1);
-		}
-		if (!Hud.IsValid())
-		{
-			return Layer + 2;
-		}
-		const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 8);
-		for (const FPlayerHud::FItem& Item : Hud->Items)
-		{
-			if (Item.bEquipped || Item.X >= FPlayerHud::GridWidth || Item.Y >= FPlayerHud::GridHeight)
-			{
-				continue;
-			}
-			const FPlayerHud::FInfo* Info = Hud->Info.Find(Item.Id);
-			const int32 W = Info ? Info->Width : 1, H = Info ? Info->Height : 1;
-			const FVector2f At(Item.X * Cell + 1.f, Item.Y * Cell + 1.f), Size(W * Cell - 2.f, H * Cell - 2.f);
-			Box(At, Size, White(), FLinearColor(0.1f, 0.22f, 0.27f, 1.f), Layer + 2);
-			if (Info && Info->Thumb.IsValid())
-			{
-				const float Side = FMath::Min(Size.X, Size.Y);
-				Box(At + (Size - FVector2f(Side, Side)) * 0.5f, FVector2f(Side, Side), Info->Thumb.Get(), FLinearColor::White, Layer + 3);
-			}
-			if (Item.Quantity > 1)
-			{
-				FSlateDrawElement::MakeText(Out, Layer + 4,
-					Geometry.ToPaintGeometry(FVector2f(Size.X, 12.f), FSlateLayoutTransform(At + FVector2f(2.f, 0.f))),
-					FString::Printf(TEXT("x%d"), Item.Quantity), Font, ESlateDrawEffect::None, FLinearColor::White);
-			}
-			if (Item.InstanceId == Hud->Selected)
-			{
-				Box(At, FVector2f(Size.X, 2.f), White(), Chosen, Layer + 5);
-				Box(At + FVector2f(0.f, Size.Y - 2.f), FVector2f(Size.X, 2.f), White(), Chosen, Layer + 5);
-				Box(At, FVector2f(2.f, Size.Y), White(), Chosen, Layer + 5);
-				Box(At + FVector2f(Size.X - 2.f, 0.f), FVector2f(2.f, Size.Y), White(), Chosen, Layer + 5);
-			}
-		}
-		return Layer + 6;
-	}
-};
-
 /**
  * The hero panel: the seven places of a hero in the order of its picture (helm on top; weapon 1, armor, weapon 2;
  * gloves, pants, boots). A place shows the worn item's picture, or only its name when empty (the hero then wears the
@@ -154,6 +60,7 @@ public:
 class SEquipmentPanel : public SLeafWidget
 {
 public:
+	BLOCK_MAP_TAPS()
 	SLATE_BEGIN_ARGS(SEquipmentPanel) {}
 	SLATE_END_ARGS()
 
@@ -230,8 +137,322 @@ public:
 	}
 };
 
+/**
+ * The grid: lines, then every item as a box of its size with its picture, name and count. A tap picks an item; holding it
+ * or dragging it picks it up, and letting go puts it on those cells, or wears it when let go on the hero panel.
+ */
+class SInventoryGrid : public SLeafWidget
+{
+public:
+	BLOCK_MAP_TAPS()
+	SLATE_BEGIN_ARGS(SInventoryGrid) {}
+	SLATE_END_ARGS()
+
+	TWeakPtr<FPlayerHud> Owner;
+	static constexpr double HoldSeconds = 0.4;
+	static constexpr float DragFrom = 6.f;
+
+	void Construct(const FArguments&) { SetCanTick(true); }
+
+	/** Always taken here, so a tap never reaches the game and sends the hero walking. */
+	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
+	{
+		TSharedPtr<FPlayerHud> Hud = Owner.Pin();
+		if (!Hud.IsValid())
+		{
+			return FReply::Handled();
+		}
+		const FVector2f P = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition());
+		const FIntPoint At(FMath::FloorToInt(P.X / Cell), FMath::FloorToInt(P.Y / Cell));
+		if (Hud->Moving != 0) // the Move button was used: this tap says where to
+		{
+			Hud->MoveTo(Hud->Moving, At.X, At.Y);
+			Hud->Moving = 0;
+			return FReply::Handled();
+		}
+		Hud->Selected = 0;
+		for (const FPlayerHud::FItem& Item : Hud->Items)
+		{
+			const FPlayerHud::FInfo* Info = Hud->Info.Find(Item.Id);
+			const int32 W = Info ? Info->Width : 1, H = Info ? Info->Height : 1;
+			if (!Item.bEquipped && At.X >= Item.X && At.X < Item.X + W && At.Y >= Item.Y && At.Y < Item.Y + H)
+			{
+				Hud->Selected = Item.InstanceId;
+				Held = Item.InstanceId;
+				Grab = At - FIntPoint(Item.X, Item.Y);
+				Pressed = Pointer = P;
+				PressedAt = FPlatformTime::Seconds();
+				bDragging = false;
+				return FReply::Handled().CaptureMouse(AsShared());
+			}
+		}
+		return FReply::Handled();
+	}
+
+	virtual FReply OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override
+	{
+		if (Held == 0)
+		{
+			return FReply::Unhandled();
+		}
+		Pointer = Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition());
+		bDragging = bDragging || (Pointer - Pressed).Size() > DragFrom;
+		return FReply::Handled();
+	}
+
+	virtual void Tick(const FGeometry&, const double, const float) override
+	{
+		bDragging = bDragging || (Held != 0 && FPlatformTime::Seconds() - PressedAt > HoldSeconds);
+	}
+
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent& Event) override
+	{
+		TSharedPtr<FPlayerHud> Hud = Owner.Pin();
+		const uint32 Item = Held;
+		const bool bDrop = bDragging;
+		Held = 0;
+		bDragging = false;
+		if (Hud.IsValid() && Item != 0 && bDrop)
+		{
+			if (Hud->Doll.IsValid() && Hud->Doll->GetTickSpaceGeometry().IsUnderLocation(Event.GetScreenSpacePosition()))
+			{
+				if (Hud->CanWear(Item)) { Hud->Wear(Item, true); }
+			}
+			else
+			{
+				const FIntPoint To = DropCell();
+				Hud->MoveTo(Item, To.X, To.Y);
+			}
+		}
+		return FReply::Handled().ReleaseMouseCapture();
+	}
+
+	virtual void OnMouseCaptureLost(const FCaptureLostEvent&) override { Held = 0; bDragging = false; }
+
+	virtual FVector2D ComputeDesiredSize(float) const override
+	{
+		return FVector2D(FPlayerHud::GridWidth * Cell, FPlayerHud::GridHeight * Cell);
+	}
+
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
+		int32 Layer, const FWidgetStyle&, bool) const override
+	{
+		TSharedPtr<FPlayerHud> Hud = Owner.Pin();
+		auto Box = [&](FVector2f At, FVector2f Size, const FSlateBrush* Brush, FLinearColor Color, int32 On)
+		{
+			FSlateDrawElement::MakeBox(Out, On, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Brush,
+				ESlateDrawEffect::None, Color);
+		};
+		Box(FVector2f::ZeroVector, FVector2f(FPlayerHud::GridWidth * Cell, FPlayerHud::GridHeight * Cell), White(),
+			FLinearColor(0.03f, 0.04f, 0.05f, 1.f), Layer);
+		const FLinearColor Line(0.16f, 0.2f, 0.24f, 1.f);
+		for (int32 X = 0; X <= FPlayerHud::GridWidth; ++X)
+		{
+			Box(FVector2f(X * Cell - 0.5f, 0.f), FVector2f(1.f, FPlayerHud::GridHeight * Cell), White(), Line, Layer + 1);
+		}
+		for (int32 Y = 0; Y <= FPlayerHud::GridHeight; ++Y)
+		{
+			Box(FVector2f(0.f, Y * Cell - 0.5f), FVector2f(FPlayerHud::GridWidth * Cell, 1.f), White(), Line, Layer + 1);
+		}
+		if (!Hud.IsValid())
+		{
+			return Layer + 2;
+		}
+		const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 8);
+		for (const FPlayerHud::FItem& Item : Hud->Items)
+		{
+			if (Item.bEquipped || Item.X >= FPlayerHud::GridWidth || Item.Y >= FPlayerHud::GridHeight)
+			{
+				continue;
+			}
+			const FPlayerHud::FInfo* Info = Hud->Info.Find(Item.Id);
+			const int32 W = Info ? Info->Width : 1, H = Info ? Info->Height : 1;
+			const FVector2f At(Item.X * Cell + 1.f, Item.Y * Cell + 1.f), Size(W * Cell - 2.f, H * Cell - 2.f);
+			const bool bLifted = (bDragging && Item.InstanceId == Held) || Item.InstanceId == Hud->Moving;
+			Box(At, Size, White(), FLinearColor(0.1f, 0.22f, 0.27f, bLifted ? 0.4f : 1.f), Layer + 2);
+			if (Info && Info->Thumb.IsValid())
+			{
+				const float Side = FMath::Min(Size.X, Size.Y);
+				Box(At + (Size - FVector2f(Side, Side)) * 0.5f, FVector2f(Side, Side), Info->Thumb.Get(), FLinearColor::White, Layer + 3);
+			}
+			if (Item.Quantity > 1)
+			{
+				FSlateDrawElement::MakeText(Out, Layer + 4,
+					Geometry.ToPaintGeometry(FVector2f(Size.X, 12.f), FSlateLayoutTransform(At + FVector2f(2.f, 0.f))),
+					FString::Printf(TEXT("x%d"), Item.Quantity), Font, ESlateDrawEffect::None, FLinearColor::White);
+			}
+			if (Item.InstanceId == Hud->Selected)
+			{
+				Box(At, FVector2f(Size.X, 2.f), White(), Chosen, Layer + 5);
+				Box(At + FVector2f(0.f, Size.Y - 2.f), FVector2f(Size.X, 2.f), White(), Chosen, Layer + 5);
+				Box(At, FVector2f(2.f, Size.Y), White(), Chosen, Layer + 5);
+				Box(At + FVector2f(Size.X - 2.f, 0.f), FVector2f(2.f, Size.Y), White(), Chosen, Layer + 5);
+			}
+		}
+		// The picked up item follows the finger: green where it may lie, red where it may not.
+		if (bDragging)
+		{
+			for (const FPlayerHud::FItem& Item : Hud->Items)
+			{
+				if (Item.InstanceId != Held) { continue; }
+				const FPlayerHud::FInfo* Info = Hud->Info.Find(Item.Id);
+				const int32 W = Info ? Info->Width : 1, H = Info ? Info->Height : 1;
+				const FIntPoint To = DropCell();
+				const FVector2f Size(W * Cell - 2.f, H * Cell - 2.f);
+				Box(FVector2f(To.X * Cell + 1.f, To.Y * Cell + 1.f), Size, White(),
+					Hud->FitsAt(Held, To.X, To.Y) ? FLinearColor(0.1f, 0.8f, 0.3f, 0.35f) : FLinearColor(0.9f, 0.15f, 0.1f, 0.35f), Layer + 6);
+				if (Info && Info->Thumb.IsValid())
+				{
+					const float Side = FMath::Min(Size.X, Size.Y);
+					Box(Pointer - FVector2f(Side, Side) * 0.5f, FVector2f(Side, Side), Info->Thumb.Get(), FLinearColor::White, Layer + 7);
+				}
+			}
+		}
+		return Layer + 8;
+	}
+
+private:
+	FIntPoint DropCell() const { return FIntPoint(FMath::FloorToInt(Pointer.X / Cell), FMath::FloorToInt(Pointer.Y / Cell)) - Grab; }
+
+	uint32 Held = 0;
+	FIntPoint Grab = FIntPoint::ZeroValue;
+	FVector2f Pressed = FVector2f::ZeroVector, Pointer = FVector2f::ZeroVector;
+	double PressedAt = 0;
+	bool bDragging = false;
+};
+
 FPlayerHud::FPlayerHud() {}
 FPlayerHud::~FPlayerHud() { Detach(); }
+
+/** The round button with a bag on it that opens the inventory. */
+class SBagButton : public SLeafWidget
+{
+public:
+	BLOCK_MAP_TAPS()
+	SLATE_BEGIN_ARGS(SBagButton) {}
+	SLATE_END_ARGS()
+
+	TWeakPtr<FPlayerHud> Owner;
+
+	void Construct(const FArguments&) {}
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(Portrait, Portrait); }
+
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
+		int32 Layer, const FWidgetStyle&, bool) const override
+	{
+		FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(), Round(), ESlateDrawEffect::None, FLinearColor(0.05f, 0.1f, 0.14f, 0.92f));
+		auto Line = [&](std::initializer_list<FVector2f> Points, float Thickness)
+		{
+			FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None,
+				FLinearColor(0.95f, 0.85f, 0.6f, 1.f), true, Thickness);
+		};
+		Line({ {20, 26}, {44, 26}, {50, 44}, {46, 50}, {18, 50}, {14, 44}, {20, 26} }, 3.f);      // the sack
+		Line({ {25, 26}, {26, 17}, {32, 13}, {38, 17}, {39, 26} }, 3.f);                          // its handle
+		Line({ {24, 37}, {40, 37} }, 2.5f);                                                       // the flap
+		return Layer + 2;
+	}
+
+	virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override
+	{
+		if (TSharedPtr<FPlayerHud> Hud = Owner.Pin()) { Hud->ToggleWindow(); }
+		return FReply::Handled();
+	}
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
+};
+
+/** The round button above the inventory one: opens the stats window. A number on it: points waiting to be spent. */
+class SStatsButton : public SLeafWidget
+{
+public:
+	BLOCK_MAP_TAPS()
+	SLATE_BEGIN_ARGS(SStatsButton) {}
+	SLATE_END_ARGS()
+
+	TWeakPtr<FPlayerHud> Owner;
+
+	void Construct(const FArguments&) {}
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(Portrait, Portrait); }
+
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
+		int32 Layer, const FWidgetStyle&, bool) const override
+	{
+		FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(), Round(), ESlateDrawEffect::None, FLinearColor(0.05f, 0.1f, 0.14f, 0.92f));
+		const FLinearColor Gold(0.95f, 0.85f, 0.6f, 1.f);
+		for (int32 i = 0; i < 3; ++i)     // three rising columns
+		{
+			const float X = 20.f + 12.f * i, Top = 38.f - 11.f * i;
+			FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), TArray<FVector2f>{ {X, 48}, {X, Top} },
+				ESlateDrawEffect::None, Gold, true, 7.f);
+		}
+		const TSharedPtr<FPlayerHud> Hud = Owner.Pin();
+		if (Hud && Hud->Progress.Points > 0)
+		{
+			FSlateDrawElement::MakeBox(Out, Layer + 2, Geometry.ToPaintGeometry(FVector2f(30, 20), FSlateLayoutTransform(FVector2f(40, -4))),
+				White(), ESlateDrawEffect::None, FLinearColor(0.8f, 0.15f, 0.1f, 1.f));
+			FSlateDrawElement::MakeText(Out, Layer + 3, Geometry.ToPaintGeometry(FVector2f(28, 18), FSlateLayoutTransform(FVector2f(43, -3))),
+				FString::FromInt(Hud->Progress.Points), FCoreStyle::GetDefaultFontStyle("Bold", 12), ESlateDrawEffect::None, FLinearColor::White);
+		}
+		return Layer + 4;
+	}
+
+	virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override
+	{
+		if (TSharedPtr<FPlayerHud> Hud = Owner.Pin()) { Hud->ToggleStats(); }
+		return FReply::Handled();
+	}
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override { return FReply::Handled(); }
+};
+
+/** The top left corner: a sword with the damage, a shield with the armor. It only shows; taps pass to the map. */
+class SStatBox : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SStatBox) {}
+	SLATE_END_ARGS()
+
+	TWeakPtr<FPlayerHud> Owner;
+
+	void Construct(const FArguments&) {}
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(140.f, 92.f); }
+
+	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
+		int32 Layer, const FWidgetStyle&, bool) const override
+	{
+		TSharedPtr<FPlayerHud> Hud = Owner.Pin();
+		if (!Hud.IsValid())
+		{
+			return Layer;
+		}
+		FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(), White(), ESlateDrawEffect::None, FLinearColor(0.02f, 0.03f, 0.04f, 0.8f));
+		const FLinearColor Gold(0.95f, 0.85f, 0.6f, 1.f), Coin(1.f, 0.72f, 0.1f, 1.f);
+		auto Line = [&](std::initializer_list<FVector2f> Points)
+		{
+			FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), TArray<FVector2f>(Points), ESlateDrawEffect::None, Gold, true, 2.5f);
+		};
+		Line({ {11, 29}, {29, 11}, {32, 8}, {31, 13}, {14, 31} });          // the blade
+		Line({ {8, 24}, {18, 34} });                                        // the guard
+		Line({ {13, 29}, {7, 35} });                                        // the grip
+		Line({ {10, 40}, {30, 40}, {29, 52}, {20, 60}, {11, 52}, {10, 40} });   // the shield
+		const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 15);
+		auto Text = [&](float Y, const FString& Value)
+		{
+			FSlateDrawElement::MakeText(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2f(96.f, 24.f), FSlateLayoutTransform(FVector2f(42.f, Y))),
+				Value, Font, ESlateDrawEffect::None, FLinearColor::White);
+		};
+		Text(10.f, FString::Printf(TEXT("dmg: %u"), Hud->Dmg));
+		Text(39.f, FString::Printf(TEXT("armor: %u"), Hud->Armor));
+		TArray<FVector2f> Round;
+		for (int32 i = 0; i <= 20; ++i)
+		{
+			const float A = i * UE_TWO_PI / 20;
+			Round.Add(FVector2f(20.f + FMath::Cos(A) * 10.f, 76.f + FMath::Sin(A) * 10.f));
+		}
+		FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), Round, ESlateDrawEffect::None, Coin, true, 3.f);
+		FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), TArray<FVector2f>{ {20, 71}, {20, 81} }, ESlateDrawEffect::None, Coin, true, 3.f);
+		Text(65.f, FString::Printf(TEXT("gold: %u"), Hud->Gold));
+		return Layer + 2;
+	}
+};
 
 void FPlayerHud::SetVitals(uint32 NewHp, uint32 NewMaxHp, uint32 NewMana, uint32 NewMaxMana)
 {
@@ -250,13 +471,12 @@ void FPlayerHud::SetHero(const FString& Name, const FString& HeroClass)
 void FPlayerHud::Build()
 {
 	const FSlateFontInfo Small = FCoreStyle::GetDefaultFontStyle("Regular", 10);
-	const FSlateFontInfo Big = FCoreStyle::GetDefaultFontStyle("Bold", 22);
 	TWeakPtr<FPlayerHud> Self = AsShared();
 
 	// A bar: dark back, coloured fill (a sized box inside), numbers on top.
 	auto Bar = [Self, Small](bool bHealth)
 	{
-		return SNew(SBox).HeightOverride(18.f).WidthOverride(170.f)
+		return SNew(SBox).HeightOverride(18.f).WidthOverride(BarWidth)
 		[
 			SNew(SOverlay)
 			+ SOverlay::Slot() [ SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.9f)) ]
@@ -268,7 +488,7 @@ void FPlayerHud::Build()
 					TSharedPtr<FPlayerHud> Hud = Self.Pin();
 					if (!Hud) { return 0.f; }
 					const uint32 Value = bHealth ? Hud->Hp : Hud->Mana, Max = bHealth ? Hud->MaxHp : Hud->MaxMana;
-					return Max ? 170.f * FMath::Clamp(static_cast<float>(Value) / Max, 0.f, 1.f) : 0.f;
+					return Max ? BarWidth * FMath::Clamp(static_cast<float>(Value) / Max, 0.f, 1.f) : 0.f;
 				})
 				[ SNew(SBorder).BorderImage(White()).BorderBackgroundColor(bHealth ? HpRed : ManaBlue) ]
 			]
@@ -284,70 +504,56 @@ void FPlayerHud::Build()
 		];
 	};
 
-	// The root lets taps past its empty corners; the parts keep theirs, so a tap on them never sends the hero walking.
-	SAssignNew(Root, SBox).HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(12.f, 0.f, 0.f, 12.f))
+	// Health in the middle of the bottom edge, the inventory button above the attack buttons (ActionPad). The bottom
+	// left is the joystick's. The root lets taps past everything but the button.
+	TSharedRef<SBagButton> Bag = SNew(SBagButton);
+	Bag->Owner = AsShared();
+	TSharedRef<SStatBox> Stats = SNew(SStatBox);
+	Stats->Owner = AsShared();
+	Stats->SetVisibility(EVisibility::HitTestInvisible);
+	TSharedRef<SStatsButton> StatsButton = SNew(SStatsButton);
+	StatsButton->Owner = AsShared();
+	SAssignNew(Root, SOverlay)
 	.Visibility(EVisibility::SelfHitTestInvisible)
+	+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(10.f, 10.f, 0.f, 0.f)
 	[
-		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(Portrait).HeightOverride(Portrait)
-			[
-				SNew(SOverlay)
-				+ SOverlay::Slot() [ SNew(SBorder).BorderImage(Round()).BorderBackgroundColor(FLinearColor(0.05f, 0.1f, 0.14f, 0.92f)) ]
-				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-				[
-					SNew(STextBlock).Font(Big).ShadowOffset(FVector2D(1, 1))
-					.Text_Lambda([Self]()
-					{
-						TSharedPtr<FPlayerHud> Hud = Self.Pin();
-						return Hud && !Hud->HeroName.IsEmpty() ? FText::FromString(Hud->HeroName.Left(1).ToUpper()) : FText();
-					})
-				]
-			]
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f, 0.f, 0.f)
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()
-			[
-				SNew(STextBlock).Font(Small).ShadowOffset(FVector2D(1, 1))
-				.Text_Lambda([Self]()
-				{
-					TSharedPtr<FPlayerHud> Hud = Self.Pin();
-					return Hud ? FText::FromString(FString::Printf(TEXT("%s  %s"), *Hud->HeroName, *Hud->ClassName)) : FText();
-				})
-			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f) [ Bar(true) ]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f, 0.f, 0.f) [ Bar(false) ]
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
-		[
-			SNew(SButton).IsFocusable(false)
-			.OnClicked_Lambda([Self]()
-			{
-				if (TSharedPtr<FPlayerHud> Hud = Self.Pin()) { Hud->ToggleWindow(); }
-				return FReply::Handled();
-			})
-			[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 12)).Text(FText::FromString(TEXT("Inventory"))) ]
-		]
+		Stats
+	]
+	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 16.f)
+	[
+		SNew(STapShield) [ Bar(true) ]
+	]
+	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 84.f, 320.f)
+	[
+		Bag
+	]
+	+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 84.f, 320.f + Portrait + 10.f)
+	[
+		StatsButton
+	]
+	+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+	[
+		BuildStatsWindow()
 	];
 
 	SAssignNew(Grid, SInventoryGrid);
 	Grid->Owner = AsShared();
-	TSharedPtr<SEquipmentPanel> Doll;
 	SAssignNew(Doll, SEquipmentPanel);
 	Doll->Owner = AsShared();
 	// The inventory window: title, close button, then the scrolling grid. Centred; it keeps the taps that fall on it.
 	SAssignNew(Window, SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
 	.Visibility_Lambda([Self]() { TSharedPtr<FPlayerHud> Hud = Self.Pin(); return Hud && Hud->bOpen ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 	[
+		SNew(SDPIScaler).DPIScale(2.f)      // the whole inventory window is twice as big
+		[
+		SNew(STapShield)
+		[
 		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.95f)).Padding(8.f)
 		// Every tap on the window (titles, gaps, borders) stops here, so it never sends the hero walking.
 		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		.OnMouseButtonUp_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		[
-			SNew(SBox).HeightOverride(560.f)
+			SNew(SBox).HeightOverride(500.f)
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
@@ -388,7 +594,7 @@ void FPlayerHud::Build()
 									SNew(SVerticalBox)
 									+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 									[
-										SNew(SBox).WidthOverride(72.f).HeightOverride(72.f)
+										SNew(SBox).WidthOverride(56.f).HeightOverride(56.f)
 										[
 											SNew(SImage)
 											.Image_Lambda([Self]() -> const FSlateBrush*
@@ -405,6 +611,58 @@ void FPlayerHud::Build()
 										SNew(STextBlock).AutoWrapText(true).Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
 										.Text_Lambda([Self]() { TSharedPtr<FPlayerHud> Hud = Self.Pin(); return Hud ? Hud->Describe() : FText(); })
 									]
+									+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+									[
+										SNew(SHorizontalBox)
+										+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 2.f, 0.f)
+										[
+											SNew(SButton).IsFocusable(false).HAlign(HAlign_Center)
+											.Visibility_Lambda([Self]()
+											{
+												TSharedPtr<FPlayerHud> Hud = Self.Pin();
+												const FItem* Item = Hud ? Hud->Find(Hud->Selected) : nullptr;
+												return Item && !Item->bEquipped ? EVisibility::Visible : EVisibility::Collapsed;
+											})
+											.OnClicked_Lambda([Self]()
+											{
+												if (TSharedPtr<FPlayerHud> Hud = Self.Pin()) { Hud->Moving = Hud->Moving ? 0 : Hud->Selected; }
+												return FReply::Handled();
+											})
+											[
+												SNew(STextBlock).Text_Lambda([Self]()
+												{
+													TSharedPtr<FPlayerHud> Hud = Self.Pin();
+													return FText::FromString(Hud && Hud->Moving ? TEXT("Cancel") : TEXT("Move"));
+												})
+											]
+										]
+										+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2.f, 0.f, 0.f, 0.f)
+										[
+											SNew(SButton).IsFocusable(false).HAlign(HAlign_Center)
+											.Visibility_Lambda([Self]()
+											{
+												TSharedPtr<FPlayerHud> Hud = Self.Pin();
+												const FItem* Item = Hud ? Hud->Find(Hud->Selected) : nullptr;
+												return Item && (Item->bEquipped || Hud->CanWear(Item->InstanceId)) ? EVisibility::Visible : EVisibility::Collapsed;
+											})
+											.OnClicked_Lambda([Self]()
+											{
+												if (TSharedPtr<FPlayerHud> Hud = Self.Pin())
+												{
+													if (const FItem* Item = Hud->Find(Hud->Selected)) { Hud->Wear(Item->InstanceId, !Item->bEquipped); }
+												}
+												return FReply::Handled();
+											})
+											[
+												SNew(STextBlock).Text_Lambda([Self]()
+												{
+													TSharedPtr<FPlayerHud> Hud = Self.Pin();
+													const FItem* Item = Hud ? Hud->Find(Hud->Selected) : nullptr;
+													return FText::FromString(Item && Item->bEquipped ? TEXT("Take off") : TEXT("Equip"));
+												})
+											]
+										]
+									]
 								]
 							]
 						]
@@ -416,6 +674,8 @@ void FPlayerHud::Build()
 					]
 				]
 			]
+		]
+		]
 		]
 	];
 }
@@ -452,6 +712,8 @@ void FPlayerHud::Detach()
 void FPlayerHud::Hide()
 {
 	bOpen = false;
+	bStats = false;
+	Progress = FProgress();
 	Items.Reset();
 	Got.Reset();
 	SetVitals(0, 0, 0, 0);
@@ -462,7 +724,9 @@ void FPlayerHud::Hide()
 void FPlayerHud::ToggleWindow()
 {
 	bOpen = !bOpen;
+	bStats = false;
 	Selected = 0;
+	Moving = 0;
 	if (bOpen)
 	{
 		Items.Reset();
@@ -470,6 +734,99 @@ void FPlayerHud::ToggleWindow()
 		OpenedAt = FPlatformTime::Seconds();
 		if (OnOpenInventory) { OnOpenInventory(); }
 	}
+}
+
+void FPlayerHud::ToggleStats()
+{
+	bStats = !bStats;
+	bOpen = false;
+	if (bStats && OnOpenStats) { OnOpenStats(); }
+}
+
+/** Level and experience on top, then the three attributes, each with +1 and +5 while there are points to spend. */
+TSharedRef<SWidget> FPlayerHud::BuildStatsWindow()
+{
+	TWeakPtr<FPlayerHud> Self = AsShared();
+	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 12);
+	const FSlateFontInfo Bold = FCoreStyle::GetDefaultFontStyle("Bold", 14);
+	auto Text = [Self](const FSlateFontInfo& Use, TFunction<FString(const FPlayerHud&)> Value)
+	{
+		return SNew(STextBlock).Font(Use).Text_Lambda([Self, Value]()
+		{
+			TSharedPtr<FPlayerHud> Hud = Self.Pin();
+			return Hud ? FText::FromString(Value(*Hud)) : FText();
+		});
+	};
+	auto Add = [Self, Font](int32 Attribute, int32 Count)
+	{
+		return SNew(SButton).IsFocusable(false)
+			.IsEnabled_Lambda([Self, Count]() { TSharedPtr<FPlayerHud> Hud = Self.Pin(); return Hud && Hud->Progress.Points >= Count; })
+			.OnClicked_Lambda([Self, Attribute, Count]()
+			{
+				TSharedPtr<FPlayerHud> Hud = Self.Pin();
+				if (Hud && Hud->OnAddStat) { Hud->OnAddStat(Attribute, Count); }
+				return FReply::Handled();
+			})
+			[ SNew(STextBlock).Font(Font).Text(FText::FromString(FString::Printf(TEXT("+%d"), Count))) ];
+	};
+	TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
+	const TCHAR* Names[] = { TEXT("Strength (STR)"), TEXT("Agility (AGI)"), TEXT("Energy (ENE)") };
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const FString Name = Names[i];
+		Rows->AddSlot().AutoHeight().Padding(0.f, 3.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[ Text(Font, [Name, i](const FPlayerHud& Hud) { return FString::Printf(TEXT("%s: %d"), *Name, Hud.Progress.Attribute[i]); }) ]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(4.f, 0.f) [ Add(i, 1) ]
+			+ SHorizontalBox::Slot().AutoWidth() [ Add(i, 5) ]
+		];
+	}
+	return SNew(SBox)
+		.Visibility_Lambda([Self]() { TSharedPtr<FPlayerHud> Hud = Self.Pin(); return Hud && Hud->bStats ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+		[
+			SNew(SDPIScaler).DPIScale(1.6f)
+			[
+				SNew(STapShield)
+				[
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.95f)).Padding(10.f)
+					[
+						SNew(SBox).WidthOverride(300.f)
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(SHorizontalBox)
+								+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+								[ Text(Bold, [](const FPlayerHud& Hud) { return FString::Printf(TEXT("%s   level %d"), *Hud.HeroName, Hud.Progress.Level); }) ]
+								+ SHorizontalBox::Slot().AutoWidth()
+								[
+									SNew(SButton).IsFocusable(false)
+									.OnClicked_Lambda([Self]() { if (TSharedPtr<FPlayerHud> Hud = Self.Pin()) { Hud->ToggleStats(); } return FReply::Handled(); })
+									[ SNew(STextBlock).Text(FText::FromString(TEXT("Close"))) ]
+								]
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 8.f, 0.f, 2.f)
+							[ Text(Font, [](const FPlayerHud& Hud) { return FString::Printf(TEXT("Experience %u / %u"), Hud.Progress.Exp, Hud.Progress.ExpNext); }) ]
+							+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
+							[
+								SNew(SBox).HeightOverride(8.f)
+								.WidthOverride_Lambda([Self]()
+								{
+									TSharedPtr<FPlayerHud> Hud = Self.Pin();
+									return Hud && Hud->Progress.ExpNext ? 300.f * FMath::Clamp(float(Hud->Progress.Exp) / Hud->Progress.ExpNext, 0.f, 1.f) : 0.f;
+								})
+								[ SNew(SBorder).BorderImage(White()).BorderBackgroundColor(Chosen) ]
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 4.f)
+							[ Text(Bold, [](const FPlayerHud& Hud) { return FString::Printf(TEXT("Points to add: %d"), Hud.Progress.Points); }) ]
+							+ SVerticalBox::Slot().AutoHeight() [ Rows ]
+						]
+					]
+				]
+			]
+		];
 }
 
 const FPlayerHud::FItem* FPlayerHud::Find(uint32 InstanceId) const
@@ -497,7 +854,7 @@ FText FPlayerHud::Describe() const
 	const FItem* Item = Find(Selected);
 	if (!Item)
 	{
-		return FText::FromString(TEXT("Tap an item to see it."));
+		return FText::FromString(TEXT("Tap an item to see it.\nHold or drag it to move it."));
 	}
 	const FInfo* Entry = Info.Find(Item->Id);
 	if (!Entry || Entry->Name.IsEmpty())
@@ -509,10 +866,69 @@ FText FPlayerHud::Describe() const
 	FString Out = Entry->Name + TEXT("\n");
 	Out += Nice(Entry->Slot) + (Entry->Grade > 0 ? FString::Printf(TEXT(", grade %d"), Entry->Grade) : FString()) + TEXT("\n");
 	Out += Entry->HeroClass.IsEmpty() ? TEXT("For every class\n") : FString::Printf(TEXT("For %s only\n"), *Nice(Entry->HeroClass));
-	Out += FString::Printf(TEXT("Size %d x %d\n"), Entry->Width, Entry->Height);
+	if (Entry->Dmg > 0) { Out += FString::Printf(TEXT("+%d dmg\n"), Entry->Dmg); }
+	if (Entry->Armor > 0) { Out += FString::Printf(TEXT("+%d armor\n"), Entry->Armor); }
 	if (Item->Quantity > 1) { Out += FString::Printf(TEXT("Quantity %d\n"), Item->Quantity); }
-	Out += Item->bEquipped ? TEXT("Worn") : bPotion ? TEXT("Used from the backpack") : TEXT("In the backpack");
+	Out += Moving ? TEXT("Tap a cell to put it there") : Item->bEquipped ? TEXT("Worn") : bPotion ? TEXT("Used from the backpack") : TEXT("In the backpack");
 	return FText::FromString(Out);
+}
+
+bool FPlayerHud::FitsAt(uint32 InstanceId, int32 X, int32 Y) const
+{
+	const FItem* Item = Find(InstanceId);
+	if (!Item)
+	{
+		return false;
+	}
+	auto SizeOf = [this](int32 Id) { const FInfo* Entry = Info.Find(Id); return Entry ? FIntPoint(Entry->Width, Entry->Height) : FIntPoint(1, 1); };
+	const FIntPoint Size = SizeOf(Item->Id);
+	if (X < 0 || Y < 0 || X + Size.X > GridWidth || Y + Size.Y > GridHeight)
+	{
+		return false;
+	}
+	for (const FItem& Other : Items)
+	{
+		const FIntPoint Theirs = SizeOf(Other.Id);
+		if (!Other.bEquipped && Other.InstanceId != InstanceId && X < Other.X + Theirs.X && Other.X < X + Size.X
+			&& Y < Other.Y + Theirs.Y && Other.Y < Y + Size.Y)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+void FPlayerHud::MoveTo(uint32 InstanceId, int32 X, int32 Y)
+{
+	const FItem* Item = Find(InstanceId);
+	if (Item && !Item->bEquipped && (Item->X != X || Item->Y != Y) && FitsAt(InstanceId, X, Y) && OnMoveItem)
+	{
+		OnMoveItem(InstanceId, X, Y);
+		Refresh();
+	}
+}
+
+bool FPlayerHud::CanWear(uint32 InstanceId) const
+{
+	const FItem* Item = Find(InstanceId);
+	const FInfo* Entry = Item ? Info.Find(Item->Id) : nullptr;
+	return Entry && Entry->Slot != TEXT("POTION");
+}
+
+void FPlayerHud::Wear(uint32 InstanceId, bool bOn)
+{
+	Moving = 0;
+	if (OnEquipItem)
+	{
+		OnEquipItem(InstanceId, bOn);
+		Refresh();
+	}
+}
+
+void FPlayerHud::Refresh()
+{
+	for (bool& bGot : Got) { bGot = false; }
+	OpenedAt = FPlatformTime::Seconds();
 }
 
 bool FPlayerHud::NeedsInventory() const
@@ -573,6 +989,8 @@ void FPlayerHud::FetchCatalogue()
 			Info.Grade = Object->HasTypedField<EJson::Number>(TEXT("grade")) ? static_cast<int32>(Object->GetNumberField(TEXT("grade"))) : 0;
 			Info.Width = static_cast<int32>(Object->GetNumberField(TEXT("width")));
 			Info.Height = static_cast<int32>(Object->GetNumberField(TEXT("height")));
+			Object->TryGetNumberField(TEXT("dmg"), Info.Dmg);
+			Object->TryGetNumberField(TEXT("armor"), Info.Armor);
 		}
 	});
 	Request->ProcessRequest();

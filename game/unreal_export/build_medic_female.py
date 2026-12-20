@@ -37,9 +37,9 @@ base.PALETTE = [
     ("green", (58, 136, 104), 0), ("green_dark", (34, 92, 74), 0), ("cloth", (44, 122, 100), 0),
     ("gold", (204, 166, 84), 0), ("bronze", (140, 98, 52), 0), ("leather", (104, 62, 38), 0),
     ("skin", (232, 182, 148), 0), ("hair", (62, 38, 28), 0), ("glow", (90, 255, 160), 255),
-    ("lips", (176, 84, 78), 0), ("dark", (34, 28, 26), 0), ("cream", (206, 192, 160), 0),
+    ("lips", (176, 84, 78), 0), ("dark", (34, 28, 26), 0), ("cream", (206, 192, 160), 0), ("eye_white", (238, 236, 228), 0), ("iris", (40, 116, 82), 0),
 ]
-(GREEN, GREEN_DARK, CLOTH, GOLD, BRONZE, LEATHER, SKIN, HAIR, GLOW, LIPS, DARK, CREAM) = range(len(base.PALETTE))
+(GREEN, GREEN_DARK, CLOTH, GOLD, BRONZE, LEATHER, SKIN, HAIR, GLOW, LIPS, DARK, CREAM, EYE_WHITE, IRIS) = range(len(base.PALETTE))
 LOD2_MAX_TRIS = 690
 DRONE = Vector((0.66, 0.0, 1.92))       # drone centre in the rest pose
 FRAMES = 96
@@ -68,8 +68,9 @@ def build_parts():
     add(limb("Nose", (0, -0.092, 1.655), (0, -0.110, 1.618), ((0, 0.006), (0.8, 0.011), (1, 0.007)), 6), SKIN, h)
     add(ball("Lips", (0, -0.089, 1.588), (0.024, 0.010, 0.008)), LIPS, h)
     for side, x in SIDES:
-        add(ball(f"Eye_{side}", (x * 0.031, -0.089, 1.645), (0.014, 0.008, 0.008)), DARK, h)
-        add(box(f"Eyebrow_{side}", (x * 0.033, -0.094, 1.668), (0.018, 0.004, 0.004), rot=(0, math.radians(x * -8), 0)), HAIR, h)
+        add(ball(f"EyeWhite_{side}", (x * 0.031, -0.088, 1.645), (0.016, 0.007, 0.010)), EYE_WHITE, h)
+        add(ball(f"Iris_{side}", (x * 0.030, -0.094, 1.644), (0.008, 0.004, 0.009)), IRIS, h)
+        add(box(f"Eyebrow_{side}", (x * 0.033, -0.094, 1.668), (0.018, 0.004, 0.004), rot=(0, math.radians(x * 6), 0)), HAIR, h)
         add(ball(f"Ear_{side}", (x * 0.079, 0.005, 1.632), (0.010, 0.018, 0.024)), SKIN, h)
         add(ball(f"Earring_{side}", (x * 0.083, 0.000, 1.596), (0.008, 0.008, 0.015)), GLOW, h)
         add(limb(f"Strand_{side}", (x * 0.064, -0.074, 1.700), (x * 0.084, -0.060, 1.560), ((0, 0.010), (0.5, 0.011), (1, 0.003)), 5), HAIR, h)

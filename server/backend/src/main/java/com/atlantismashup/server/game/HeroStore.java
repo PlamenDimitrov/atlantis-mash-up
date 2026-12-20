@@ -1,6 +1,7 @@
 package com.atlantismashup.server.game;
 
 import jakarta.annotation.PreDestroy;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -19,16 +20,64 @@ import org.springframework.stereotype.Component;
 class HeroStore {
 
     record StoredHero(long id, long accountId, int slot, String name, String heroClass, int mapId, int x, int y,
-            int level, long hp, long maxHp, long mana, long maxMana) {}
+            int level, long hp, long maxHp, long mana, long maxMana,
+            int dmgMin, int dmgMax, int hitChance, int armor, double attackSpeed, int attackRange,
+            long gear, long gold) {}
+
+    /** A kind of monster and where it spawns (the mob table). */
+    record MobType(int id, String code, String name, int level, int maxHp, int armor, int dmgMin, int dmgMax, int hitChance,
+            int attackSpeed, int attackRange, int mapId, int spawnX, int spawnY, int spawnRadius, int spawnCount, int respawnSeconds,
+            int goldMax, int expReward, int tier) {}
+
+    /** Level, the experience within it and the attributes (0 strength, 1 agility, 2 energy). */
+    record Progress(int level, long exp, int strength, int agility, int energy) {
+        static final int MAX_LEVEL = 400, POINTS_PER_LEVEL = 5, START_SUM = 170;
+
+        /** What this level needs: 1000 for the first, then 1.2 times the one before, at most 4 billion. */
+        static long needed(int level) {
+            long need = 1000;
+            for (int i = 1; i < level; i++) {
+                need = Math.min(Math.round(need * 1.2), 4_000_000_000L);
+            }
+            return need;
+        }
+
+        int points() {
+            return Math.max(0, POINTS_PER_LEVEL * (level - 1) + START_SUM - strength - agility - energy);
+        }
+    }
 
     /** x and y are 255 while the item is worn (it lies in no cell). */
     record StoredItem(long id, int itemId, int x, int y, int quantity, boolean equipped) {}
 
     record Account(long id, String passwordHash) {}
 
+    /** A skill a hero has learned, with the numbers of its rank. Ranges are hundredths of a tile. */
+    record LearnedSkill(int skillId, String code, int rank, int cooldownMs, BigDecimal damageMultiplier,
+            int castRangeCentitiles, int effectRadiusCentitiles) {}
+
     private static final Logger log = LoggerFactory.getLogger(HeroStore.class);
-    private static final String SELECT =
-            "SELECT id, coalesce(account_id, 0) AS account_id, coalesce(slot, 0) AS slot, name, hero_class, map_id, tile_x AS x, tile_y AS y, level, hp, max_hp, mana, max_mana FROM hero ";
+    /**
+     * A hero with what its worn items and attributes add. Items: damage, armor, and the grade seen in each place (4 bits a
+     * place). Attribute points above the starting value: +1 damage for each of the class's own attribute (warrior strength,
+     * rifle agility, mage and medic energy); agility also gives every hero 1 armor per 10 and 0.5 attack speed per 5.
+     * No health or mana.
+     */
+    private static final String SELECT = """
+            SELECT id, coalesce(account_id, 0) AS account_id, coalesce(slot, 0) AS slot, name, hero_class, map_id,
+                   tile_x AS x, tile_y AS y, level, hp, max_hp, mana, max_mana, dmg_min + w.more_dmg + a.dmg AS dmg_min,
+                   dmg_max + w.more_dmg + a.dmg AS dmg_max, hit_chance, armor + w.more_armor + a.agility / 10 AS armor,
+                   (attack_speed + (a.agility / 5) * 0.5)::float8 AS attack_speed, attack_range, w.gear, gold
+            FROM hero h CROSS JOIN LATERAL (
+                SELECT coalesce(sum(i.dmg), 0)::int AS more_dmg, coalesce(sum(i.armor), 0)::int AS more_armor,
+                       coalesce(bit_or(i.grade::bigint << (4 * (array_position(
+                           ARRAY['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND'], i.slot) - 1))), 0) AS gear
+                FROM item_instance n JOIN item i ON i.id = n.item_id WHERE n.hero_id = h.id AND n.equipped) w
+            CROSS JOIN LATERAL (
+                SELECT greatest(CASE h.hero_class WHEN 'WARRIOR' THEN h.strength - 70 WHEN 'RIFLE' THEN h.agility - 70
+                                ELSE h.energy - 70 END, 0) AS dmg,
+                       greatest(h.agility - CASE h.hero_class WHEN 'RIFLE' THEN 70 ELSE 50 END, 0) AS agility) a
+            """;
 
     private final JdbcClient db;
     private final ExecutorService thread = Executors.newSingleThreadExecutor(r -> new Thread(r, "hero-store"));
@@ -52,6 +101,24 @@ class HeroStore {
                 thread);
     }
 
+    /** Runs a change to what a hero carries on the database thread, then reads the hero again. */
+    CompletableFuture<StoredHero> change(long heroId, Runnable change) {
+        return CompletableFuture.supplyAsync(() -> {
+            change.run();
+            return db.sql(SELECT + "WHERE id = ?").param(heroId).query(StoredHero.class).optional().orElse(null);
+        }, thread);
+    }
+
+    CompletableFuture<List<LearnedSkill>> skills(long heroId) {
+        return CompletableFuture.supplyAsync(() -> db.sql("""
+                SELECT s.id AS skill_id, s.code, r.rank, r.cooldown_ms, r.damage_multiplier, r.cast_range_centitiles,
+                       r.effect_radius_centitiles
+                FROM hero_skill h
+                JOIN skill_definition s ON s.id = h.skill_id
+                JOIN skill_rank r ON r.skill_id = h.skill_id AND r.rank = h.rank
+                WHERE h.hero_id = ? ORDER BY s.id""").param(heroId).query(LearnedSkill.class).list(), thread);
+    }
+
     /** What a hero carries, for the client's inventory window. */
     CompletableFuture<List<StoredItem>> inventory(long heroId) {
         return CompletableFuture.supplyAsync(() -> db.sql(
@@ -62,6 +129,65 @@ class HeroStore {
     /** Every hero there is: they all stand in the world, whether someone is playing them or not. */
     CompletableFuture<List<StoredHero>> all() {
         return CompletableFuture.supplyAsync(() -> db.sql(SELECT).query(StoredHero.class).list(), thread);
+    }
+
+    List<MobType> mobTypes() {
+        return db.sql("SELECT id, code, name, level, max_hp, armor, dmg_min, dmg_max, hit_chance, attack_speed, attack_range, map_id, spawn_x, spawn_y, "
+                + "spawn_radius, spawn_count, respawn_seconds, gold_max, exp_reward, tier FROM mob ORDER BY id").query(MobType.class).list();
+    }
+
+    /** Puts gold in a hero's purse and returns what is in it now; null if the hero is gone. */
+    CompletableFuture<Long> addGold(long heroId, long amount) {
+        return CompletableFuture.supplyAsync(() -> db.sql("UPDATE hero SET gold = least(gold + ?, 4000000000) WHERE id = ? RETURNING gold")
+                .params(amount, heroId).query(Long.class).optional().orElse(null), thread);
+    }
+
+    CompletableFuture<Progress> progress(long heroId) {
+        return CompletableFuture.supplyAsync(() -> readProgress(heroId), thread);
+    }
+
+    /** Gives experience, going up as many levels as it pays for. */
+    CompletableFuture<Progress> addExp(long heroId, long amount) {
+        return CompletableFuture.supplyAsync(() -> {
+            Progress now = readProgress(heroId);
+            if (now == null) {
+                return null;
+            }
+            int level = now.level();
+            long exp = now.exp() + amount;
+            while (level < Progress.MAX_LEVEL && exp >= Progress.needed(level)) {
+                exp -= Progress.needed(level);
+                level++;
+            }
+            db.sql("UPDATE hero SET level = ?, exp = ? WHERE id = ?").params(level, exp, heroId).update();
+            return new Progress(level, exp, now.strength(), now.agility(), now.energy());
+        }, thread);
+    }
+
+    /** Spends free points on one attribute; nothing changes when there are not that many. */
+    CompletableFuture<Progress> addStat(long heroId, int stat, int count) {
+        String column = new String[] {"strength", "agility", "energy"}[stat];
+        return CompletableFuture.supplyAsync(() -> {
+            db.sql("UPDATE hero SET " + column + " = " + column + " + ? WHERE id = ? AND "
+                    + "? * (level - 1) + ? - strength - agility - energy >= ?")
+                    .params(count, heroId, Progress.POINTS_PER_LEVEL, Progress.START_SUM, count).update();
+            return readProgress(heroId);
+        }, thread);
+    }
+
+    private Progress readProgress(long heroId) {
+        return db.sql("SELECT level, exp, strength, agility, energy FROM hero WHERE id = ?").param(heroId)
+                .query(Progress.class).optional().orElse(null);
+    }
+
+    void saveHp(long heroId, long hp) {
+        thread.execute(() -> {
+            try {
+                db.sql("UPDATE hero SET hp = least(?, max_hp) WHERE id = ?").params(hp, heroId).update();
+            } catch (RuntimeException e) {
+                log.error("Could not save the health of hero {}", heroId, e);
+            }
+        });
     }
 
     void savePosition(long heroId, int mapId, int x, int y) {

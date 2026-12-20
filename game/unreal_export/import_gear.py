@@ -49,6 +49,8 @@ def import_item(path, folder, name, material):
         slot.set_editor_property("material_interface", mat)
         slots.append(slot)
     mesh.set_editor_property("materials", slots)
+    # LOD1 and LOD2 (Unreal's default reduction), for weak presets and for other heroes in a crowd
+    unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem).regenerate_lod(mesh, 3, False, False)
     unreal.EditorAssetLibrary.save_asset(f"/Game/Items/{folder}/{name}", False)
     return name
 

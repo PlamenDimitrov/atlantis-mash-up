@@ -62,3 +62,9 @@ Select-String -Path "unreal\AtlantisMashUp\Saved\Logs\AtlantisMashUp*.log" -Patt
 
 - The server has no walk map, so it never knows about walls. A wall that stops the client but not the server can create a pull-back loop.
 - The server accepts any goal, including tiles that are not walkable.
+
+## Report 2026-12-19: to and fro after clicking a monster
+
+- Seen by the player: after clicking a mob the hero moved between two tiles for a while.
+- Cause (from the code): the chase in `UServerLink::FightInput`, once in range, ordered the hero to `TileX/TileY`. In the middle of a step that is the tile being left, so the hero walked back, and the next order sent it forward again.
+- Fix: range is measured from `NextX/NextY` while stepping, and an order is sent only when the goal differs from the wanted tile. Not yet confirmed by the player.

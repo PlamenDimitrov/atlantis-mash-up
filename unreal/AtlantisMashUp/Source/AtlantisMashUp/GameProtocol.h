@@ -6,7 +6,7 @@
 // Little-endian, fixed size per message. The first byte is the message id.
 namespace GameProtocol
 {
-	constexpr uint16 Version = 7;
+	constexpr uint16 Version = 15;
 
 	constexpr uint8 WrongVersion = 1;
 	constexpr uint8 BadSession = 2;
@@ -110,6 +110,98 @@ namespace GameProtocol
 		}
 	};
 
+	struct FAttack
+	{
+		static constexpr uint8 Id = 7;
+		uint32 TargetId = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint32>(Out, TargetId);
+			return Out;
+		}
+	};
+
+	struct FMoveItem
+	{
+		static constexpr uint8 Id = 8;
+		uint32 InstanceId = 0;
+		uint8 X = 0;
+		uint8 Y = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint32>(Out, InstanceId);
+			Put<uint8>(Out, X);
+			Put<uint8>(Out, Y);
+			return Out;
+		}
+	};
+
+	struct FEquipItem
+	{
+		static constexpr uint8 Id = 9;
+		uint32 InstanceId = 0;
+		uint8 On = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint32>(Out, InstanceId);
+			Put<uint8>(Out, On);
+			return Out;
+		}
+	};
+
+	struct FUseSkill
+	{
+		static constexpr uint8 Id = 10;
+		uint8 Skill = 0;
+		uint32 TargetId = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint8>(Out, Skill);
+			Put<uint32>(Out, TargetId);
+			return Out;
+		}
+	};
+
+	struct FStatsRequest
+	{
+		static constexpr uint8 Id = 11;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			return Out;
+		}
+	};
+
+	struct FAddStat
+	{
+		static constexpr uint8 Id = 12;
+		uint8 Stat = 0;
+		uint8 Count = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint8>(Out, Stat);
+			Put<uint8>(Out, Count);
+			return Out;
+		}
+	};
+
 	struct FLeave
 	{
 		static constexpr uint8 Id = 4;
@@ -189,15 +281,27 @@ namespace GameProtocol
 		uint32 MaxHp = 0;
 		uint32 Mana = 0;
 		uint32 MaxMana = 0;
+		uint8 AttackRange = 0;
+		uint16 AttackSpeed = 0;
+		uint16 Dmg = 0;
+		uint16 Armor = 0;
+		uint32 Gear = 0;
+		uint32 Gold = 0;
 
 		bool Read(const uint8* Data, int32 Length)
 		{
-			if (Length != 17 || Data[0] != Id) { return false; }
+			if (Length != 32 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			Hp = Get<uint32>(In);
 			MaxHp = Get<uint32>(In);
 			Mana = Get<uint32>(In);
 			MaxMana = Get<uint32>(In);
+			AttackRange = Get<uint8>(In);
+			AttackSpeed = Get<uint16>(In);
+			Dmg = Get<uint16>(In);
+			Armor = Get<uint16>(In);
+			Gear = Get<uint32>(In);
+			Gold = Get<uint32>(In);
 			return true;
 		}
 	};
@@ -230,6 +334,168 @@ namespace GameProtocol
 		}
 	};
 
+	struct FMobActor
+	{
+		static constexpr uint8 Id = 71;
+		uint32 MobId = 0;
+		uint8 MobType = 0;
+		uint8 X = 0;
+		uint8 Y = 0;
+		uint8 GoalX = 0;
+		uint8 GoalY = 0;
+		uint8 HpPercent = 0;
+		uint8 State = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 12 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			MobId = Get<uint32>(In);
+			MobType = Get<uint8>(In);
+			X = Get<uint8>(In);
+			Y = Get<uint8>(In);
+			GoalX = Get<uint8>(In);
+			GoalY = Get<uint8>(In);
+			HpPercent = Get<uint8>(In);
+			State = Get<uint8>(In);
+			return true;
+		}
+	};
+
+	struct FDamage
+	{
+		static constexpr uint8 Id = 72;
+		uint32 AttackerId = 0;
+		uint32 TargetId = 0;
+		uint16 Amount = 0;
+		uint8 Flags = 0;
+		uint8 HpPercent = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 13 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			AttackerId = Get<uint32>(In);
+			TargetId = Get<uint32>(In);
+			Amount = Get<uint16>(In);
+			Flags = Get<uint8>(In);
+			HpPercent = Get<uint8>(In);
+			return true;
+		}
+	};
+
+	struct FSkillCast
+	{
+		static constexpr uint8 Id = 73;
+		uint32 CasterId = 0;
+		uint8 Skill = 0;
+		uint8 X = 0;
+		uint8 Y = 0;
+		uint16 Radius = 0;
+		uint16 FlightMs = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 12 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			CasterId = Get<uint32>(In);
+			Skill = Get<uint8>(In);
+			X = Get<uint8>(In);
+			Y = Get<uint8>(In);
+			Radius = Get<uint16>(In);
+			FlightMs = Get<uint16>(In);
+			return true;
+		}
+	};
+
+	struct FGoldDrop
+	{
+		static constexpr uint8 Id = 74;
+		uint8 X = 0;
+		uint8 Y = 0;
+		uint32 Amount = 0;
+		uint16 PickMs = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 9 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			X = Get<uint8>(In);
+			Y = Get<uint8>(In);
+			Amount = Get<uint32>(In);
+			PickMs = Get<uint16>(In);
+			return true;
+		}
+	};
+
+	struct FProgress
+	{
+		static constexpr uint8 Id = 75;
+		uint16 Level = 0;
+		uint32 Exp = 0;
+		uint32 ExpNext = 0;
+		uint16 Strength = 0;
+		uint16 Agility = 0;
+		uint16 Energy = 0;
+		uint16 Points = 0;
+		uint32 Gained = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 23 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			Level = Get<uint16>(In);
+			Exp = Get<uint32>(In);
+			ExpNext = Get<uint32>(In);
+			Strength = Get<uint16>(In);
+			Agility = Get<uint16>(In);
+			Energy = Get<uint16>(In);
+			Points = Get<uint16>(In);
+			Gained = Get<uint32>(In);
+			return true;
+		}
+	};
+
+	struct FSkillCooldown
+	{
+		static constexpr uint8 Id = 76;
+		uint8 Skill = 0;
+		uint32 Ms = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 6 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			Skill = Get<uint8>(In);
+			Ms = Get<uint32>(In);
+			return true;
+		}
+	};
+
+	struct FMobSpot
+	{
+		static constexpr uint8 Id = 77;
+		uint8 MapId = 0;
+		uint8 X = 0;
+		uint8 Y = 0;
+		uint8 Tier = 0;
+		uint8 MinLevel = 0;
+		uint8 MaxLevel = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 7 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			MapId = Get<uint8>(In);
+			X = Get<uint8>(In);
+			Y = Get<uint8>(In);
+			Tier = Get<uint8>(In);
+			MinLevel = Get<uint8>(In);
+			MaxLevel = Get<uint8>(In);
+			return true;
+		}
+	};
+
 	struct FActor
 	{
 		static constexpr uint8 Id = 68;
@@ -241,10 +507,11 @@ namespace GameProtocol
 		uint8 GoalX = 0;
 		uint8 GoalY = 0;
 		uint8 Gait = 0;
+		uint32 Gear = 0;
 
 		bool Read(const uint8* Data, int32 Length)
 		{
-			if (Length != 13 || Data[0] != Id) { return false; }
+			if (Length != 17 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			Seq = Get<uint16>(In);
 			HeroId = Get<uint32>(In);
@@ -254,6 +521,7 @@ namespace GameProtocol
 			GoalX = Get<uint8>(In);
 			GoalY = Get<uint8>(In);
 			Gait = Get<uint8>(In);
+			Gear = Get<uint32>(In);
 			return true;
 		}
 	};

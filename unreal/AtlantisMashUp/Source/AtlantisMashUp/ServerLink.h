@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ActionPad.h"
+#include "CombatOverlay.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Tickable.h"
 #include "ServerLink.generated.h"
@@ -10,6 +12,7 @@ class FInternetAddr;
 class IWebSocket;
 class SWidget;
 class FPlayerHud;
+class FQualityPreset;
 class SEditableTextBox;
 class SVerticalBox;
 template <typename ItemType> class SComboBox;
@@ -67,8 +70,8 @@ private:
 	void ResetCamera();
 	/** Sets the hero's step speed from the chosen gait (running, or half of it for walking). */
 	void ApplySpeed() const;
-	/** Dresses the player's hero (and the other heroes shown) in the chosen costume. */
-	void ApplyCostume();
+	/** Puts the gear the server reports on the own hero. */
+	void ApplyGear();
 	/** Wanted 0 only lists the characters; otherwise that character enters the world. */
 	void Login(uint32 Wanted);
 	void ChooseHero(uint32 Id);
@@ -86,6 +89,8 @@ private:
 	void Receive(const uint8* Data, int32 Length);
 	void SendMove(int32 FromX, int32 FromY, int32 GoalX, int32 GoalY);
 	void Follow(double Now);
+	/** Click a monster to attack it; walks the hero into range. */
+	void FightInput(double Now);
 	void PlaceHero(int32 TileX, int32 TileY);
 	void SetStatus(const FString& Text) { Status = Text; }
 
@@ -107,6 +112,11 @@ private:
 	TSharedPtr<SEditableTextBox> UsernameBox, PasswordBox;
 	TArray<TSharedPtr<uint32>> HeroOptions;
 	TSharedPtr<SComboBox<TSharedPtr<uint32>>> HeroCombo;
+	/** The development quality presets (the button under the debug menu), and the pawn they were last applied to. */
+	TSharedPtr<FQualityPreset> Quality;
+	TWeakObjectPtr<APawn> QualityPawn;
+	uint32 QualityOthers = 0;      // OtherHeroes::Revision at the last refresh
+	void RefreshQuality();
 	/** Saved settings of the debug menu. */
 	bool bExpanded = false;
 	int32 Tab = 0;                 // 0 Login, 1 Environment, 2 Hero
@@ -118,7 +128,7 @@ private:
 	float Tilt = 50.f;             // degrees looking down: 15..85
 	uint8 Gait = 0;                // the player's choice on a map without zones: 0 running, 1 walking (half the speed)
 	uint8 ServerGait = 0;          // what the server says the hero moves at: 0 running, 1 walking, 2 swimming (WaterCity zones)
-	uint8 Costume = 0;             // gear grade worn: 0 basic leather (the default), 1 the first armour set (see HeroGear.h)
+	uint32 Gear = 0;               // what the hero wears, as the server says (see HeroGear.h)
 	TWeakObjectPtr<APawn> CameraPawn;
 	TWeakObjectPtr<UWorld> PanelWorld;
 	TArray<FHeroEntry> Heroes;
@@ -149,4 +159,30 @@ private:
 	FIntPoint SentGoal = FIntPoint::ZeroValue;
 	uint8 SentGait = 0;
 	TOptional<FIntPoint> PendingPlace;
+	/** Health bars, rings and the focused monster, drawn over the game. */
+	void KeepOverlayOnScreen();
+	TSharedPtr<CombatOverlay::FState> Fight;
+	TSharedPtr<SWidget> Overlay;
+	TWeakObjectPtr<UWorld> OverlayWorld;
+	void SendAttack(uint32 Mob);
+	/** Focuses a monster or a hero (server ids, 0 for none); bAttack makes the hero go for the monster. */
+	void Focus(uint32 Mob, uint32 Other, bool bAttack);
+	void Pad(ActionPad::EAction Action);
+	/** The monster a grenade would go to: the focused one, else the nearest in reach. 0 when there is none. */
+	uint32 GrenadeTarget(FVector& OutFeet, bool& bOutInRange) const;
+	/** The hero's skill (its server id), and when each may be used again, as the server said (SkillCooldown). */
+	int32 SkillOfHero() const;
+	double SkillReadyAt[4] = { 0, 0, 0, 0 };
+	float SkillCooldown[4] = { 0, 0, 0, 0 };
+	/** True while the skill button is held: the landing area is shown. */
+	bool bAimingGrenade = false;
+	TSharedPtr<SWidget> PadWidget;
+	/** The focused monster and hero (server ids), 0 for none, and whether the monster is being attacked. */
+	uint32 TargetMob = 0, TargetHero = 0;
+	bool bAttacking = false;
+	/** Attack range in tiles and attack speed (100 is the base), as the server says. */
+	int32 AttackReach = 1, AttackSpeed = 100;
+	/** True while the hero's weapon is raised because it is attacking. */
+	bool bAimRaised = false;
+	double LastChase = 0;
 };

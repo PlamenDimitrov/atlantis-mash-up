@@ -108,6 +108,7 @@ class AdminService {
         require(db.sql("UPDATE hero SET map_id = ?, tile_x = ?, tile_y = ?, level = coalesce(?, level) WHERE id = ?")
                 .params(to.mapId(), to.tileX(), to.tileY(), to.level(), id).update(), "Character");
         world.teleport(id, to.mapId(), to.tileX(), to.tileY());
+        rowCacheAt = 0;    // or an offline hero would seem to jump back for a while
     }
 
     /** Level, health and mana. Health and mana cannot be above their maximum. */
@@ -117,6 +118,51 @@ class AdminService {
         }
         require(db.sql("UPDATE hero SET level = coalesce(?, level), max_hp = ?, hp = ?, max_mana = ?, mana = ? WHERE id = ?")
                 .params(stats.level(), stats.maxHp(), stats.hp(), stats.maxMana(), stats.mana(), id).update(), "Character");
+    }
+
+    List<AdminModel.Mob> mobs() {
+        Map<Integer, Long> alive = world.mobs().stream().filter(World.MobLive::alive)
+                .collect(Collectors.groupingBy(World.MobLive::typeId, Collectors.counting()));
+        return db.sql("SELECT * FROM mob ORDER BY id").query((rs, n) -> new AdminModel.Mob(rs.getInt("id"), rs.getString("code"),
+                rs.getString("name"), rs.getString("region"), rs.getInt("level"), rs.getInt("max_hp"), rs.getInt("armor"),
+                rs.getInt("dmg_min"), rs.getInt("dmg_max"), rs.getInt("hit_chance"), rs.getInt("attack_speed"), rs.getInt("attack_range"), rs.getInt("map_id"),
+                rs.getInt("spawn_x"), rs.getInt("spawn_y"), rs.getInt("spawn_radius"), rs.getInt("spawn_count"),
+                rs.getInt("respawn_seconds"), rs.getInt("gold_max"), rs.getInt("exp_reward"), alive.getOrDefault(rs.getInt("id"), 0L).intValue())).list();
+    }
+
+    /** Everything standing on the maps right now: players, bots, other heroes where they were left, and monsters. */
+    AdminModel.WorldView worldView(Integer onlyMap) {
+        List<Row> rows = heroRows();
+        List<AdminModel.Figure> heroes = rows.stream().map(r -> {
+            World.Live on = world.online().get(r.id());
+            World.Live bot = world.bots().get(r.id());
+            if (on != null) {
+                return new AdminModel.Figure(r.id(), r.name(), r.heroClass(), on.mapId(), on.x(), on.y(), "ONLINE");
+            }
+            if (bot != null) {
+                return new AdminModel.Figure(r.id(), r.name(), r.heroClass(), bot.mapId(), bot.x(), bot.y(), "BOT");
+            }
+            return new AdminModel.Figure(r.id(), r.name(), r.heroClass(), r.mapId(), r.x(), r.y(), "OFFLINE");
+        }).filter(f -> onlyMap == null || f.mapId() == onlyMap || !"BOT".equals(f.kind())).toList();   // players from every map
+        List<AdminModel.MobFigure> mobs = world.mobs().stream().filter(m -> onlyMap == null || m.mapId() == onlyMap).map(m -> new AdminModel.MobFigure(m.id(), m.typeId(), m.mapId(),
+                m.x(), m.y(), m.hp(), m.maxHp(), m.alive())).toList();
+        return new AdminModel.WorldView(heroes, mobs);
+    }
+
+    private record Row(long id, String name, HeroClass heroClass, int mapId, int x, int y) {}
+
+    private volatile List<Row> rowCache = List.of();
+    private volatile long rowCacheAt;
+
+    /** Every hero's name and saved place. Read at most every 10 seconds: the live places come from memory. */
+    private List<Row> heroRows() {
+        if (System.currentTimeMillis() - rowCacheAt > 10_000) {
+            rowCache = db.sql("SELECT id, name, hero_class, map_id, tile_x, tile_y FROM hero")
+                    .query((rs, n) -> new Row(rs.getLong("id"), rs.getString("name"), HeroClass.valueOf(rs.getString("hero_class")),
+                            rs.getInt("map_id"), rs.getInt("tile_x"), rs.getInt("tile_y"))).list();
+            rowCacheAt = System.currentTimeMillis();
+        }
+        return rowCache;
     }
 
     void deleteHero(long id) {

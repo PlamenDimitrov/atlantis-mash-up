@@ -8,8 +8,8 @@ class SInventoryGrid;
 class SEquipmentPanel;
 
 /**
- * The player's own screen items: a round portrait with the health and mana bars beside it, an Inventory
- * button on its right, and the inventory window (a 16 x 40 grid, the same as the server's).
+ * The player's own screen items: the health bar in the middle of the bottom edge, a round inventory button
+ * above the attack buttons, and the inventory window (a 16 x 40 grid, the same as the server's).
  *
  * It only shows what the server sent (Vitals, InventoryItem) and what the server's public item list says
  * (names, sizes, little pictures). It decides nothing: moving, wearing and giving items stay on the server.
@@ -34,6 +34,24 @@ public:
 	/** Called when the inventory window opens: the owner asks the server for the items. */
 	TFunction<void()> OnOpenInventory;
 
+	/** The player moved an item to a cell, or put one on or took it off. The server decides. */
+	TFunction<void(uint32 InstanceId, int32 X, int32 Y)> OnMoveItem;
+	TFunction<void(uint32 InstanceId, bool bOn)> OnEquipItem;
+
+	/** Damage and armor with what is worn, shown in the top left corner. */
+	void SetStats(uint32 NewDmg, uint32 NewArmor) { Dmg = NewDmg; Armor = NewArmor; }
+
+	void SetGold(uint32 NewGold) { Gold = NewGold; }
+
+	/** Level, experience and attributes, as the server says (the Progress message). */
+	struct FProgress { int32 Level = 0; uint32 Exp = 0, ExpNext = 0; int32 Attribute[3] = { 0, 0, 0 }; int32 Points = 0; };
+	void SetProgress(const FProgress& New) { Progress = New; }
+	int32 Level() const { return Progress.Level; }
+
+	/** The stats window opened; the player spent points (attribute 0 strength, 1 agility, 2 energy). */
+	TFunction<void()> OnOpenStats;
+	TFunction<void(int32 Attribute, int32 Count)> OnAddStat;
+
 	/** Puts the widgets on the screen (once per level: loading a level clears the screen). */
 	void Attach();
 	void Detach();
@@ -49,7 +67,7 @@ private:
 	struct FInfo
 	{
 		FString Name, Slot, HeroClass;
-		int32 Grade = 0;
+		int32 Grade = 0, Dmg = 0, Armor = 0;
 		int32 Width = 1, Height = 1;
 		TSharedPtr<FSlateDynamicImageBrush> Thumb;
 		bool bAsked = false;
@@ -59,15 +77,31 @@ private:
 	void FetchCatalogue();
 	void FetchThumb(int32 ItemId);
 	void ToggleWindow();
+	void ToggleStats();
+	TSharedRef<SWidget> BuildStatsWindow();
+	FProgress Progress;
+	bool bStats = false;
 	const FItem* WornIn(const FString& Slot) const;
 	const FItem* Find(uint32 InstanceId) const;
 	FText Describe() const;
+	/** Whether the item would lie inside the grid on free cells with its top left corner there. */
+	bool FitsAt(uint32 InstanceId, int32 X, int32 Y) const;
+	void MoveTo(uint32 InstanceId, int32 X, int32 Y);
+	/** Puts a backpack item on, or takes a worn one off. */
+	void Wear(uint32 InstanceId, bool bOn);
+	bool CanWear(uint32 InstanceId) const;
+	/** The items are about to change on the server: ask for them again until the whole list is back. */
+	void Refresh();
+	/** The item picked up with the Move button: the next tap on the grid puts it there. 0 = none. */
+	uint32 Moving = 0;
+	uint32 Dmg = 0, Armor = 0, Gold = 0;
 	/** The tapped item (an instance id), shown in the detail panel; 0 = none. */
 	uint32 Selected = 0;
 
 	TSharedPtr<SWidget> Root;
 	TSharedPtr<SWidget> Window;
 	TSharedPtr<SInventoryGrid> Grid;
+	TSharedPtr<SEquipmentPanel> Doll;
 	TWeakObjectPtr<UWorld> AttachedTo;
 
 	uint32 Hp = 0, MaxHp = 0, Mana = 0, MaxMana = 0;
@@ -81,5 +115,8 @@ private:
 	TArray<bool> Got;
 
 	friend class SInventoryGrid;
+	friend class SBagButton;
 	friend class SEquipmentPanel;
+	friend class SStatBox;
+	friend class SStatsButton;
 };

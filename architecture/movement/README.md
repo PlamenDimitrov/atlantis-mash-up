@@ -86,3 +86,25 @@ Unreal's `CharacterMovement` and the navmesh are **not** used to move the hero. 
 - Spawn tile (127, 112), the plaza south of the fountain. The water city warp pillar stands at (143, 100): it is only a picture, the warp is not built.
 - The old level is kept as `L_LandCity_Old`.
 
+## The client's copy of the walk map
+
+- `Content/WalkMaps/<level>.bin` (written by `build_walkmap.py`, staged for packaging), read by `WalkMap.cpp`.
+- `BP_TopDownCharacter`: `GridOrder` ignores a blocked tile, `StepNext` refuses a blocked step.
+- Sharing tiles: a hero and a monster may stand on one tile; two heroes only in a safe zone (`World.heroOn`, and the client's `IsStepBlocked` for the player's own hero), two monsters never (`World.mobOn`). Monsters never block a hero.
+- `game/maps/landcity/sunken.txt` (from `trace_sunken.py`): tiles open on the picture whose built ground has sunk; `build_walkmap.py` blocks them.
+- The same step rule on both sides (`WalkMaps.step`): no diagonal step past a blocked corner. The server stays the one that decides.
+- A step is `GridMoveLibrary.StepTo` (`GridMove.cpp`), not `MoveComponentTo`: it hands the rest of a frame to the next step, so the walk does not slow down at every tile.
+- The step's capsule trace is on Visibility, so monsters answer the cursor on Camera only: they never block walking.
+
+
+## Land City layout and portals
+
+- The city (safe zone) is in the south-east corner of LandCity, with gates north and west; spawn tile (207, 47). `build_walkmap.py` moves the city geometry there (`CITY_DX`, `CITY_DY`).
+- Portals: `World.PORTALS` (server, decides) and `PORTALS` in `build_level_landcity.py` (draws the circles) must name the same tiles. City (199, 47) <-> Cyclopean plateau (78, 170).
+- Rebuild order after a layout change: delete `sunken.txt`, `build_walkmap.py landcity`, `build_landground_data.py`, `build_landterrain.py` (Blender), `import_landterrain.py`, `build_level_landcity.py`, `trace_sunken.py`, `build_walkmap.py landcity` again.
+
+- The minimap route finding (`MiniMap.cpp`, `CanStep`) asks the walk map too, so it never plans over a tile the hero would refuse.
+
+## The shallow lake of Land City
+
+Walkable tiles with attribute bit 16 (`build_walkmap.py`, `LAKE_AT`): the ground is 35 cm lower, level, with see-through water 10 cm under the shore. A portal at tile 108,116 leads to Water City's spawn tile; the portal there at 43,40 (safe zone) leads back to 111,116 (`World.PORTALS`; drawn by `add_return_portal.py`).

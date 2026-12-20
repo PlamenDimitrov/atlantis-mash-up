@@ -18,9 +18,10 @@ CUBE, CYL, SPHERE, CONE = ("/Engine/BasicShapes/" + n for n in ("Cube.Cube", "Cy
 layout = json.load(open(DIR + r"\city_layout.json"))
 decor = json.load(open(DIR + r"\landcity_decor.json"))
 rng = random.Random(5)
-SPAWN = (127, 112)
-WARP = (143, 100)
-FOUNTAIN = (127, 123)
+SPAWN = (207, 47)
+WARP = (223, 35)
+FOUNTAIN = (207, 58)
+PORTALS = ((199, 47), (78, 170))      # the city and the Cyclopean plateau: the same tiles as World.PORTALS on the server
 
 
 BASE = json.load(open(DIR + r"\landcity_base.json"))      # the smooth ground every 4 tiles, [v][u], metres
@@ -144,6 +145,11 @@ warp_light.get_editor_property("light_component").set_editor_property("mobility"
 warp_light.get_editor_property("light_component").set_editor_property("light_color", unreal.Color(90, 160, 255, 255))
 warp_light.get_editor_property("light_component").set_editor_property("intensity", 3000.0)
 
+# portals: a glowing circle on the ground (the server moves a hero that steps on its tile)
+for i, (x, y) in enumerate(PORTALS):
+    shape(CYL, world(x, y, 6), (2.2, 2.2, 0.04), "warp", label=f"LC_Portal_{i}", collide=False)
+    shape(CYL, world(x, y, 9), (1.4, 1.4, 0.04), "water", label=f"LC_PortalCentre_{i}", collide=False)
+
 # trees (decoration, no collision)
 for i, (x, y, s) in enumerate(decor["trees"]):
     at = world(x, y)
@@ -182,5 +188,7 @@ unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Ve
 start = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.PlayerStart, world(*SPAWN, 120))
 start.set_actor_label("PlayerStart")
 
+exec(open(REPO + r"\game\unreal_export\import_liquids.py").read())     # water, lava, crater (build_liquids.py first)
+exec(open(REPO + r"\game\unreal_export\add_portal_aura.py").read())
 unreal.EditorLevelLibrary.save_current_level()
 len(unreal.EditorLevelLibrary.get_all_level_actors())

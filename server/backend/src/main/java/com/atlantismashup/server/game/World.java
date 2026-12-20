@@ -1,10 +1,13 @@
 package com.atlantismashup.server.game;
 
+import com.atlantismashup.server.admin.ItemService;
 import jakarta.annotation.PreDestroy;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Collection;
 import java.util.List;
+import java.util.PriorityQueue;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,6 +29,9 @@ public class World {
 
     /** What the admin page may know about a hero that is in the world. */
     public record Live(long heroId, int mapId, int x, int y, String transport) {}
+
+    /** What the admin page may know about a monster. */
+    public record MobLive(long id, int typeId, int mapId, int x, int y, int hp, int maxHp, boolean alive) {}
 
     private static final Logger log = LoggerFactory.getLogger(World.class);
     private static final int TICK_MS = 50;
@@ -50,14 +56,60 @@ public class World {
     private static final int ROSTER_TICKS = 40;     // the hero list is reread this often (admin changes)
     private static final int MOST_SHOWN = 40;       // a player hears of the nearest heroes only: a phone must draw them
     private static final int WANDER_TILES = 4;      // how far a bot strays from where it was made
+    private static final long MOB_ID_BASE = 0x80000000L;   // monster ids never meet hero ids
+    private static final double MOB_TILES_PER_SECOND = 3.5;
+    private static final int BOSS_SPLASH_TILES = 2;
+    private static final int AGGRO_TILES = 8;       // a monster notices a hero this close
+    private static final int LEASH_TILES = 20;      // and gives up when it is this far from where it spawned
+    private static final long CORPSE_MS = 3000;     // a dead monster is still told about for this long (death animation)
+    private static final long REGEN_QUIET_MS = 5000; // a hero heals when nothing hit it or was hit by it for this long
+    private static final int GRENADE = 0, NOVA = 1, RIPPLE = 2, SPLASH = 3;     // skill_definition ids
+    private static final int GRENADE_DAMAGE = 5000, GRENADE_FLIGHT_MS = 600, CAST_MS = 300, SPLASH_MS = 250;
+    private static final int REVOLVER_TIMES = 2;
+    private static final int GOLD_PICK_MS = 1500, GOLD_FLY_MS = 400;     // the client flies the coins for 0.4 s
+    private static final int SWING_MS = 1600;       // time between two hits at attack speed 100; 200 is twice as fast
+
+    /** Stepping on (x, y) of a map puts a hero at (toX, toY), beside the portal at the other end. The level draws them. */
+    private record Portal(int mapId, int x, int y, int toMap, int toX, int toY) {
+        /** To that map's spawn tile. */
+        static final int SPAWN = -1;
+    }
+
+    private static final List<Portal> PORTALS = List.of(
+            new Portal(1, 199, 47, 1, 76, 170),     // the city -> the Cyclopean plateau
+            new Portal(1, 78, 170, 1, 201, 47),     // and back
+            new Portal(1, 108, 116, 2, Portal.SPAWN, Portal.SPAWN),     // the lake -> Water City
+            new Portal(2, 43, 40, 1, 111, 116));                        // Water City's safe zone -> back to the lake
+
+    /** One monster standing in the world. */
+    private static final class MobInst {
+        final long id;
+        final HeroStore.MobType type;
+        int x, y, goalX, goalY, hp, homeX, homeY;
+        boolean alive = true;
+        double progress;
+        long restUntil, nextAttack, diedAt, respawnAt, targetHero;
+
+        MobInst(long id, HeroStore.MobType type) {
+            this.id = id;
+            this.type = type;
+        }
+
+        int percent() {
+            return alive ? Math.max(1, (int) Math.ceil(hp * 100.0 / type.maxHp())) : 0;
+        }
+    }
+
+    /** What a player was last told about a monster. */
+    private record ToldMob(int x, int y, int goalX, int goalY, int percent, int state, long at) {}
 
     private record Ticket(long accountId, long expires) {}
 
     /** A hero standing in the world while nobody plays it. */
-    private record Body(int heroClass, int mapId, int x, int y) {}
+    private record Body(int heroClass, long gear, int mapId, int x, int y) {}
 
     /** Another hero as it is right now. */
-    private record Seen(long id, int heroClass, int mapId, int x, int y, int goalX, int goalY, int gait) {
+    private record Seen(long id, int heroClass, long gear, int mapId, int x, int y, int goalX, int goalY, int gait) {
         int distance(Session from) {
             return Math.max(Math.abs(x - from.x), Math.abs(y - from.y));
         }
@@ -80,6 +132,20 @@ public class World {
         long heroId;
         int heroClass, mapId, x, y, goalX, goalY, ackSeq, gait;
         long hp = -1, maxHp, mana, maxMana;     // what the client was last told (hp -1: nothing yet)
+        long sentMaxHp, sentMana, sentMaxMana;
+        long curHp;                             // the real health: combat changes it, the database follows
+        int dmgMin = 30, dmgMax = 40, hitChance = 85, armor = 20, attackRange = 1;
+        double attackSpeed = 100;              // 100 is the base; agility adds halves
+        int sentRange, sentSpeed, sentDmg, sentArmor;
+        long gear, sentGear;
+        long gold, sentGold;
+        boolean changingItems;                  // one move or equip at a time
+        Map<Integer, HeroStore.LearnedSkill> skills = Map.of();    // by skill id, read on entering
+        long nextRevolver;                      // the rifle hero's second weapon has its own, slower cadence
+        final Map<Integer, Long> skillReady = new HashMap<>();   // by skill id: when it may be used again
+        long targetMob, nextAttack, lastCombat, regenAt;
+        boolean hpDirty;
+        final Map<Long, ToldMob> toldMobs = new HashMap<>();
         boolean seqSeen, dirty, changed;
         final Map<Long, Told> told = new HashMap<>();
         double progress;
@@ -94,6 +160,7 @@ public class World {
 
     private final HeroStore store;
     private final WalkMaps maps;
+    private final ItemService items;
     private final SecureRandom random = new SecureRandom();
     private final Map<Long, Ticket> tickets = new HashMap<>();
     private final Map<Long, Session> sessions = new HashMap<>(); // by session key
@@ -104,12 +171,76 @@ public class World {
     private final Map<Long, Body> bodies = new HashMap<>(); // every hero, by id
     private final Map<Long, Bot> bots = new HashMap<>();
     private final Map<Long, Live> botsNow = new ConcurrentHashMap<>(); // copy for other threads
+    private final Map<Long, MobInst> mobs = new HashMap<>();
+    private final PriorityQueue<MobInst> respawns = new PriorityQueue<>(java.util.Comparator.comparingLong((MobInst m) -> m.respawnAt));
+    private final Map<Long, MobLive> mobsNow = new ConcurrentHashMap<>(); // copy for other threads
     private long ticks;
 
-    World(HeroStore store, WalkMaps maps) {
+    World(HeroStore store, WalkMaps maps, ItemService items) {
+        this.items = items;
         this.store = store;
         this.maps = maps;
+        long next = MOB_ID_BASE;
+        for (HeroStore.MobType type : store.mobTypes()) {
+            for (int i = 0; i < type.spawnCount(); i++) {
+                MobInst mob = new MobInst(next++, type);
+                place(mob);
+                mobs.put(mob.id, mob);
+                publish(mob);
+            }
+        }
+        log.info("{} monsters spawned", mobs.size());
         loop.scheduleAtFixedRate(this::safeTick, TICK_MS, TICK_MS, TimeUnit.MILLISECONDS);
+    }
+
+    // ---- who may share a tile: a hero and a monster may, two monsters never, two heroes only in a safe zone ----
+
+    /** Whether another hero (played, a bot, or standing offline) is on the tile. */
+    private boolean heroOn(long self, int mapId, int x, int y) {
+        if (maps.safe(mapId, x, y)) {
+            return false;       // in town heroes stand together
+        }
+        for (Session s : sessions.values()) {
+            if (s.heroId != 0 && s.heroId != self && s.mapId == mapId && s.x == x && s.y == y) {
+                return true;
+            }
+        }
+        for (Map.Entry<Long, Body> e : bodies.entrySet()) {
+            long id = e.getKey();
+            if (id == self || heroById(id) != null) {
+                continue;   // a played hero was looked at above, where it really is
+            }
+            Bot bot = bots.get(id);
+            Body body = e.getValue();
+            if (bot != null ? bot.mapId == mapId && bot.x == x && bot.y == y : body.mapId == mapId && body.x == x && body.y == y) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean mobOn(MobInst self, int mapId, int x, int y) {
+        for (MobInst m : mobs.values()) {
+            if (m != self && m.alive && m.type.mapId() == mapId && m.x == x && m.y == y) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The tile, or the nearest walkable one no other hero stands on: for logging in, coming back and teleports. */
+    private int[] freeForHero(long self, int mapId, int x, int y) {
+        for (int ring = 0; ring <= 6; ring++) {
+            for (int dy = -ring; dy <= ring; dy++) {
+                for (int dx = -ring; dx <= ring; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) == ring && maps.walkable(mapId, x + dx, y + dy)
+                            && !heroOn(self, mapId, x + dx, y + dy)) {
+                        return new int[] {x + dx, y + dy};
+                    }
+                }
+            }
+        }
+        return new int[] {x, y};
     }
 
     /** A successful password check buys a key that opens one game session. */
@@ -171,12 +302,24 @@ public class World {
         session.heroClass = classNumber(hero.heroClass());
         session.mapId = hero.mapId();
         int[] at = placed(hero.mapId(), hero.x(), hero.y());
+        at = freeForHero(hero.id(), hero.mapId(), at[0], at[1]);
         session.x = session.goalX = at[0];
         session.y = session.goalY = at[1];
         session.dirty = at[0] != hero.x() || at[1] != hero.y();
         publish(session);
         welcome(session);
-        sendVitals(session, hero);
+        applyStored(session, hero);
+        session.curHp = hero.hp();
+        sendVitals(session);
+        store.skills(session.heroId).whenCompleteAsync((skills, error) -> {
+            if (error != null) {
+                log.error("Could not read the skills of hero {}", hero.id(), error);
+            } else if (sessions.get(session.key) == session && session.heroId == hero.id()) {
+                session.skills = skills.stream()
+                        .collect(java.util.stream.Collectors.toUnmodifiableMap(HeroStore.LearnedSkill::skillId, k -> k));
+                log.info("Hero {} knows {}", hero.name(), skills.stream().map(k -> k.code() + " " + k.rank()).toList());
+            }
+        }, loop);
         log.info("Hero {} is online over {} at {},{}", hero.name(), session.connection.transport(), hero.x(), hero.y());
     }
 
@@ -209,9 +352,63 @@ public class World {
                 case Protocol.Ping ping -> { }
                 case Protocol.Teleport tp -> debugTeleport(session, tp);
                 case Protocol.InventoryRequest request -> sendInventory(session);
+                case Protocol.MoveItem move -> changeItems(session,
+                        heroId -> items.move(heroId, move.instanceId(), move.x(), move.y()));
+                case Protocol.EquipItem equip -> changeItems(session,
+                        heroId -> items.equip(heroId, equip.instanceId(), equip.on() != 0));
+                case Protocol.UseSkill use -> useSkill(session, use);
+                case Protocol.StatsRequest request -> store.progress(session.heroId)
+                        .whenCompleteAsync((progress, error) -> sendProgress(session.heroId, progress, error, 0), loop);
+                case Protocol.AddStat add -> {
+                    if (add.stat() <= 2 && add.count() > 0) {
+                        long heroId = session.heroId;
+                        store.addStat(heroId, add.stat(), add.count())
+                                .whenCompleteAsync((progress, error) -> sendProgress(heroId, progress, error, 0), loop);
+                        // queued behind the change on the database thread, so it reads the new numbers
+                        store.load(heroId).whenCompleteAsync((hero, error) -> {
+                            if (hero != null && sessions.get(session.key) == session && session.heroId == heroId) {
+                                applyStored(session, hero);
+                                sendVitals(session);
+                            }
+                        }, loop);
+                    }
+                }
+                case Protocol.Attack attack -> {
+                    session.targetMob = mobs.containsKey(attack.targetId()) ? attack.targetId() : 0;
+                    log.info("Hero {} attacks monster {}", session.heroId, session.targetMob);   // 0: stopped
+                }
                 case Protocol.Enter enter -> { }
             }
         });
+    }
+
+    /**
+     * A move or equip the client asked for. The item rules decide; the answer is the inventory as it is afterwards
+     * (unchanged when refused), and new numbers and gear when something was worn or taken off.
+     */
+    private void changeItems(Session s, java.util.function.LongConsumer change) {
+        if (s.changingItems) {
+            return;
+        }
+        s.changingItems = true;
+        long heroId = s.heroId;
+        store.change(heroId, () -> change.accept(heroId)).whenCompleteAsync((hero, error) -> {
+            s.changingItems = false;
+            if (sessions.get(s.key) != s || s.heroId != heroId) {
+                return;
+            }
+            if (error != null) {
+                log.info("Item change of hero {} refused: {}", heroId, error.getCause().getMessage());
+            } else if (hero != null) {
+                applyStored(s, hero);
+                sendVitals(s);
+                Body body = bodies.get(heroId);
+                if (body != null) {
+                    bodies.put(heroId, new Body(body.heroClass, hero.gear(), body.mapId, body.x, body.y));
+                }
+            }
+            sendInventory(s);
+        }, loop);
     }
 
     /** The client's inventory window: one message per item, all numbered, and one empty message when there is nothing. */
@@ -232,16 +429,44 @@ public class World {
         }, loop);
     }
 
-    /** Tells the client its health and mana when they are new or changed (the admin edits them in the database). */
-    private void sendVitals(Session s, HeroStore.StoredHero h) {
-        if (s.hp == h.hp() && s.maxHp == h.maxHp() && s.mana == h.mana() && s.maxMana == h.maxMana()) {
-            return;
-        }
-        s.hp = h.hp();
+    /** The numbers the admin keeps in the database. Health comes from there too, unless a fight changed it a moment ago. */
+    private void applyStored(Session s, HeroStore.StoredHero h) {
         s.maxHp = h.maxHp();
         s.mana = h.mana();
         s.maxMana = h.maxMana();
-        s.connection.send(Protocol.vitals(s.hp, s.maxHp, s.mana, s.maxMana));
+        s.dmgMin = h.dmgMin();
+        s.dmgMax = h.dmgMax();
+        s.hitChance = h.hitChance();
+        s.armor = h.armor();
+        s.attackSpeed = h.attackSpeed();
+        s.attackRange = h.attackRange();
+        s.gear = h.gear();
+        s.gold = h.gold();
+        if (System.currentTimeMillis() - s.lastCombat > 2 * REGEN_QUIET_MS && !s.hpDirty) {
+            s.curHp = h.hp();
+        }
+        s.curHp = Math.min(s.curHp, h.maxHp());
+    }
+
+    /** Tells the client its health and mana when they are new or changed. */
+    private void sendVitals(Session s) {
+        if (s.hp == s.curHp && s.sentMaxHp == s.maxHp && s.sentMana == s.mana && s.sentMaxMana == s.maxMana
+                && s.sentRange == s.attackRange && s.sentSpeed == (int) s.attackSpeed && s.sentDmg == (s.dmgMin + s.dmgMax) / 2
+                && s.sentArmor == s.armor && s.sentGear == s.gear && s.sentGold == s.gold) {
+            return;
+        }
+        s.hp = s.curHp;
+        s.connection.send(Protocol.vitals(s.hp, s.maxHp, s.mana, s.maxMana, s.attackRange, (int) s.attackSpeed,
+                (s.dmgMin + s.dmgMax) / 2, s.armor, s.gear, s.gold));
+        s.sentDmg = (s.dmgMin + s.dmgMax) / 2;
+        s.sentArmor = s.armor;
+        s.sentGear = s.gear;
+        s.sentGold = s.gold;
+        s.sentRange = s.attackRange;
+        s.sentSpeed = (int) s.attackSpeed;
+        s.sentMaxHp = s.maxHp;
+        s.sentMana = s.mana;
+        s.sentMaxMana = s.maxMana;
     }
 
     /** Debug menu: the hero asks to be moved to a map and tile. Maps 1 to 4 only; a blocked tile becomes the map's spawn. */
@@ -268,7 +493,8 @@ public class World {
         s.seqSeen = true;
         s.ackSeq = move.seq();
         int ahead = Math.max(Math.abs(move.fromX() - s.x), Math.abs(move.fromY() - s.y));
-        if (ahead > 0 && ahead <= s.snapBudget && maps.walkable(s.mapId, move.fromX(), move.fromY())) {
+        if (ahead > 0 && ahead <= s.snapBudget && maps.clear(s.mapId, s.x, s.y, move.fromX(), move.fromY())
+                && !heroOn(s.heroId, s.mapId, move.fromX(), move.fromY())) {   // never across a river or wall
             s.snapBudget -= ahead;
             s.x = move.fromX();
             s.y = move.fromY();
@@ -312,13 +538,15 @@ public class World {
                 s.changed = false;
                 s.sent = now;
             }
-            if (s.dirty && now - s.saved >= SAVE_MS) {
+            if ((s.dirty || s.hpDirty) && now - s.saved >= SAVE_MS) {
                 save(s);
             }
         }
         bots.forEach((id, bot) -> wander(id, bot, now));
+        fight(now);
         if (ticks % 2 == 0) {
             tellAboutOthers(now);
+            tellAboutMobs(now);
         }
     }
 
@@ -331,12 +559,13 @@ public class World {
         for (HeroStore.StoredHero h : heroes) {
             Session playing = sessions.values().stream().filter(s -> s.heroId == h.id()).findFirst().orElse(null);
             if (playing != null) {
-                sendVitals(playing, h);
+                applyStored(playing, h);
+                sendVitals(playing);
             }
         }
         heroes.forEach(h -> {
             int[] at = placed(h.mapId(), h.x(), h.y());
-            bodies.put(h.id(), new Body(classNumber(h.heroClass()), h.mapId(), at[0], at[1]));
+            bodies.put(h.id(), new Body(classNumber(h.heroClass()), h.gear(), h.mapId(), at[0], at[1]));
         });
         bots.keySet().retainAll(bodies.keySet());
         botsNow.keySet().retainAll(bodies.keySet());
@@ -378,7 +607,7 @@ public class World {
         if (bot.progress < cost) {
             return;
         }
-        if (!maps.walkable(bot.mapId, bot.x + dx, bot.y + dy)) {
+        if (!maps.step(bot.mapId, bot.x, bot.y, bot.x + dx, bot.y + dy) || heroOn(id, bot.mapId, bot.x + dx, bot.y + dy)) {
             bot.goalX = bot.x;
             bot.goalY = bot.y;
             bot.progress = 0;
@@ -391,6 +620,505 @@ public class World {
         botsNow.put(id, new Live(id, bot.mapId, bot.x, bot.y, "BOT"));
         if (bot.x == bot.goalX && bot.y == bot.goalY) {
             bot.restUntil = now + 2000 + random.nextInt(6000);
+        }
+    }
+
+    // ---- monsters and fights ----
+
+    /** Open ground: every tile within two steps is walkable, so no monster stands against the lava, the river or a rock. */
+    private boolean open(int mapId, int x, int y) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dy = -2; dy <= 2; dy++) {
+                if (!maps.walkable(mapId, x + dx, y + dy)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Whether no other monster was made within three tiles of this one. */
+    private boolean roomy(MobInst m, int x, int y) {
+        return mobs.values().stream().allMatch(o -> o == m || o.type.mapId() != m.type.mapId() || distance(o.homeX, o.homeY, x, y) > 3);
+    }
+
+    /** A random tile in the spawn area: open ground away from the others, or failing that any free walkable one. */
+    private void place(MobInst m) {
+        HeroStore.MobType t = m.type;
+        int x = t.spawnX(), y = t.spawnY();
+        for (int tries = 0; tries < 120; tries++) {
+            int tx = Math.clamp(t.spawnX() + random.nextInt(-t.spawnRadius(), t.spawnRadius() + 1), 0, 255);
+            int ty = Math.clamp(t.spawnY() + random.nextInt(-t.spawnRadius(), t.spawnRadius() + 1), 0, 255);
+            if (maps.walkable(t.mapId(), tx, ty) && !maps.safe(t.mapId(), tx, ty) && !mobOn(m, t.mapId(), tx, ty)
+                    && (tries >= 80 || open(t.mapId(), tx, ty) && roomy(m, tx, ty))) {
+                x = tx;
+                y = ty;
+                break;
+            }
+        }
+        m.x = m.goalX = m.homeX = x;
+        m.y = m.goalY = m.homeY = y;
+        m.hp = t.maxHp();
+        m.alive = true;
+        m.targetHero = 0;
+        m.progress = 0;
+        m.restUntil = System.currentTimeMillis() + random.nextInt(4000);
+    }
+
+    private void publish(MobInst m) {
+        mobsNow.put(m.id, new MobLive(m.id, m.type.id(), m.type.mapId(), m.x, m.y, m.hp, m.type.maxHp(), m.alive));
+    }
+
+    private static int distance(int ax, int ay, int bx, int by) {
+        return Math.max(Math.abs(ax - bx), Math.abs(ay - by));
+    }
+
+    /**
+     * Whether the target is within reach: a round area of tiles (the client has the same rule). Range 1 is the eight tiles
+     * around, so a melee fighter hits what stands next to it.
+     */
+    private static boolean reaches(int range, int ax, int ay, int bx, int by) {
+        int dx = ax - bx, dy = ay - by;
+        return dx * dx + dy * dy <= range * (range + 1);
+    }
+
+    private static long swing(double attackSpeed) {
+        return Math.round(SWING_MS * 100 / Math.max(10, attackSpeed));
+    }
+
+    /** One tick of everything that fights: respawns, the monsters' minds (5 times a second each) and walking, the heroes' swings. */
+    private void fight(long now) {
+        while (!respawns.isEmpty() && respawns.peek().respawnAt <= now) {
+            MobInst m = respawns.poll();
+            place(m);
+            publish(m);
+        }
+        java.util.Set<Integer> hot = new java.util.HashSet<>(); // a map nobody is on stands still: no one would see
+        sessions.values().stream().filter(s -> s.heroId != 0).forEach(s -> hot.add(s.mapId));
+        for (MobInst m : mobs.values()) {
+            if (!m.alive || !hot.contains(m.type.mapId())) {
+                continue;
+            }
+            if ((ticks + m.id) % 4 == 0) {
+                think(m, now);
+            }
+            walkMob(m);
+        }
+        for (Session s : new ArrayList<>(sessions.values())) {
+            if (s.heroId == 0) {
+                continue;
+            }
+            if (s.targetMob != 0) {
+                heroAttack(s, now);
+            }
+            if (s.curHp < s.maxHp && s.curHp > 0 && now - s.lastCombat > REGEN_QUIET_MS && now >= s.regenAt) {
+                s.regenAt = now + 1000;
+                s.curHp = Math.min(s.maxHp, s.curHp + Math.max(1, s.maxHp / 50));
+                s.hpDirty = true;
+                sendVitals(s);
+            }
+        }
+    }
+
+    private Session nearestHero(MobInst m, int within) {
+        Session best = null;
+        int bestDistance = within + 1;
+        for (Session s : sessions.values()) {
+            if (s.heroId == 0 || s.mapId != m.type.mapId() || s.curHp <= 0 || maps.safe(s.mapId, s.x, s.y)) {
+                continue;
+            }
+            int d = distance(m.x, m.y, s.x, s.y);
+            if (d < bestDistance) {
+                best = s;
+                bestDistance = d;
+            }
+        }
+        return best;
+    }
+
+    private Session heroById(long heroId) {
+        for (Session s : sessions.values()) {
+            if (s.heroId == heroId) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /** The monster's decision: chase and strike a hero it sees, otherwise stand and wander near home. */
+    private void think(MobInst m, long now) {
+        Session target = m.targetHero == 0 ? null : heroById(m.targetHero);
+        if (target != null && (target.mapId != m.type.mapId() || target.curHp <= 0 || maps.safe(target.mapId, target.x, target.y)
+                || distance(m.x, m.y, target.x, target.y) > AGGRO_TILES + 4
+                || distance(m.homeX, m.homeY, target.x, target.y) > LEASH_TILES)) {
+            target = null;
+        }
+        if (target == null) {
+            m.targetHero = 0;
+            target = nearestHero(m, AGGRO_TILES);
+            if (target != null && distance(m.homeX, m.homeY, target.x, target.y) <= LEASH_TILES) {
+                m.targetHero = target.heroId;
+            } else {
+                target = null;
+            }
+        }
+        if (target != null) {
+            if (reaches(m.type.attackRange(), m.x, m.y, target.x, target.y)) {
+                m.goalX = m.x;
+                m.goalY = m.y;
+                if (now >= m.nextAttack) {
+                    m.nextAttack = now + swing(m.type.attackSpeed());
+                    mobStrikes(m, target, now);
+                }
+            } else {
+                m.goalX = target.x;
+                m.goalY = target.y;
+            }
+            return;
+        }
+        if (m.x == m.goalX && m.y == m.goalY) {
+            if (distance(m.x, m.y, m.homeX, m.homeY) > WANDER_TILES + 2) {
+                m.goalX = m.homeX;   // pulled away by a chase: go home
+                m.goalY = m.homeY;
+            } else if (now >= m.restUntil) {
+                int gx = Math.clamp(m.homeX + random.nextInt(-WANDER_TILES, WANDER_TILES + 1), 0, 255);
+                int gy = Math.clamp(m.homeY + random.nextInt(-WANDER_TILES, WANDER_TILES + 1), 0, 255);
+                if (open(m.type.mapId(), gx, gy)) {
+                    m.goalX = gx;
+                    m.goalY = gy;
+                }
+                m.restUntil = now + 2000 + random.nextInt(5000);
+            }
+        }
+    }
+
+    private void walkMob(MobInst m) {
+        if (m.x == m.goalX && m.y == m.goalY) {
+            m.progress = 0;
+            return;
+        }
+        Session target = m.targetHero == 0 ? null : heroById(m.targetHero);
+        if (target != null && reaches(m.type.attackRange(), m.x, m.y, target.x, target.y)) {
+            return;
+        }
+        m.progress += MOB_TILES_PER_SECOND * TICK_MS / 1000;
+        int dx = Integer.signum(m.goalX - m.x);
+        int dy = Integer.signum(m.goalY - m.y);
+        double cost = dx != 0 && dy != 0 ? DIAGONAL : 1;
+        if (m.progress < cost) {
+            return;
+        }
+        // straight at the goal; else round a wall or another monster by a neighbouring direction
+        int[][] tries = dx != 0 && dy != 0 ? new int[][] {{dx, dy}, {dx, 0}, {0, dy}}
+                : dx != 0 ? new int[][] {{dx, 0}, {dx, 1}, {dx, -1}} : new int[][] {{0, dy}, {1, dy}, {-1, dy}};
+        int[] way = null;
+        for (int[] t : tries) {
+            if (maps.step(m.type.mapId(), m.x, m.y, m.x + t[0], m.y + t[1]) && !mobOn(m, m.type.mapId(), m.x + t[0], m.y + t[1])) {
+                way = t;
+                break;
+            }
+        }
+        if (way == null) {   // shut in: wait
+            m.goalX = m.x;
+            m.goalY = m.y;
+            m.progress = 0;
+            return;
+        }
+        dx = way[0];
+        dy = way[1];
+        m.progress -= dx != 0 && dy != 0 ? DIAGONAL : 1;
+        m.x += dx;
+        m.y += dy;
+        publish(m);
+    }
+
+    /** Hit chance, then damage: a roll in the range, less by armor. */
+    private static int damageRoll(java.util.Random random, int min, int max, int armor) {
+        int roll = min >= max ? min : random.nextInt(min, max + 1);
+        return Math.max(1, (int) Math.round(roll * 100.0 / (100 + armor)));
+    }
+
+    /** One attack. A ranged boss throws water: it hits every hero within two tiles of the one it aims at. */
+    private void mobStrikes(MobInst m, Session target, long now) {
+        if (m.type.tier() < 2 || m.type.attackRange() <= 1) {
+            strike(m, target, m.type.attackRange() > 1 ? 32 : 0, now);
+            return;
+        }
+        int x = target.x, y = target.y;     // a killed hero is moved away, the splash stays where it aimed
+        var caught = sessions.values().stream().filter(s -> s != target && s.heroId != 0 && s.mapId == m.type.mapId()
+                && s.curHp > 0 && !maps.safe(s.mapId, s.x, s.y) && reaches(BOSS_SPLASH_TILES, x, y, s.x, s.y)).toList();
+        strike(m, target, 32 | 64, now);
+        caught.forEach(s -> strike(m, s, 4, now));
+    }
+
+    private void strike(MobInst m, Session hero, int look, long now) {
+        boolean hit = random.nextInt(100) < m.type.hitChance();
+        int amount = hit ? damageRoll(random, m.type.dmgMin(), m.type.dmgMax(), hero.armor) : 0;
+        hero.curHp = Math.max(0, hero.curHp - amount);
+        hero.lastCombat = now;
+        hero.hpDirty = true;
+        int percent = hero.maxHp <= 0 ? 0 : (int) (hero.curHp * 100 / hero.maxHp);
+        tellDamage(m.type.mapId(), m.x, m.y, Protocol.damage(m.id, hero.heroId, amount, 2 | (hit ? 0 : 1) | look, percent));
+        store.saveHp(hero.heroId, hero.curHp);
+        hero.hpDirty = false;
+        if (hero.curHp <= 0) {
+            heroDied(hero);
+        } else {
+            sendVitals(hero);
+        }
+    }
+
+    /** Back to the map's spawn point with full health; every monster forgets it. */
+    private void heroDied(Session s) {
+        log.info("Hero {} was killed", s.heroId);
+        s.targetMob = 0;
+        s.curHp = s.maxHp;
+        s.hpDirty = true;
+        for (MobInst m : mobs.values()) {
+            if (m.targetHero == s.heroId) {
+                m.targetHero = 0;
+            }
+        }
+        int[] spawn = maps.spawn(s.mapId);
+        if (spawn != null) {
+            spawn = freeForHero(s.heroId, s.mapId, spawn[0], spawn[1]);
+            s.x = s.goalX = spawn[0];
+            s.y = s.goalY = spawn[1];
+        }
+        s.snapBudget = 0;
+        s.changed = s.dirty = true;
+        publish(s);
+        welcome(s);
+        sendVitals(s);
+        save(s);
+    }
+
+    private void heroAttack(Session s, long now) {
+        MobInst m = mobs.get(s.targetMob);
+        if (m == null || !m.alive || m.type.mapId() != s.mapId || s.curHp <= 0) {
+            s.targetMob = 0;
+            return;
+        }
+        if (maps.safe(s.mapId, s.x, s.y)) {
+            return;
+        }
+        if (!reaches(s.attackRange, s.x, s.y, m.x, m.y)) {
+            return;     // the client walks closer
+        }
+        // the rifle hero's revolver (worn as second hand, 4 bits from bit 24 of the gear): a heavy extra shot
+        if (s.heroClass == 0 && ((s.gear >> 24) & 15) != 0 && now >= s.nextRevolver) {
+            s.nextRevolver = now + swing(s.attackSpeed) * 5 / 2;     // 2.5 times slower than the rifle
+            strike(s, m, now, REVOLVER_TIMES, 8);
+            if (!m.alive) {
+                return;
+            }
+        }
+        if (now >= s.nextAttack) {
+            s.nextAttack = now + swing(s.attackSpeed);
+            strike(s, m, now, 1, 0);
+        }
+        // the warrior's splash goes with the attack whenever it is ready: it lands one tile ahead, towards the target
+        HeroStore.LearnedSkill splash = s.skills.get(SPLASH);
+        if (splash != null && now >= s.skillReady.getOrDefault(SPLASH, 0L)) {
+            cast(s, splash, s.x + Integer.signum(m.x - s.x), s.y + Integer.signum(m.y - s.y), SPLASH_MS, now);
+        }
+    }
+
+    /** One shot or swing at a monster: may miss; damage is the hero's roll, times the weapon's factor. */
+    private void strike(Session s, MobInst m, long now, int times, int flags) {
+        s.lastCombat = now;
+        boolean hit = random.nextInt(100) < s.hitChance;
+        int amount = hit ? times * damageRoll(random, s.dmgMin, s.dmgMax, m.type.armor()) : 0;
+        m.hp = Math.max(0, m.hp - amount);
+        if (m.targetHero == 0) {
+            m.targetHero = s.heroId;
+        }
+        if (m.hp <= 0) {
+            die(m, s.heroId, now);
+        }
+        tellDamage(m.type.mapId(), m.x, m.y, Protocol.damage(s.heroId, m.id, amount, flags | (hit ? 0 : 1), m.percent()));
+        publish(m);
+    }
+
+    private void die(MobInst m, long killer, long now) {
+        m.alive = false;
+        m.diedAt = now;
+        m.respawnAt = now + m.type.respawnSeconds() * 1000L + random.nextInt(m.type.respawnSeconds() * 100 + 1);
+        log.info("Hero {} killed monster {} (type {})", killer, m.id, m.type.id());
+        respawns.add(m);
+        dropGold(m, killer);
+        int exp = m.type.expReward();
+        if (exp > 0) {
+            store.addExp(killer, exp).whenCompleteAsync((progress, error) -> sendProgress(killer, progress, error, exp), loop);
+        }
+    }
+
+    /** Tells the player of this hero where it stands; gained is the experience it has just got. */
+    private void sendProgress(long heroId, HeroStore.Progress p, Throwable error, int gained) {
+        if (error != null) {
+            log.error("Could not change or read the progress of hero {}", heroId, error);
+            return;
+        }
+        for (Session s : sessions.values()) {
+            if (s.heroId == heroId && p != null) {
+                s.connection.send(Protocol.progress(p.level(), p.exp(), HeroStore.Progress.needed(p.level()), p.strength(),
+                        p.agility(), p.energy(), p.points(), gained));
+            }
+        }
+    }
+
+    /**
+     * A killed monster drops 0 to its cap in gold for its killer, who picks it up by itself: the client is told where it
+     * fell, and the gold is added once it has been picked up and has flown to the hero.
+     */
+    private void dropGold(MobInst m, long killer) {
+        int amount = m.type.goldMax() > 0 ? random.nextInt(m.type.goldMax() + 1) : 0;
+        if (amount == 0) {
+            return;
+        }
+        for (Session s : sessions.values()) {
+            if (s.heroId == killer) {
+                s.connection.send(Protocol.goldDrop(m.x, m.y, amount, GOLD_PICK_MS));
+            }
+        }
+        loop.schedule(() -> store.addGold(killer, amount).whenCompleteAsync((gold, error) -> {
+            if (error != null) {
+                log.error("Could not give {} gold to hero {}", amount, killer, error);
+                return;
+            }
+            for (Session s : sessions.values()) {
+                if (s.heroId == killer && gold != null) {
+                    s.gold = gold;
+                    sendVitals(s);
+                }
+            }
+        }, loop), GOLD_PICK_MS + GOLD_FLY_MS, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * A pressed skill (grenade, riptide nova, drone ripple): aimed at the chosen monster, or the nearest one, within the
+     * hero's range; it lands after its flight over the tiles around that place. The ripple also heals, so with no monster
+     * in reach it goes off around the medic. Nothing ticks for the cooldown: the time it ends is kept and looked at here.
+     */
+    private void useSkill(Session s, Protocol.UseSkill use) {
+        long now = System.currentTimeMillis();
+        HeroStore.LearnedSkill skill = s.skills.get(use.skill());
+        if (skill == null || use.skill() == SPLASH || s.curHp <= 0 || maps.safe(s.mapId, s.x, s.y)
+                || now < s.skillReady.getOrDefault(use.skill(), 0L)) {
+            return;
+        }
+        MobInst target = use.targetId() != 0 ? mobs.get(use.targetId())
+                : mobs.values().stream().filter(m -> m.alive && m.type.mapId() == s.mapId)
+                        .min(java.util.Comparator.comparingInt((MobInst m) -> distance(s.x, s.y, m.x, m.y))).orElse(null);
+        if (target != null && (!target.alive || target.type.mapId() != s.mapId
+                || !reaches(s.attackRange, s.x, s.y, target.x, target.y))) {
+            target = null;
+        }
+        if (target == null && use.skill() != RIPPLE) {
+            return;
+        }
+        s.lastCombat = now;
+        cast(s, skill, target != null ? target.x : s.x, target != null ? target.y : s.y,
+                use.skill() == GRENADE ? GRENADE_FLIGHT_MS : CAST_MS, now);
+    }
+
+    /** Starts the cooldown, shows the skill to everyone near, and lets it land after flightMs. */
+    private void cast(Session s, HeroStore.LearnedSkill skill, int x, int y, int flightMs, long now) {
+        s.skillReady.put(skill.skillId(), now + skill.cooldownMs());
+        s.connection.send(Protocol.skillCooldown(skill.skillId(), skill.cooldownMs()));
+        long heroId = s.heroId;
+        int mapId = s.mapId, dmgMin = s.dmgMin, dmgMax = s.dmgMax;
+        tellDamage(mapId, x, y, Protocol.skillCast(heroId, skill.skillId(), x, y, skill.effectRadiusCentitiles(), flightMs));
+        loop.schedule(() -> land(heroId, skill, mapId, x, y, dmgMin, dmgMax), flightMs, TimeUnit.MILLISECONDS);
+    }
+
+    private void land(long heroId, HeroStore.LearnedSkill skill, int mapId, int x, int y, int dmgMin, int dmgMax) {
+        try {
+            long now = System.currentTimeMillis();
+            double times = skill.damageMultiplier().doubleValue();
+            int radius = skill.effectRadiusCentitiles();
+            for (MobInst m : mobs.values()) {
+                if (!m.alive || m.type.mapId() != mapId || !inside(radius, x, y, m.x, m.y)) {
+                    continue;
+                }
+                int amount = skill.skillId() == GRENADE ? GRENADE_DAMAGE
+                        : (int) Math.min(65535, Math.round(times * damageRoll(random, dmgMin, dmgMax, m.type.armor())));
+                m.hp = Math.max(0, m.hp - amount);
+                if (m.targetHero == 0) {
+                    m.targetHero = heroId;
+                }
+                if (m.hp <= 0) {
+                    die(m, heroId, now);
+                }
+                tellDamage(mapId, m.x, m.y, Protocol.damage(heroId, m.id, amount, 4, m.percent()));
+                publish(m);
+            }
+            if (skill.skillId() == RIPPLE) {
+                heal(heroId, mapId, x, y, radius, (int) Math.min(65535, Math.round(times * damageRoll(random, dmgMin, dmgMax, 0))));
+            }
+        } catch (RuntimeException e) {
+            log.error("A skill of hero {} failed", heroId, e);
+        }
+    }
+
+    /** Gives health to the players' heroes standing in the area, and always to the one who cast it. */
+    private void heal(long casterId, int mapId, int x, int y, int radius, int amount) {
+        for (Session v : sessions.values()) {
+            if (v.heroId == 0 || v.mapId != mapId || v.curHp <= 0 || (v.heroId != casterId && !inside(radius, x, y, v.x, v.y))) {
+                continue;
+            }
+            int given = (int) Math.min(amount, v.maxHp - v.curHp);
+            if (given <= 0) {
+                continue;
+            }
+            v.curHp += given;
+            v.hpDirty = true;
+            sendVitals(v);
+            int percent = (int) Math.max(1, v.curHp * 100 / Math.max(1, v.maxHp));
+            tellDamage(mapId, v.x, v.y, Protocol.damage(casterId, v.heroId, given, 2 | 16, percent));
+        }
+    }
+
+    /** Whether a tile lies within a radius given in hundredths of a tile. */
+    private static boolean inside(int radius, int ax, int ay, int bx, int by) {
+        long dx = ax - bx, dy = ay - by;
+        return 10000 * (dx * dx + dy * dy) <= (long) radius * radius;
+    }
+
+    /** One datagram to every player near the place. */
+    private void tellDamage(int mapId, int x, int y, byte[] message) {
+        for (Session v : sessions.values()) {
+            if (v.heroId != 0 && v.mapId == mapId && distance(v.x, v.y, x, y) <= VIEW_TILES) {
+                v.connection.send(message);
+            }
+        }
+    }
+
+    /** Monsters near each player: sent when they change and once a second otherwise, like the other heroes. */
+    private void tellAboutMobs(long now) {
+        for (Session viewer : sessions.values()) {
+            if (viewer.heroId == 0) {
+                continue;
+            }
+            List<MobInst> near = new ArrayList<>();
+            for (MobInst m : mobs.values()) {
+                boolean visible = m.alive || now - m.diedAt <= CORPSE_MS;
+                if (visible && m.type.mapId() == viewer.mapId && distance(m.x, m.y, viewer.x, viewer.y) <= VIEW_TILES) {
+                    near.add(m);
+                }
+            }
+            viewer.toldMobs.keySet().retainAll(near.stream().map(m -> m.id).toList());
+            near.sort(java.util.Comparator.comparingInt((MobInst m) -> distance(m.x, m.y, viewer.x, viewer.y)).thenComparingLong(m -> m.id));
+            for (MobInst m : near.subList(0, Math.min(MOST_SHOWN, near.size()))) {
+                int state = m.alive ? 0 : 2;
+                ToldMob last = viewer.toldMobs.get(m.id);
+                if (last != null && last.x == m.x && last.y == m.y && last.goalX == m.goalX && last.goalY == m.goalY
+                        && last.percent == m.percent() && last.state == state && now - last.at < REPEAT_MS) {
+                    continue;
+                }
+                viewer.toldMobs.put(m.id, new ToldMob(m.x, m.y, m.goalX, m.goalY, m.percent(), state, now));
+                viewer.connection.send(Protocol.mobActor(m.id, m.type.id(), m.x, m.y, m.goalX, m.goalY, m.percent(), state));
+            }
         }
     }
 
@@ -411,9 +1139,9 @@ public class World {
                 Session other = played.get(id);
                 Bot bot = bots.get(id);
                 Seen seen = other != null
-                        ? new Seen(id, body.heroClass, other.mapId, other.x, other.y, other.goalX, other.goalY, gaitOf(other))
-                        : bot != null ? new Seen(id, body.heroClass, bot.mapId, bot.x, bot.y, bot.goalX, bot.goalY, maps.gait(bot.mapId, bot.x, bot.y, RUNNING))
-                        : new Seen(id, body.heroClass, body.mapId, body.x, body.y, body.x, body.y, RUNNING);
+                        ? new Seen(id, body.heroClass, body.gear, other.mapId, other.x, other.y, other.goalX, other.goalY, gaitOf(other))
+                        : bot != null ? new Seen(id, body.heroClass, body.gear, bot.mapId, bot.x, bot.y, bot.goalX, bot.goalY, maps.gait(bot.mapId, bot.x, bot.y, RUNNING))
+                        : new Seen(id, body.heroClass, body.gear, body.mapId, body.x, body.y, body.x, body.y, RUNNING);
                 if (seen.mapId == viewer.mapId && seen.distance(viewer) <= VIEW_TILES) {
                     near.add(seen);
                 } else {
@@ -430,7 +1158,7 @@ public class World {
                     continue;
                 }
                 viewer.told.put(id, new Told(x, y, goalX, goalY, gait, now));
-                viewer.connection.send(Protocol.actor((int) (ticks & 0xFFFF), id, seen.heroClass, x, y, goalX, goalY, gait));
+                viewer.connection.send(Protocol.actor((int) (ticks & 0xFFFF), id, seen.heroClass, x, y, goalX, goalY, gait, seen.gear));
             }
         }
     }
@@ -449,7 +1177,8 @@ public class World {
             if (s.progress < cost) {
                 return;
             }
-            if (!maps.walkable(s.mapId, s.x + dx, s.y + dy)) {   // a wall, or deep water: stop here
+            // a wall, deep water or another hero: stop here
+            if (!maps.step(s.mapId, s.x, s.y, s.x + dx, s.y + dy) || heroOn(s.heroId, s.mapId, s.x + dx, s.y + dy)) {
                 s.goalX = s.x;
                 s.goalY = s.y;
                 s.progress = 0;
@@ -461,7 +1190,31 @@ public class World {
             s.y += dy;
             s.dirty = s.changed = true;
             publish(s);
+            for (Portal p : PORTALS) {
+                if (p.mapId == s.mapId && p.x == s.x && p.y == s.y) {
+                    through(s, p);
+                    return;
+                }
+            }
         }
+    }
+
+    /** Through a portal: the hero stops at the other end and the monsters it was fighting are left behind. */
+    private void through(Session s, Portal p) {
+        int[] to = p.toX == Portal.SPAWN ? maps.spawn(p.toMap) : new int[] {p.toX, p.toY};
+        if (to == null) {
+            return;   // that map is not there
+        }
+        s.mapId = p.toMap;
+        int[] at = freeForHero(s.heroId, s.mapId, to[0], to[1]);
+        s.x = s.goalX = at[0];
+        s.y = s.goalY = at[1];
+        s.targetMob = 0;
+        s.progress = 0;
+        s.snapBudget = 0;
+        s.changed = s.dirty = true;
+        publish(s);
+        welcome(s);
     }
 
     /** What this hero walks at on its tile: zones decide on a map that has them, the player's choice elsewhere. */
@@ -472,6 +1225,18 @@ public class World {
     private void welcome(Session s) {
         s.hp = -1; // the vitals follow again, after a new welcome
         s.connection.send(Protocol.welcome(s.heroId, s.heroClass, s.mapId, s.x, s.y));
+        mobSpots(s.mapId).forEach(s.connection::send);
+    }
+
+    /** One message for each place where monsters were made on this map: the level range and the highest tier there. */
+    private java.util.List<byte[]> mobSpots(int mapId) {
+        return mobs.values().stream().map(m -> m.type).distinct().filter(t -> t.mapId() == mapId)
+                .collect(java.util.stream.Collectors.groupingBy(t -> t.spawnY() * 256 + t.spawnX()))
+                .values().stream().map(here -> Protocol.mobSpot(mapId, here.get(0).spawnX(), here.get(0).spawnY(),
+                        here.stream().mapToInt(HeroStore.MobType::tier).max().orElse(0),
+                        here.stream().mapToInt(HeroStore.MobType::level).min().orElse(1),
+                        here.stream().mapToInt(HeroStore.MobType::level).max().orElse(1)))
+                .toList();
     }
 
     private void publish(Session s) {
@@ -480,6 +1245,10 @@ public class World {
 
     private void save(Session s) {
         store.savePosition(s.heroId, s.mapId, s.x, s.y);
+        if (s.hpDirty) {
+            store.saveHp(s.heroId, s.curHp);
+            s.hpDirty = false;
+        }
         s.dirty = false;
         s.saved = System.currentTimeMillis();
     }
@@ -490,7 +1259,7 @@ public class World {
             online.remove(s.heroId);
             Body body = bodies.get(s.heroId);
             if (body != null) { // it stays where the player left it
-                bodies.put(s.heroId, new Body(body.heroClass, s.mapId, s.x, s.y));
+                bodies.put(s.heroId, new Body(body.heroClass, body.gear, s.mapId, s.x, s.y));
             }
         }
         sessions.remove(s.key);
@@ -513,10 +1282,16 @@ public class World {
         return botsNow;
     }
 
+    /** Every monster, alive or waiting to come back. */
+    public Collection<MobLive> mobs() {
+        return mobsNow.values();
+    }
+
     public void teleport(long heroId, int mapId, int x, int y) {
         loop.execute(() -> sessions.values().stream().filter(s -> s.heroId == heroId).forEach(s -> {
             s.mapId = mapId;
             int[] at = placed(mapId, x, y);
+            at = freeForHero(heroId, mapId, at[0], at[1]);
             s.x = s.goalX = at[0];
             s.y = s.goalY = at[1];
             s.snapBudget = 0;

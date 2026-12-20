@@ -28,6 +28,9 @@ public:
 	/** Where the hero is on the picture (0..1) and which way it faces on screen. False without a hero. */
 	bool Locate(FVector2D& OutUv, FVector2D& OutForward, FString& OutLabel) const;
 
+	/** Where a point of the world is on the picture (0..1). False before the picture is taken. */
+	bool Place(const FVector& Point, FVector2D& OutUv) const;
+
 private:
 	void Photograph(UWorld& World);
 

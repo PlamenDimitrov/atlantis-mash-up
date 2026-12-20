@@ -1,6 +1,6 @@
 # Monsters and spawns on a server-authoritative server
 
-**Status: research and a proposal. Nothing here is built.** Written 2026-12-19.
+**Status: research and a proposal. A first version is built (2026-12-19): spawns, respawn queue, simple AI, combat; see `architecture/mobs/README.md`. Not yet built from this proposal: the 8 x 8 hot cells, `MobPath` and `MobAttack` messages (the server sends `MobActor` and `Damage` instead), flow fields.** Written 2026-12-19.
 
 What we looked at: how OpenMU and MU Immortal handle monsters, spawns and the server tick, and how Path of Exile keeps players and server in step. Then a proposal for our own server, which aims for low latency and low traffic.
 

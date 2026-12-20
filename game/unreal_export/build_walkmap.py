@@ -200,7 +200,13 @@ def build_watercity2(cfg):
 # ---- LandCity (map 1) --------------------------------------------------------------------------------------
 # The picture is read on a 768 x 768 grid (3 px per tile, north up). The regions below are drawn in those pixels
 # (see land_px), the river and the lava are read from the picture's colours. A rough base to refine.
-LAND_SPAWN = (127, 112)          # the plaza of Land City, south of the fountain
+LAND_SPAWN = (207, 47)           # the plaza of Land City, south of the fountain
+CITY_DX, CITY_DY = 240, 195      # picture pixels from the middle of the map to the south-east corner, where the city stands
+
+
+def in_corner(points):
+    """City things are drawn where the city used to be (the middle) and moved to the corner by this."""
+    return [(x + CITY_DX, y + CITY_DY) for x, y in points]
 LAND_DOMS = ("walk", "blocked")
 
 
@@ -225,6 +231,10 @@ def land_disc(cx, cy, r):
     return ellipse(x, y, r, r)
 
 
+# The shallow lake in the middle of Land City's map (tile centre and radii): walkable, attribute bit 16.
+LAKE_AT = (128, 116, 22, 16)
+
+
 def build_landcity(cfg):
     global LAND_FIELDS
     img = np.array(Image.open(os.path.join(ROOT, "maps", NAME, cfg["image"])).convert("RGB")).astype(float)
@@ -235,9 +245,9 @@ def build_landcity(cfg):
     water = np.zeros((256, 256), bool)
     lava = np.zeros((256, 256), bool)
     # the river and the lava, drawn along the picture (picture pixels of the 768 grid)
-    land_line(water, [(545, 355), (550, 420), (548, 470), (535, 510), (500, 540), (472, 578)], 5)
-    land_line(water, [(180, 478), (215, 520), (255, 560), (330, 575), (400, 575), (472, 578)], 5)
-    land_line(water, [(472, 578), (500, 620), (515, 680), (522, 748)], 5)
+    land_line(water, [(545, 355), (550, 420), (540, 470), (510, 505), (485, 535), (465, 578)], 5)     # west of the city
+    land_line(water, [(180, 478), (215, 520), (255, 560), (330, 575), (400, 575), (465, 578)], 5)
+    land_line(water, [(465, 578), (462, 640), (462, 748)], 5)
     land_line(lava, [(655, 135), (640, 175), (610, 225), (600, 260), (570, 290), (548, 330), (545, 360)], 4)
     walk = np.zeros((256, 256), bool)
     # regions of ground a hero can stand on (picture pixels of the 768 grid)
@@ -261,19 +271,22 @@ def build_landcity(cfg):
     block = water | lava
     walk &= ~block
     for line in ([(520, 432), (578, 432)],                               # east road bridge
-                 [(470, 520), (525, 560)],                               # south-east bridge
-                 [(485, 678), (550, 678)],                               # south bridge
+                 [(455, 493), (522, 535)],                               # south-east bridge
+                 [(435, 627), (500, 627)],                               # the bridge to the city's west gate
                  [(195, 548), (250, 515)],                               # west bridge
-                 [(385, 548), (385, 610)],                               # the road south of the city
+                 [(385, 548), (385, 610)],                               # the road south of the middle
                  [(300, 548), (300, 610)]):
         land_line(walk, line, 5)
 
     # rock outcrops on the Harpy Cliffs and the Volcano
-    for cx, cy, rx, ry in ((620, 395, 22, 9), (730, 432, 16, 14), (737, 482, 14, 12), (592, 508, 12, 14), (568, 612, 14, 12),
-                           (748, 560, 10, 12), (690, 600, 13, 10), (640, 670, 16, 10), (580, 690, 10, 16), (700, 700, 14, 10),
+    # (the seven that stood where the city is now are in the middle of the map)
+    for cx, cy, rx, ry in ((620, 395, 22, 9), (730, 432, 16, 14), (737, 482, 14, 12), (352, 313, 12, 14), (328, 417, 14, 12),
+                           (508, 365, 10, 12), (450, 405, 13, 10), (400, 475, 16, 10), (340, 495, 10, 16), (460, 505, 14, 10),
                            (640, 205, 12, 10), (700, 300, 10, 10)):
         x, y = land_px([(cx, cy)])[0]
         walk &= ~ellipse(x, y, rx / 3.0 * 1.3, ry / 3.0 * 1.3)
+
+    walk |= ellipse(*LAKE_AT)          # no rocks in the lake: one wades everywhere in it
 
     # the Minotaur Labyrinth: an outer wall with two ways in, and bars inside with gaps
     lab = poly([(20, 525), (252, 525), (252, 748), (20, 748)])
@@ -289,11 +302,12 @@ def build_landcity(cfg):
 
     # Land City: an octagon wall, four gates, safe inside
     oct_px = [(310, 305), (445, 305), (515, 375), (515, 490), (445, 552), (310, 552), (250, 490), (250, 375)]
-    outer = poly(oct_px)
+    outer = poly(in_corner(oct_px))
     inner = ndi.binary_erosion(outer, iterations=3)
     ring = outer & ~inner
     gates = np.zeros((256, 256), bool)
-    for a, bpt in (((378, 296), (378, 330)), ((378, 527), (378, 565)), ((488, 432), (528, 432)), ((237, 432), (272, 432))):
+    for a, bpt in (((378, 296), (378, 330)), ((237, 432), (272, 432))):   # north and west: the other two would face the map's edge
+        a, bpt = in_corner([a, bpt])
         land_line(gates, [a, bpt], 7)
     walk |= outer
     walk &= ~(ring & ~gates)
@@ -301,7 +315,7 @@ def build_landcity(cfg):
     layout = land_layout()
     for item in layout:
         walk &= ~footprint(item)
-    walk &= ~(ellipse(*land_px([(380, 398)])[0], 4.2, 4.2))        # the fountain
+    walk &= ~(ellipse(*land_px(in_corner([(380, 398)]))[0], 4.2, 4.2))        # the fountain
     safe = inner & walk | (ring & gates)
 
     comp, n = ndi.label(walk)
@@ -318,7 +332,7 @@ def land_layout():
             ("stall", 350, 465, 9, 8, 0), ("stall", 405, 470, 8, 7, 0), ("house", 345, 325, 10, 8, 0), ("house", 415, 330, 10, 8, 0)]
     out = []
     for mesh, x, y, w, h, yaw in spec:
-        tx, ty = land_px([(x, y)])[0]
+        tx, ty = land_px(in_corner([(x, y)]))[0]
         out.append({"mesh": mesh, "x": tx, "y": ty, "yaw": yaw, "scale": 1.0, "half": [w / 3.0 * 0.5 * 1.0, h / 3.0 * 0.5 * 1.0]})
     with open(os.path.join(ROOT, "maps", "landcity", "city_layout.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1)
@@ -336,9 +350,21 @@ def main():
     att[WALLS] |= WALL
     if NAME == "landcity":
         att[LAND_FIELDS] |= 8              # bit 8: low ground (river, lava): the terrain sinks there
+        att[ellipse(*LAKE_AT) & walk] |= 16   # bit 16: the shallow lake
+        sunken = os.path.join(ROOT, "maps", NAME, "sunken.txt")      # open on the picture, sunk in the built ground
+        if os.path.exists(sunken):
+            for line in open(sunken):
+                x, y = map(int, line.split())
+                att[y + 128, x + 128] |= BLOCKED | 8
     out_dir = os.path.join(ROOT, "maps", NAME)
     # row 0 is the south edge, as on the picture's scale
     att.tofile(os.path.join(out_dir, "walkmap.bin"))
+    # the client's copy (WalkMap.cpp reads it by level name, so it never tries a step the server refuses)
+    level = {"landcity": "LandCity", "watercity1": "WaterCity1", "watercity2": "WaterCity2"}.get(NAME)
+    if level:
+        client_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "unreal", "AtlantisMashUp", "Content", "WalkMaps")
+        os.makedirs(client_dir, exist_ok=True)
+        att.tofile(os.path.join(client_dir, level + ".bin"))
     pic = np.zeros((256, 256, 3), np.uint8)
     pic[att & BLOCKED > 0] = (20, 30, 50)
     pic[att == 0] = (210, 200, 150)

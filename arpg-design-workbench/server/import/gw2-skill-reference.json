@@ -1,0 +1,1476 @@
+[
+  {
+    "name": "Stomp",
+    "cls": "Warrior",
+    "id": 14388,
+    "summary": "Leaps to the chosen spot, launching nearby foes and gaining stability.",
+    "target": "Ground leap; circle around landing point, enemies and self",
+    "activation": "0.75",
+    "facts": [
+      {
+        "text": "Range",
+        "type": "Range",
+        "value": 450
+      },
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 20
+      },
+      {
+        "text": "StunBreak",
+        "type": "StunBreak",
+        "value": true
+      },
+      {
+        "text": "Damage",
+        "type": "Damage",
+        "hit_count": 1,
+        "dmg_multiplier": 0.75
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 6,
+        "status": "Stability",
+        "apply_count": 1
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 6,
+        "status": "Stability",
+        "apply_count": 1
+      },
+      {
+        "text": "Launch",
+        "type": "Distance",
+        "distance": 450
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 240
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Combo Finisher",
+        "type": "ComboFinisher",
+        "percent": 100,
+        "finisher_type": "Blast"
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/D7040004B112A4075A1038917CEF5FFA0BC100A2/102788.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=14388",
+    "wiki": "https://wiki.guildwars2.com/wiki/Stomp"
+  },
+  {
+    "name": "Kick",
+    "cls": "Warrior",
+    "id": 14502,
+    "summary": "Strikes a foe and pushes it away.",
+    "target": "Enemy; single target",
+    "activation": "",
+    "facts": [
+      {
+        "text": "Range",
+        "type": "Range",
+        "value": 300
+      },
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 3
+      },
+      {
+        "text": "Bonus Defiance Break",
+        "type": "Number",
+        "value": 100
+      },
+      {
+        "text": "Damage",
+        "type": "Damage",
+        "hit_count": 1,
+        "dmg_multiplier": 1
+      },
+      {
+        "text": "Knockback",
+        "type": "Distance",
+        "distance": 240
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 3
+      },
+      {
+        "text": "Maximum Count",
+        "type": "Number",
+        "value": 3
+      },
+      {
+        "text": "Count Recharge",
+        "type": "Time",
+        "duration": 20
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/E578C9070BCA270818F56304CBE2800CD4691350/103001.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=14502",
+    "wiki": "https://wiki.guildwars2.com/wiki/Kick"
+  },
+  {
+    "name": "Balanced Stance",
+    "cls": "Warrior",
+    "id": 14412,
+    "summary": "Briefly reduces incoming damage and grants defensive boons.",
+    "target": "Self",
+    "activation": "",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 25
+      },
+      {
+        "text": "StunBreak",
+        "type": "StunBreak",
+        "value": true
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 4,
+        "status": "Balanced Stance",
+        "apply_count": 1
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 1,
+        "status": "Stability",
+        "apply_count": 2
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 3,
+        "status": "Swiftness",
+        "apply_count": 1
+      },
+      {
+        "text": "Boon Application Interval",
+        "type": "Time",
+        "duration": 1
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 5,
+        "status": "Balanced Stance",
+        "apply_count": 1,
+        "requires_trait": 1375,
+        "overrides": 2
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/EE276A936FB880E44B2B310D56E6A9E22034E301/104112.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=14412",
+    "wiki": "https://wiki.guildwars2.com/wiki/Balanced_Stance"
+  },
+  {
+    "name": "\"To the Limit!\"",
+    "cls": "Warrior",
+    "id": 14402,
+    "summary": "Heals the caster, restores adrenaline and grants endurance to nearby allies.",
+    "target": "Self heal; nearby allies gain endurance",
+    "activation": "1",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 24
+      },
+      {
+        "text": "Endurance Gained",
+        "type": "Number",
+        "value": 100
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 600
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Healing",
+        "type": "AttributeAdjust",
+        "value": 9100,
+        "target": "Healing"
+      },
+      {
+        "text": "Adrenaline",
+        "type": "Number",
+        "value": 30
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Flow",
+        "type": "Number",
+        "value": 30,
+        "requires_trait": 2226,
+        "overrides": 5
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/999EEC803BE421BD0835D8DC1EFE70C3A0EA0903/104117.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=14402",
+    "wiki": "https://wiki.guildwars2.com/wiki/%22To_the_Limit%21%22"
+  },
+  {
+    "name": "\"For Great Justice!\"",
+    "cls": "Warrior",
+    "id": 14403,
+    "summary": "Grants might and fury to the caster and nearby allies.",
+    "target": "Self-centered boon area; self and allies",
+    "activation": "",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 5
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 8,
+        "status": "Fury",
+        "apply_count": 1
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 25,
+        "status": "Might",
+        "apply_count": 6
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 6,
+        "status": "Might",
+        "apply_count": 12
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 600
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Maximum Count",
+        "type": "Number",
+        "value": 2
+      },
+      {
+        "text": "Count Recharge",
+        "type": "Time",
+        "duration": 20
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/80B5DF730EC3E24D7B08539C9749FF722AE5ADEE/103174.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=14403",
+    "wiki": "https://wiki.guildwars2.com/wiki/%22For_Great_Justice%21%22"
+  },
+  {
+    "name": "Defiant Stance",
+    "cls": "Warrior",
+    "id": 21815,
+    "summary": "Enters a stance that converts incoming damage into healing.",
+    "target": "Self",
+    "activation": "0.75",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 30
+      },
+      {
+        "text": "Initial Self Heal",
+        "type": "HealingAdjust",
+        "hit_count": 1
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 4,
+        "status": "Defiant Stance",
+        "apply_count": 1
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 5,
+        "status": "Defiant Stance",
+        "apply_count": 1,
+        "requires_trait": 1375,
+        "overrides": 2
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/29C39009CD5230764480DC2404E740A49898AFA0/699533.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=21815",
+    "wiki": "https://wiki.guildwars2.com/wiki/Defiant_Stance"
+  },
+  {
+    "name": "Healing Turret",
+    "cls": "Engineer",
+    "id": 5857,
+    "summary": "Deploys a device that heals and regenerates health in its vicinity.",
+    "target": "Self deployment; nearby allies",
+    "activation": "0.75",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 20
+      },
+      {
+        "text": "Healing",
+        "type": "AttributeAdjust",
+        "value": 2520,
+        "target": "Healing"
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 3,
+        "status": "Regeneration",
+        "apply_count": 1
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 480
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Overcharge Cooldown",
+        "type": "Time",
+        "duration": 10
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 3,
+        "status": "Vigor",
+        "apply_count": 1,
+        "requires_trait": 1678
+      },
+      {
+        "text": "Boon Application Interval",
+        "type": "Time",
+        "duration": 10,
+        "requires_trait": 1678
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/7D5297C096055DE43153D90F965763F8F2D5FF25/103413.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5857",
+    "wiki": "https://wiki.guildwars2.com/wiki/Healing_Turret"
+  },
+  {
+    "name": "Slick Shoes",
+    "cls": "Engineer",
+    "id": 5825,
+    "summary": "Leaves slick patches that trip approaching enemies.",
+    "target": "Self deployment; path behind caster, enemies",
+    "activation": "",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 30
+      },
+      {
+        "text": "Knockdown",
+        "type": "Time",
+        "duration": 2
+      },
+      {
+        "text": "Oil Slick Duration",
+        "type": "Time",
+        "duration": 3
+      },
+      {
+        "text": "Duration",
+        "type": "Time",
+        "duration": 3
+      },
+      {
+        "text": "Unblockable",
+        "type": "NoData"
+      },
+      {
+        "text": "Number of Hits per Target",
+        "type": "Number",
+        "value": 1
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 60
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/9A37D45CBD05C029915ED90E4F08F6B8D2DFF8AB/102816.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5825",
+    "wiki": "https://wiki.guildwars2.com/wiki/Slick_Shoes"
+  },
+  {
+    "name": "Elixir R",
+    "cls": "Engineer",
+    "id": 5968,
+    "summary": "Refills endurance and removes immobilizing effects.",
+    "target": "Self",
+    "activation": "0.25",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 24
+      },
+      {
+        "text": "StunBreak",
+        "type": "StunBreak",
+        "value": true
+      },
+      {
+        "text": "Endurance Gained",
+        "type": "Number",
+        "value": 100
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "status": "Immobile"
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/C902FC9903EB00E3114254B402DBD76A6FFF7302/103173.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5968",
+    "wiki": "https://wiki.guildwars2.com/wiki/Elixir_R"
+  },
+  {
+    "name": "Throw Mine",
+    "cls": "Engineer",
+    "id": 6161,
+    "summary": "Places a device that damages and strips boons from nearby foes.",
+    "target": "Ground placement; nearby enemies",
+    "activation": "0.5",
+    "facts": [
+      {
+        "text": "Range",
+        "type": "Range",
+        "value": 900
+      },
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 12
+      },
+      {
+        "text": "Unblockable",
+        "type": "Unblockable",
+        "value": true
+      },
+      {
+        "text": "Damage",
+        "type": "Damage",
+        "hit_count": 1,
+        "dmg_multiplier": 3
+      },
+      {
+        "text": "Stun",
+        "type": "Time",
+        "duration": 2
+      },
+      {
+        "text": "Explosion Radius",
+        "type": "Distance",
+        "distance": 240
+      },
+      {
+        "text": "Proximity Radius",
+        "type": "Distance",
+        "distance": 120
+      },
+      {
+        "text": "Combo Finisher",
+        "type": "ComboFinisher",
+        "percent": 100,
+        "finisher_type": "Blast"
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Explosion",
+        "type": "NoData"
+      },
+      {
+        "text": "Boons Removed",
+        "type": "Number",
+        "value": 3
+      },
+      {
+        "text": "Boons Removed",
+        "type": "Number",
+        "value": 1
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/0F0F28210568DB66F8539D684314FC55D8C1022C/103177.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=6161",
+    "wiki": "https://wiki.guildwars2.com/wiki/Throw_Mine"
+  },
+  {
+    "name": "Thumper Turret",
+    "cls": "Engineer",
+    "id": 5838,
+    "summary": "Deploys a device that periodically disrupts nearby foes.",
+    "target": "Self deployment; nearby enemies",
+    "activation": "0.5",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 40
+      },
+      {
+        "text": "Damage",
+        "type": "Damage",
+        "hit_count": 1,
+        "dmg_multiplier": 1
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 3,
+        "status": "Crippled",
+        "apply_count": 1
+      },
+      {
+        "text": "Rate of Fire",
+        "type": "Time",
+        "duration": 3
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 240
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Overcharge Cooldown",
+        "type": "Time",
+        "duration": 20
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 3,
+        "status": "Protection",
+        "apply_count": 1,
+        "requires_trait": 1678
+      },
+      {
+        "text": "Boon Application Interval",
+        "type": "Time",
+        "duration": 10,
+        "requires_trait": 1678
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/EA2452FCE71C0F0B9755517324A47680BF45E79E/103201.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5838",
+    "wiki": "https://wiki.guildwars2.com/wiki/Thumper_Turret"
+  },
+  {
+    "name": "Supply Crate",
+    "cls": "Engineer",
+    "id": 5868,
+    "summary": "Drops supplies that heal allies and disrupt nearby foes.",
+    "target": "Ground placement; nearby allies and enemies",
+    "activation": "1",
+    "facts": [
+      {
+        "text": "Range",
+        "type": "Range",
+        "value": 1200
+      },
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 75
+      },
+      {
+        "text": "Overcharge Cooldown",
+        "type": "Time",
+        "duration": 25
+      },
+      {
+        "text": "Damage",
+        "type": "Damage",
+        "hit_count": 1,
+        "dmg_multiplier": 1
+      },
+      {
+        "text": "Duration",
+        "type": "Time",
+        "duration": 60
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 240
+      },
+      {
+        "text": "Combo Finisher",
+        "type": "ComboFinisher",
+        "percent": 100,
+        "finisher_type": "Blast"
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Stun",
+        "type": "Time",
+        "duration": 2
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/1B0C0900BD7F04324E1695BCF97D5AF8AD0609B7/103419.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5868",
+    "wiki": "https://wiki.guildwars2.com/wiki/Supply_Crate"
+  },
+  {
+    "name": "Glyph of Storms",
+    "cls": "Elementalist",
+    "id": 5734,
+    "summary": "Creates a persistent storm whose effects depend on the current attunement.",
+    "target": "Ground-centered area; enemies",
+    "activation": "1.25",
+    "facts": [
+      {
+        "text": "Range",
+        "type": "Range",
+        "value": 900
+      },
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 60
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/53207A9159611359DD9E4001F530F63CA7627FAD/103393.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5734",
+    "wiki": "https://wiki.guildwars2.com/wiki/Glyph_of_Storms"
+  },
+  {
+    "name": "Glyph of Elemental Harmony",
+    "cls": "Elementalist",
+    "id": 5569,
+    "summary": "Heals the caster and grants a boon based on attunement.",
+    "target": "Self",
+    "activation": "1",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 20
+      },
+      {
+        "text": "Healing",
+        "type": "AttributeAdjust",
+        "value": 6494,
+        "target": "Healing"
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "PrefixedBuff",
+        "duration": 20,
+        "status": "Might",
+        "apply_count": 3,
+        "prefix": {
+          "text": "Apply Buff/Condition",
+          "icon": "https://render.guildwars2.com/file/1C91E9C799469ACC6EAF1ACD4B0AD8ACAB0C69A2/103035.png",
+          "status": "Fire Attunement",
+          "description": "Cast fire spells."
+        }
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "PrefixedBuff",
+        "duration": 10,
+        "status": "Regeneration",
+        "apply_count": 1,
+        "prefix": {
+          "text": "Apply Buff/Condition",
+          "icon": "https://render.guildwars2.com/file/737E1B9F7855B9F5D3DE1C990CD42118EF3D1C92/102820.png",
+          "status": "Water Attunement",
+          "description": "Cast water spells."
+        }
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "PrefixedBuff",
+        "duration": 10,
+        "status": "Swiftness",
+        "apply_count": 1,
+        "prefix": {
+          "text": "Apply Buff/Condition",
+          "icon": "https://render.guildwars2.com/file/4857F59020DE3B0950B9C91F3D234A1C1932984A/103048.png",
+          "status": "Air Attunement",
+          "description": "Cast air spells."
+        }
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "PrefixedBuff",
+        "duration": 3,
+        "status": "Protection",
+        "apply_count": 1,
+        "prefix": {
+          "text": "Apply Buff/Condition",
+          "icon": "https://render.guildwars2.com/file/4B8056D9BD080DC8E74AE6A57B2B383A2D4265C9/102870.png",
+          "status": "Earth Attunement",
+          "description": "Cast earth spells."
+        }
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Apply Buff/Condition",
+        "type": "PrefixedBuff",
+        "duration": 20,
+        "status": "Might",
+        "apply_count": 4,
+        "requires_trait": 229,
+        "prefix": {
+          "text": "Apply Buff/Condition",
+          "icon": "https://render.guildwars2.com/file/1C91E9C799469ACC6EAF1ACD4B0AD8ACAB0C69A2/103035.png",
+          "status": "Fire Attunement",
+          "description": "Cast fire spells."
+        },
+        "overrides": 2
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "PrefixedBuff",
+        "duration": 20,
+        "status": "Regeneration",
+        "apply_count": 1,
+        "requires_trait": 229,
+        "prefix": {
+          "text": "Apply Buff/Condition",
+          "icon": "https://render.guildwars2.com/file/737E1B9F7855B9F5D3DE1C990CD42118EF3D1C92/102820.png",
+          "status": "Water Attunement",
+          "description": "Cast water spells."
+        },
+        "overrides": 3
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "PrefixedBuff",
+        "duration": 20,
+        "status": "Swiftness",
+        "apply_count": 1,
+        "requires_trait": 229,
+        "prefix": {
+          "text": "Apply Buff/Condition",
+          "icon": "https://render.guildwars2.com/file/4857F59020DE3B0950B9C91F3D234A1C1932984A/103048.png",
+          "status": "Air Attunement",
+          "description": "Cast air spells."
+        },
+        "overrides": 4
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "PrefixedBuff",
+        "duration": 6,
+        "status": "Protection",
+        "apply_count": 1,
+        "requires_trait": 229,
+        "prefix": {
+          "text": "Apply Buff/Condition",
+          "icon": "https://render.guildwars2.com/file/4B8056D9BD080DC8E74AE6A57B2B383A2D4265C9/102870.png",
+          "status": "Earth Attunement",
+          "description": "Cast earth spells."
+        },
+        "overrides": 5
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/1E78AF94DA0249583CBE14CD30CD24EF5FE21A40/103350.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5569",
+    "wiki": "https://wiki.guildwars2.com/wiki/Glyph_of_Elemental_Harmony"
+  },
+  {
+    "name": "Arcane Wave",
+    "cls": "Elementalist",
+    "id": 5638,
+    "summary": "Blasts the chosen area with an energy burst.",
+    "target": "Ground-centered circle; enemies",
+    "activation": "0.75",
+    "facts": [
+      {
+        "text": "Range",
+        "type": "Range",
+        "value": 600
+      },
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 2
+      },
+      {
+        "text": "Damage",
+        "type": "Damage",
+        "hit_count": 1,
+        "dmg_multiplier": 1.4
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 240
+      },
+      {
+        "text": "Combo Finisher",
+        "type": "ComboFinisher",
+        "percent": 100,
+        "finisher_type": "Blast"
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Maximum Count",
+        "type": "Number",
+        "value": 2
+      },
+      {
+        "text": "Count Recharge",
+        "type": "Time",
+        "duration": 25
+      },
+      {
+        "text": "Count Recharge",
+        "type": "Time",
+        "duration": 30
+      },
+      {
+        "text": "Daze",
+        "type": "Time",
+        "duration": 2
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 2,
+        "status": "Immobile",
+        "apply_count": 1,
+        "requires_trait": 263
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/367C5408D29E1C49AE52ED18A2EFD76C1B40EB5A/103372.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5638",
+    "wiki": "https://wiki.guildwars2.com/wiki/Arcane_Wave"
+  },
+  {
+    "name": "Ether Renewal",
+    "cls": "Elementalist",
+    "id": 5507,
+    "summary": "Channels healing over time and removes conditions.",
+    "target": "Self",
+    "activation": "2.25",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 15
+      },
+      {
+        "text": "Healing",
+        "type": "AttributeAdjust",
+        "value": 996,
+        "target": "Healing"
+      },
+      {
+        "text": "Conditions Removed",
+        "type": "Number",
+        "value": 1
+      },
+      {
+        "text": "Pulses",
+        "type": "Number",
+        "value": 8
+      },
+      {
+        "text": "Endurance Gained",
+        "type": "Number",
+        "value": 6
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 6,
+        "status": "Vigor",
+        "apply_count": 1,
+        "requires_trait": 364
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/024A09E8342E54AEB9EDE624E4123138D21639D8/103038.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5507",
+    "wiki": "https://wiki.guildwars2.com/wiki/Ether_Renewal"
+  },
+  {
+    "name": "Armor of Earth",
+    "cls": "Elementalist",
+    "id": 5639,
+    "summary": "Grants protection and stability, then barrier based on unique boons.",
+    "target": "Self",
+    "activation": "",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 25
+      },
+      {
+        "text": "StunBreak",
+        "type": "StunBreak",
+        "value": true
+      },
+      {
+        "text": "Maximum Boon Scaling",
+        "type": "Number",
+        "value": 12
+      },
+      {
+        "text": "Maximum Boon Scaling",
+        "type": "Number",
+        "value": 6
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 6,
+        "status": "Protection",
+        "apply_count": 1
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 6,
+        "status": "Stability",
+        "apply_count": 10
+      },
+      {
+        "text": "Duration",
+        "type": "Time",
+        "duration": 6
+      },
+      {
+        "text": "Barrier per Boon",
+        "type": "AttributeAdjust",
+        "value": 655,
+        "target": "Healing"
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 4,
+        "status": "Aegis",
+        "apply_count": 1,
+        "requires_trait": 364
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/C4FF5D0F0942BC27D7277CC9CB64280F451B16C5/103070.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5639",
+    "wiki": "https://wiki.guildwars2.com/wiki/Armor_of_Earth"
+  },
+  {
+    "name": "Arcane Shield",
+    "cls": "Elementalist",
+    "id": 5641,
+    "summary": "Blocks attacks and bursts for damage after three blocks.",
+    "target": "Self shield; nearby enemies on burst",
+    "activation": "",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 25
+      },
+      {
+        "text": "StunBreak",
+        "type": "StunBreak",
+        "value": true
+      },
+      {
+        "text": "Damage",
+        "type": "Damage",
+        "hit_count": 1,
+        "dmg_multiplier": 1.5
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 5,
+        "status": "Arcane Shield",
+        "apply_count": 3
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 360
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 4,
+        "status": "Stability",
+        "apply_count": 2,
+        "requires_trait": 263
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/A20219EB6F5FC52A0E537163B4A9051606C11B52/65735.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=5641",
+    "wiki": "https://wiki.guildwars2.com/wiki/Arcane_Shield"
+  },
+  {
+    "name": "Sanctuary",
+    "cls": "Guardian",
+    "id": 9128,
+    "summary": "Creates a shelter that heals allies and obstructs foes and projectiles.",
+    "target": "Ground-centered circle; allies and enemies",
+    "activation": "1",
+    "facts": [
+      {
+        "text": "Range",
+        "type": "Range",
+        "value": 900
+      },
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 40
+      },
+      {
+        "text": "Healing",
+        "type": "AttributeAdjust",
+        "value": 522,
+        "target": "Healing"
+      },
+      {
+        "text": "Pulses",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Duration",
+        "type": "Time",
+        "duration": 5
+      },
+      {
+        "text": "Combo Field",
+        "type": "ComboField",
+        "field_type": "Light"
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 180
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Number of Impacts",
+        "type": "Number",
+        "value": 10
+      },
+      {
+        "text": "Blocks Missiles",
+        "type": "NoData"
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Pulses",
+        "type": "Number",
+        "value": 7,
+        "requires_trait": 617,
+        "overrides": 3
+      },
+      {
+        "text": "Duration",
+        "type": "Time",
+        "duration": 7,
+        "requires_trait": 617,
+        "overrides": 4
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/2E31D763EA1D05432949EBB39603CD6DBBE29870/103541.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=9128",
+    "wiki": "https://wiki.guildwars2.com/wiki/Sanctuary"
+  },
+  {
+    "name": "Purging Flames",
+    "cls": "Guardian",
+    "id": 9187,
+    "summary": "Leaves a field that burns foes and cleanses allied conditions.",
+    "target": "Ground-centered circle; allies and enemies",
+    "activation": "0.5",
+    "facts": [
+      {
+        "text": "Range",
+        "type": "Range",
+        "value": 900
+      },
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 20
+      },
+      {
+        "text": "Damage",
+        "type": "Damage",
+        "hit_count": 6,
+        "dmg_multiplier": 0.2
+      },
+      {
+        "text": "Conditions Removed",
+        "type": "Number",
+        "value": 1
+      },
+      {
+        "text": "Duration",
+        "type": "Time",
+        "duration": 5
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 180
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Pulses",
+        "type": "Number",
+        "value": 6
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 2,
+        "status": "Burning",
+        "apply_count": 6
+      },
+      {
+        "text": "Combo Field",
+        "type": "ComboField",
+        "field_type": "Fire"
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Damage",
+        "type": "Damage",
+        "requires_trait": 617,
+        "hit_count": 8,
+        "dmg_multiplier": 0.2,
+        "overrides": 2
+      },
+      {
+        "text": "Duration",
+        "type": "Time",
+        "duration": 7,
+        "requires_trait": 617,
+        "overrides": 4
+      },
+      {
+        "text": "Pulses",
+        "type": "Number",
+        "value": 8,
+        "requires_trait": 617,
+        "overrides": 7
+      },
+      {
+        "text": "Apply Buff/Condition",
+        "type": "Buff",
+        "duration": 2,
+        "status": "Burning",
+        "apply_count": 8,
+        "requires_trait": 617,
+        "overrides": 8
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/646CD9EA044A959A0A0D6143B29707EADB31B2B9/103675.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=9187",
+    "wiki": "https://wiki.guildwars2.com/wiki/Purging_Flames"
+  },
+  {
+    "name": "\"Receive the Light!\"",
+    "cls": "Guardian",
+    "id": 9083,
+    "summary": "Channels healing to the caster and allies in front.",
+    "target": "Directional area; self and allies",
+    "activation": "2.25",
+    "facts": [
+      {
+        "text": "Range",
+        "type": "Range",
+        "value": 600
+      },
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 24
+      },
+      {
+        "text": "Initial Self Heal",
+        "type": "AttributeAdjust",
+        "value": 2600,
+        "target": "Healing"
+      },
+      {
+        "text": "Self Heal per Pulse",
+        "type": "AttributeAdjust",
+        "value": 650,
+        "target": "Healing"
+      },
+      {
+        "text": "Allied Heal per Pulse",
+        "type": "AttributeAdjust",
+        "value": 1044,
+        "target": "Healing"
+      },
+      {
+        "text": "Allied Heal per Pulse",
+        "type": "AttributeAdjust",
+        "value": 1044,
+        "target": "Healing"
+      },
+      {
+        "text": "Pulses",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Number of Allied Targets",
+        "type": "Number",
+        "value": 4
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/98FF447227E81AB44D9298F0E3BD62D553972B54/103089.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=9083",
+    "wiki": "https://wiki.guildwars2.com/wiki/%22Receive_the_Light%21%22"
+  },
+  {
+    "name": "Merciful Intervention",
+    "cls": "Guardian",
+    "id": 9246,
+    "summary": "Moves to an ally in the selected area and heals around that ally.",
+    "target": "Ground placement; ally in area, then nearby allies",
+    "activation": "",
+    "facts": [
+      {
+        "text": "Range",
+        "type": "Range",
+        "value": 1200
+      },
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 25
+      },
+      {
+        "text": "Healing",
+        "type": "AttributeAdjust",
+        "value": 2344,
+        "target": "Healing"
+      },
+      {
+        "text": "Healing",
+        "type": "AttributeAdjust",
+        "value": 2024,
+        "target": "Healing"
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 240
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      },
+      {
+        "text": "Revive Percentage",
+        "type": "Percent",
+        "percent": 20
+      },
+      {
+        "text": "Revive Percentage",
+        "type": "Percent",
+        "percent": 5
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/4B93D8CA0663ABD94BAF9FCE80D6280A56C01099/103706.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=9246",
+    "wiki": "https://wiki.guildwars2.com/wiki/Merciful_Intervention"
+  },
+  {
+    "name": "Renewed Focus",
+    "cls": "Guardian",
+    "id": 9154,
+    "summary": "Becomes invulnerable while refreshing other virtues.",
+    "target": "Self",
+    "activation": "2",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 90
+      },
+      {
+        "text": "Duration",
+        "type": "Duration",
+        "duration": 3
+      },
+      {
+        "text": "Prevents Capture-Point Contribution",
+        "type": "NoData"
+      }
+    ],
+    "traitedFacts": [
+      {
+        "text": "Pages Restored",
+        "type": "Number",
+        "value": 8,
+        "requires_trait": 2089
+      }
+    ],
+    "icon": "https://render.guildwars2.com/file/344C7EEC3F6FE10568720E4F75EF91C37A58C43C/103665.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=9154",
+    "wiki": "https://wiki.guildwars2.com/wiki/Renewed_Focus"
+  },
+  {
+    "name": "Smite Condition",
+    "cls": "Guardian",
+    "id": 9245,
+    "summary": "Removes a condition and damages nearby enemies.",
+    "target": "Self",
+    "activation": "0.5",
+    "facts": [
+      {
+        "text": "Recharge",
+        "type": "Recharge",
+        "value": 16
+      },
+      {
+        "text": "Damage With No Conditions",
+        "type": "Damage",
+        "hit_count": 1,
+        "dmg_multiplier": 0.85
+      },
+      {
+        "text": "Damage With Condition",
+        "type": "Damage",
+        "hit_count": 1,
+        "dmg_multiplier": 2.75
+      },
+      {
+        "text": "Conditions Removed",
+        "type": "Number",
+        "value": 2
+      },
+      {
+        "text": "Conditions Removed",
+        "type": "Number",
+        "value": 3
+      },
+      {
+        "text": "Radius",
+        "type": "Distance",
+        "distance": 360
+      },
+      {
+        "text": "Number of Targets",
+        "type": "Number",
+        "value": 5
+      }
+    ],
+    "traitedFacts": [],
+    "icon": "https://render.guildwars2.com/file/DB5FBEBBD092642AE39C99F7CD3521EB41C0D717/103644.png",
+    "source": "https://api.guildwars2.com/v2/skills?ids=9245",
+    "wiki": "https://wiki.guildwars2.com/wiki/Smite_Condition"
+  }
+]
