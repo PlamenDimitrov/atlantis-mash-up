@@ -10,6 +10,8 @@ Rules for how the game is built. One subfolder per subject. Read the subject bef
 | Real-time optimizations: prediction, reconciliation, interpolation, lag compensation (proposal) | [real-time-optimizations/README.md](real-time-optimizations/README.md) |
 | Movement | [movement/README.md](movement/README.md) |
 | Graphics quality and development guide | [graphics/README.md](graphics/README.md) |
+| How heroes are displayed: one complete model per place (skins) | [skins/DISPLAY_READ.me](skins/DISPLAY_READ.me) |
+| How the game UI is built (Slate in C++, screens, rules) | [ui/README.md](ui/README.md) |
 | Mobs: roster, skeletons, pipeline | [mobs/README.md](mobs/README.md) |
 | Skills: data, ranks, range, and automatic offense | [skills/README.md](skills/README.md) |
 | Auto Farming: hunt modes, pickup, and recycling | [features/AUTO_FARMING.MD](features/AUTO_FARMING.MD) |

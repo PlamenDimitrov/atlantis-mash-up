@@ -100,6 +100,17 @@ void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 	{
 		return; // no items for this hero yet: it keeps its single mesh
 	}
+	// The head place is an item like the others: SKM_<Hero>_Head_G<grade> is a complete head (G0 the bare leather head, G1 and up
+	// face, beard and helm in one model). It is the hero's own mesh, nothing is drawn under it, and a grade with a complete head
+	// has no separate helm piece. A grade without that asset keeps the old way: SKM_<Hero>_Head (the bare head) with the helm
+	// piece over it.
+	bool bWholeHead = false;
+	const uint32 HelmGrade = Worn & 15;
+	if (USkeletalMesh* Whole = Find(Folder, FString::Printf(TEXT("SKM_%s_Head_G%u"), *Folder, HelmGrade)))
+	{
+		Head = Whole;
+		bWholeHead = HelmGrade != 0;
+	}
 	if (Body->GetSkeletalMeshAsset() != Head)
 	{
 		Body->SetSkeletalMeshAsset(Head);
@@ -110,7 +121,7 @@ void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 		const FSlot& Slot = SlotList[Index];
 		const uint32 Grade = (Worn >> (4 * Index)) & 15;
 		USkeletalMesh* Mesh = nullptr;
-		if (Grade != 0 || Slot.bNaked)
+		if ((Grade != 0 || Slot.bNaked) && !(bWholeHead && Index == 0))
 		{
 			Mesh = Find(Folder, FString::Printf(TEXT("SKM_%s_%s_G%u"), *Folder, Slot.Name, Grade));
 		}

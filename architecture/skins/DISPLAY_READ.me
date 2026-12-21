@@ -1,0 +1,46 @@
+# How heroes are displayed: one complete model per place (decided 2026-12-21)
+
+**Status:** decided. The display code (`HeroGear.cpp`, whole head) is **built and compiled but not yet tested with a real asset**. The art is built piece by piece (the Rifle head and helm first); until `SKM_Rifle_Head_G1` exists the game still draws the old helm over the base head.
+
+## The rule
+
+A hero is a set of **complete items, one per place**. Each item replaces its whole region of the body. Nothing is drawn under it, and no item is fitted over a base human model.
+
+| Place | G0 (basic, worn by default) | G1 and better |
+|---|---|---|
+| Head | the bare head, leather look (cap, goggles) | the whole head with the helm, face and beard in one model |
+| Armor | naked and leather look of the torso and upper arms | the armor, complete |
+| Gloves | hands and forearms, leather look | gloves and bracers, complete |
+| Pants | hips and thighs, leather look | pants and plates, complete |
+| Boots | calves and feet, leather look | boots and greaves, complete |
+| Weapon, second hand | none (the second hand is the holster and revolver for the Rifle, a shield for the others) | the item |
+
+Only one of G0 and G1 is drawn for a place. When a G1 head (helm) is worn, the G0 head is not drawn at all. This saves the hidden geometry (the HQ head alone is about 30,000 triangles) and one draw per hero.
+
+## Why
+
+- More control: an item can be changed or replaced without worrying about what lies under it.
+- The triangle budget is spent on what the player sees.
+- Same as MU: every item carries its own model.
+
+## Seams (the risk)
+
+Pieces meet at the neck, shoulders, wrists, waist and ankles. With no base body behind them a gap shows as a hole.
+1. Every region has a **cut line at a bone**, the same for every hero (to be fixed when the first items are done; write the agreed lines here).
+2. A piece **overlaps its neighbour by 1 to 2 cm** or ends in a collar, cuff or belt.
+3. The same skin colours from the hero's palette in every G0 piece, so the colours match across the seam.
+4. The weights at a seam match the neighbouring piece, so the joint does not crack while moving.
+
+## What every item must have
+
+Same skeleton, bone names and pivot as the hero; one palette material per hero; 3 LODs; no unweighted vertices; triangle limits from `../graphics/README.md` ("Model boundaries for every hero"). Name: `SKM_<Hero>_<Place>_G<grade>` (for the head place the complete G1 head is `SKM_<Hero>_Head_G1`), high detail test set in `/Game/Items/<Hero>HQ/` (`../graphics/README.md`).
+
+## Game code (how it is drawn)
+
+- `HeroGear.cpp` (`UHeroGear::Dress`): the server sends the grade worn in each place (4 bits a place) and one rare bit a place. The client picks `SKM_<Hero>_<Place>_G<grade>` and puts it on a mesh component that follows the body through a leader pose.
+- The rare glow is an overlay material (`/Game/Items/M_RareGlow`) on the piece, drawn up to 4,000 units away.
+- **Whole head (built 2026-12-21, compiled, not yet seen with an asset):** if `SKM_<Hero>_Head_G<grade>` exists for the worn helm grade (for example `SKM_Rifle_Head_G1`), it becomes the hero's own mesh, the bare head `SKM_<Hero>_Head` is not drawn, and the separate helm piece (`SKM_<Hero>_Helm_G<grade>`) is skipped. Without that asset nothing changes: the old helm piece still goes over the head. So the display code and the new art are two separate pieces of work, and either can be dropped without the other. The leader mesh always exists (the body is the head item).
+
+## Working order
+
+One item at a time: build it in the build script, import it, check it in Play on every quality preset and LOD (Quality tab, "Model detail"), then the next. The inventory has the test buttons "De-equip all" (all G0) and "Equip best gear" (best of each place) to switch between the looks quickly. Order: head and helm, armor, gloves, pants, boots, weapon.
