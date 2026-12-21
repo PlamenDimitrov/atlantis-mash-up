@@ -16,7 +16,7 @@ namespace
 	// Slot name, and whether it exists in the naked set.
 	struct FSlot { const TCHAR* Name; bool bNaked; };
 	const FSlot SlotList[] = { { TEXT("Helm"), false }, { TEXT("Armor"), true }, { TEXT("Gloves"), true },
-		{ TEXT("Pants"), true }, { TEXT("Boots"), true }, { TEXT("Weapon"), false }, { TEXT("Offhand"), false } };
+		{ TEXT("Pants"), true }, { TEXT("Boots"), true }, { TEXT("Weapon"), true }, { TEXT("Offhand"), false } };
 
 	bool bHighDetail = false;
 

@@ -73,7 +73,7 @@ void FHeroPreview::Open(UWorld& InWorld, const APawn& Own, uint8 HeroClass, uint
 	Target.Reset(NewObject<UTextureRenderTarget2D>());
 	Target->RenderTargetFormat = RTF_RGBA8_SRGB;
 	Target->ClearColor = FLinearColor(0.1f, 0.14f, 0.18f, 1.f);
-	Target->InitAutoFormat(Width, Height);
+	Target->InitAutoFormat(Width * 2, Height * 2); // drawn at twice the size it is shown at, so the picture is smooth
 	Target->UpdateResourceImmediate(true);
 	Image = FSlateBrush();
 	Image.SetResourceObject(Target.Get());
