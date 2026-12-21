@@ -26,13 +26,14 @@ namespace
 	TArray<FBall> Balls;
 
 	TWeakObjectPtr<AActor> Holder;
-	enum ELook { WaterSkin, Shine, Rock, Dust, Looks };
+	enum ELook { WaterSkin, Shine, Rock, Dust, Spark, Looks };
 	struct FLook { FLinearColor Color, Rim; float Core; };       // Core: how solid the middle is
 	const FLook LookOf[Looks] = {
 		{ FLinearColor(0.25f, 0.72f, 1.f), FLinearColor(0.85f, 0.97f, 1.f), 0.28f },
 		{ FLinearColor(0.92f, 0.98f, 1.f), FLinearColor(1.f, 1.f, 1.f), 0.85f },
 		{ FLinearColor(0.09f, 0.085f, 0.08f), FLinearColor(0.35f, 0.32f, 0.28f), 1.f },
 		{ FLinearColor(0.45f, 0.33f, 0.18f), FLinearColor(0.6f, 0.48f, 0.3f), 0.45f },
+		{ FLinearColor(0.15f, 1.f, 0.45f), FLinearColor(0.8f, 1.f, 0.85f), 0.9f },
 	};
 	TWeakObjectPtr<UInstancedStaticMeshComponent> Sets[Looks];
 
@@ -187,6 +188,37 @@ float ShotFx::Stone(APawn& Shooter, const FVector& Pouch, const FVector& Target,
 	return float(Release + Flight);
 }
 
+float ShotFx::Zap(APawn& Shooter, const FVector& From, const FVector& Target, bool bMiss)
+{
+	UWorld* World = Shooter.GetWorld();
+	if (!World || !Ready(*World))
+	{
+		return 0.f;
+	}
+	const double Now = FPlatformTime::Seconds();
+	const FVector Way = (Target - From).GetSafeNormal2D();
+	const FVector Side = FVector::CrossProduct(FVector::UpVector, Way);
+	const FVector To = bMiss ? Target + Way * 110.0 + Side * FMath::FRandRange(-80.f, 80.f) - FVector(0, 0, 85)
+		: Target - Way * 40.0 + FVector(0, 0, 30);
+	const double Flight = FMath::Clamp(FVector::Dist(From, To) / Speed, LeastFlight, MostFlight);
+	Add({ From, From, FVector::ZeroVector, Now, 0.08, 45.f, 10.f, 0.f, false, Spark });       // the drone's muzzle flash
+	for (int32 i = 0; i < 5; ++i)
+	{
+		Add({ From, To, FVector::ZeroVector, Now + i * 0.014, Flight, 18.f - i * 3.f, 16.f - i * 3.f, 0.f, true, i == 0 ? Shine : Spark });
+	}
+	const double Lands = Now + Flight;
+	Add({ To, To, FVector::ZeroVector, Lands, 0.14, 35.f, 100.f, 0.f, false, Spark });
+	const int32 Sparks = Plain() ? 4 : 9;
+	for (int32 i = 0; i < Sparks; ++i)
+	{
+		const float Angle = i * UE_TWO_PI / Sparks + FMath::FRandRange(-0.4f, 0.4f);
+		const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0);
+		Fling(To, Out * FMath::FRandRange(180.f, 340.f) + FVector(0, 0, FMath::FRandRange(40.f, 260.f)), Lands,
+			FMath::FRandRange(0.16, 0.28), FMath::FRandRange(6.f, 10.f), 900.f, Spark);
+	}
+	return float(Flight);
+}
+
 void ShotFx::Tick()
 {
 	if (!Holder.IsValid())
@@ -211,7 +243,7 @@ void ShotFx::Tick()
 			At = FMath::Lerp(Ball.From, Ball.To, Part);
 			At.Z += FMath::Sin(Part * UE_PI) * 18.0;
 			// a balloon full of water wobbles, a stone does not
-			const float Wobble = Ball.Look == Rock ? 0.f : 0.16f * FMath::Sin(float(Since) * 55.f);
+			const float Wobble = Ball.Look != WaterSkin ? 0.f : 0.16f * FMath::Sin(float(Since) * 55.f);
 			Scale *= FVector(1.f + Wobble, 1.f - Wobble, 1.f + Wobble * 0.5f);
 		}
 		else

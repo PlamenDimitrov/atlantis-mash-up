@@ -24,9 +24,9 @@ namespace
 
 	USkeletalMesh* Find(const FString& Folder, const FString& Name)
 	{
-		if (bHighDetail && Folder == TEXT("Rifle"))
+		if (bHighDetail && (Folder == TEXT("Rifle") || Folder == TEXT("Medic")))
 		{
-			if (USkeletalMesh* Better = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/RifleHQ/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet))
+			if (USkeletalMesh* Better = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/%sHQ/%s.%s"), *Folder, *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet))
 			{
 				return Better;
 			}
@@ -158,7 +158,8 @@ void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 		const FSlot& Slot = SlotList[Index];
 		const uint32 Grade = (Worn >> (4 * Index)) & 15;
 		USkeletalMesh* Mesh = nullptr;
-		if ((Grade != 0 || Slot.bNaked) && !(bWholeHead && Index == 0))
+		// the helm place is looked up at grade 0 too: a hero with a headpiece for bare leather (the Medic in high detail) wears it
+		if ((Grade != 0 || Slot.bNaked || Index == 0) && !(bWholeHead && Index == 0))
 		{
 			Mesh = Find(Folder, FString::Printf(TEXT("SKM_%s_%s_G%u"), *Folder, Slot.Name, Grade));
 		}
@@ -182,6 +183,12 @@ void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 	SetStyle(Pawn, HeroClass == 0 && ((Worn >> 20) & 15) == 0 ? FString(TEXT("Sling")) : FString());
 	if (HeroClass == 0)
 	{
+		return;
+	}
+
+	if (HeroClass == 3)
+	{
+		ShowDrone(Pawn, Head, bSecondHand);      // the Medic carries no shield: she steers a drone
 		return;
 	}
 
@@ -225,6 +232,84 @@ void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 		FMath::Lerp(ElbowAt, HandAt, 0.6f) + FVector(Outwards * 8.f, 0.f, 0.f));
 	Holster->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, TEXT("lowerarm_l"));
 	Holster->SetRelativeTransform(OnArm.GetRelativeTransform(Elbow));
+}
+
+void UHeroGear::ShowDrone(APawn& Pawn, USkeletalMesh* Head, bool bWorn)
+{
+	ACharacter* Character = Cast<ACharacter>(&Pawn);
+	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
+	if (!Body || !Head)
+	{
+		return;
+	}
+	if (bWorn && (!Holster || !Drone))
+	{
+		auto Make = [&Pawn](const TCHAR* Path)
+		{
+			UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(&Pawn);
+			Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Piece->SetGenerateOverlapEvents(false);
+			Piece->SetCanEverAffectNavigation(false);
+			Piece->SetMobility(EComponentMobility::Movable);
+			Piece->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Path));
+			Piece->RegisterComponent();
+			return Piece;
+		};
+		Holster = Make(TEXT("/Game/Items/Medic/SM_Medic_DroneStick.SM_Medic_DroneStick"));
+		Drone = Make(TEXT("/Game/Props/MedicDrone/SM_MedicDrone.SM_MedicDrone"));
+		Drone->SetUsingAbsoluteLocation(true);
+		Drone->SetUsingAbsoluteRotation(true);
+		Drone->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform);
+		// the stick stands in the left fist: the grip point is the gloves' one, mirrored, on the resting skeleton
+		const FReferenceSkeleton& Bones = Head->GetRefSkeleton();
+		FTransform Hand = FTransform::Identity;
+		for (int32 Bone = Bones.FindBoneIndex(TEXT("hand_l")); Bone != INDEX_NONE; Bone = Bones.GetParentIndex(Bone))
+		{
+			Hand *= Bones.GetRefBonePose()[Bone];
+		}
+		const float Outwards = Hand.GetLocation().X >= 0.f ? 1.f : -1.f;
+		const FVector Grip = Hand.GetLocation() + FVector(Outwards * 2.f, 4.f, -6.f);
+		const FTransform InFist(FRotator(0.f, 0.f, 0.f), Grip);
+		Holster->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, TEXT("hand_l"));
+		Holster->SetRelativeTransform(InFist.GetRelativeTransform(Hand));
+	}
+	if (Holster) { Holster->SetVisibility(bWorn); }
+	if (Drone)
+	{
+		Drone->SetVisibility(bWorn);
+		if (bWorn) { FlyDrone(); }
+	}
+	SetComponentTickEnabled(bWorn || !StyleName.IsEmpty());
+}
+
+void UHeroGear::FlyDrone()
+{
+	const AActor* Owner = GetOwner();
+	if (!Owner || !Drone || !Drone->IsVisible())
+	{
+		return;
+	}
+	const double Now = FPlatformTime::Seconds();
+	const double Round = Now * 1.3;
+	const FVector At = Owner->GetActorLocation()
+		+ FVector(FMath::Cos(Round) * 95.0, FMath::Sin(Round) * 95.0, 90.0 + FMath::Sin(Now * 3.1) * 9.0);
+	// it looks where it flies, and at what it shoots for a moment
+	const FVector Way = Now < DroneLooksUntil ? DroneLooksAt - At : FVector(-FMath::Sin(Round), FMath::Cos(Round), 0.0);
+	Drone->SetWorldLocationAndRotation(At, FRotator(Now < DroneLooksUntil ? Way.Rotation().Pitch : 0.f, Way.Rotation().Yaw - 90.f, 0.f));
+}
+
+bool UHeroGear::DroneShot(APawn& Pawn, const FVector& Target, FVector& From)
+{
+	UHeroGear* Gear = Pawn.FindComponentByClass<UHeroGear>();
+	if (!Gear || !Gear->Drone || !Gear->Drone->IsVisible())
+	{
+		return false;
+	}
+	Gear->DroneLooksAt = Target;
+	Gear->DroneLooksUntil = FPlatformTime::Seconds() + 0.7;
+	Gear->FlyDrone();
+	From = Gear->Drone->GetComponentLocation() + (Target - Gear->Drone->GetComponentLocation()).GetSafeNormal() * 30.0;
+	return true;
 }
 
 void UHeroGear::Belt(APawn& Pawn, bool bWorn)
@@ -414,6 +499,7 @@ void UHeroGear::TickComponent(float DeltaTime, ELevelTick TickType, FActorCompon
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	const ACharacter* Character = Cast<ACharacter>(GetOwner());
 	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
+	FlyDrone();
 	if (!Body || StyleName.IsEmpty())
 	{
 		return;

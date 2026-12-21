@@ -2,6 +2,8 @@
 
 Written 2026-12-21. For whoever builds the models in Blender (`game/unreal_export/build_gear.py` and the per-hero scripts). Start with the Rifle, then Mage, Warrior and Medic.
 
+**Proposed change, not in force:** making LOD0 and LOD1 by reducing an HD master, with LOD2 still by hand. See [end-to-end-hd-modeling](../../end-to-end-hd-modeling/README.md). Until its test is approved, the rules below apply.
+
 ## Why
 
 Today LOD1 and LOD2 of every gear piece are made by Unreal's automatic reduction (`regenerate_lod` in `import_gear.py`), about 30 % and 15 % of the vertices of LOD0. It does not know which shapes matter, so small pieces break: the Rifle helm has 56 vertices at LOD0, 15 at LOD1 and 8 at LOD2, which is nothing. The hero's body already has hand-built LODs (11,906 / 5,352 / 744 triangles); the gear should too. LOD0 is the full detail, LOD2 the lightest.

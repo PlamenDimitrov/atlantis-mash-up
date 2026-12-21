@@ -5,7 +5,7 @@ Items are rows in the database (`item`, with the stable id `class*100 + slot*10 
 - **Grade 0** is the basic leather clothes every hero wears under its gear: listed in the admin Items tab, never in a hero's equipment. The server refuses to equip it (`ItemService.equip`). The game must use the same service, not its own check.
 - **Grade 1** is the first armour set (and each class's weapon). Helm only for the rifle, mage and medic.
 - **Sizes** (cells wide × high in the inventory grid, columns `width` and `height`): helm, armor, gloves, pants, boots 2×2; weapons 1×3; shields 2×2; the rifle hero's pistol 1×2 (not decided, change it in the database); potions 1×1.
-- **Second hand** (slot `OFFHAND`): a shield for the mage, warrior and medic. Rifle uses the [Ranger Revolver](#revolver-rifle-hero-second-hand) in this slot.
+- **Second hand** (slot `OFFHAND`): a shield for the mage and warrior. The medic carries no shield, only drones ([Attack Drone](#attack-drone-medic-second-hand)). Rifle uses the [Ranger Revolver](#revolver-rifle-hero-second-hand) in this slot.
 - **Potions** (slot `POTION`, no class, ids from 981): used, not worn, and they stack (`hero_item.quantity`). Health and mana potions so far; they have no pictures or effect yet.
 - An item fits only its own hero class (potions: any). Equipping puts an item on and takes off what was in its slot.
 - A hero carries items in `hero_item` (hero, item, equipped). Heroes also have `hp`, `max_hp`, `mana`, `max_mana` (300 each for now). Neither is in the game messages yet: the game client still dresses the hero from its own debug setting (Environment tab, Gear row).
@@ -40,9 +40,13 @@ Admin API: `/admin/api/items` (list, `PUT /{id}` name and description, `GET /{id
 
 Item 171, "Ranger Revolver" (`V15`). Worn on the belt in a holster. While the hero attacks and it is equipped, the server adds one shot of **twice** the hero's damage roll every **2.5** rifle intervals (`Damage` flag 8); the client draws the revolver for that shot and puts it back. Its `+5 dmg` also adds to the rifle's shots, as any worn item. Meshes: `build_revolver.py` (static: `SM_Rifle_Revolver`, `SM_Rifle_Holster`).
 
+## Attack Drone (medic, second hand)
+
+Item 471 (`V34`), grade 1. She holds its stick in her left fist and the drone circles her. The server shoots it every **2.2 s** for **half** her damage roll, up to **7** tiles, at her target or else at a monster that is after her; it never starts a fight (`Damage` flag 128). No armor bonus. First guesses, not balanced against a reference yet. Meshes: `build_drone_stick.py` (`SM_Medic_DroneStick`), `SM_MedicDrone`.
+
 ## Shields and the warrior's helm (`V19`)
 
-Mage, medic and warrior wear their second-hand item as a static mesh on the left forearm (`build_shields.py` makes `SM_<Hero>_Shield` and the item picture; `HeroGear.cpp` places it). Item 311 "Squire Helm" completes the warrior's set; its model is made in `build_gear.py`.
+Mage and warrior wear their second-hand item as a static mesh on the left forearm (`build_shields.py` makes `SM_<Hero>_Shield` and the item picture; `HeroGear.cpp` places it). Item 311 "Squire Helm" completes the warrior's set; its model is made in `build_gear.py`.
 
 ## Rare items (decided 2026-12-20, `V30`)
 

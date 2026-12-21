@@ -42,6 +42,8 @@ public:
 	 * from and after how long. False with any other weapon.
 	 */
 	static bool DrawSling(APawn& Pawn, FVector& Pouch, float& Release);
+	/** A shot of the Medic's Attack Drone at Target: the drone turns to it and From is where the shot leaves. */
+	static bool DroneShot(APawn& Pawn, const FVector& Target, FVector& From);
 	/** A revolver shot: takes it from the holster, points it at the target for a moment and puts it back. */
 	static void Draw(APawn& Pawn, const FVector& Target);
 
@@ -74,6 +76,13 @@ private:
 	void SetStyle(APawn& Pawn, const FString& Style);
 	void StopStyle(USkeletalMeshComponent* Body);
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> StyleClips[3];
+	/** The Medic's Attack Drone, circling her while its stick is in her second hand. */
+	UPROPERTY(Transient) TObjectPtr<class UStaticMeshComponent> Drone;
+	FVector DroneLooksAt = FVector::ZeroVector;
+	double DroneLooksUntil = 0;
+	/** Holds the stick and lets the drone fly, or puts both away. */
+	void ShowDrone(APawn& Pawn, USkeletalMesh* Body, bool bWorn);
+	void FlyDrone();
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> StyleShot;     // played once a shot, when the style has one
 	double ShotUntil = 0;
 	UPROPERTY(Transient) TSubclassOf<UAnimInstance> StyleBase;

@@ -72,6 +72,8 @@ public class World {
     private static final int GRENADE = 0, NOVA = 1, RIPPLE = 2, SPLASH = 3;     // skill_definition ids
     private static final int GRENADE_DAMAGE = 5000, GRENADE_FLIGHT_MS = 600, CAST_MS = 300, SPLASH_MS = 250;
     private static final int REVOLVER_TIMES = 2;
+    // the Medic's Attack Drone (her second hand): it shoots by itself, for half her damage, with its own reach
+    private static final int DRONE_EVERY_MS = 2200, DRONE_RANGE = 7;
     private static final int GOLD_PICK_MS = 1500, GOLD_FLY_MS = 400;     // the client flies the coins for 0.4 s
     private static final int SWING_MS = 1600;       // time between two hits at attack speed 100; 200 is twice as fast
 
@@ -159,6 +161,7 @@ public class World {
         VaultReply vaultReply;
         Map<Integer, HeroStore.LearnedSkill> skills = Map.of();    // by skill id, read on entering
         long nextRevolver;                      // the rifle hero's second weapon has its own, slower cadence
+        long nextDrone;                         // the Medic's drone shoots on its own clock
         final Map<Integer, Long> skillReady = new HashMap<>();   // by skill id: when it may be used again
         long targetMob, nextAttack, lastCombat, regenAt;
         boolean hpDirty;
@@ -818,6 +821,7 @@ public class World {
             if (s.targetMob != 0) {
                 heroAttack(s, now);
             }
+            droneAttack(s, now);
             if (s.curHp < s.maxHp && s.curHp > 0 && now - s.lastCombat > REGEN_QUIET_MS && now >= s.regenAt) {
                 s.regenAt = now + 1000;
                 s.curHp = Math.min(s.maxHp, s.curHp + Math.max(1, s.maxHp / 50));
@@ -1038,6 +1042,48 @@ public class World {
         if (splash != null && now >= s.skillReady.getOrDefault(SPLASH, 0L)) {
             cast(s, splash, s.x + Integer.signum(m.x - s.x), s.y + Integer.signum(m.y - s.y), SPLASH_MS, now);
         }
+    }
+
+    /**
+     * The Attack Drone: with it in the second hand, a shot now and then at the hero's target, or else at a monster that
+     * is after the hero. It never starts a fight of its own, so it cannot pull a camp by itself.
+     */
+    private void droneAttack(Session s, long now) {
+        if (s.heroClass != 3 || ((s.gear >> 24) & 15) == 0 || now < s.nextDrone || s.curHp <= 0
+                || maps.safe(s.mapId, s.x, s.y)) {
+            return;
+        }
+        MobInst target = mobs.get(s.targetMob);
+        if (target == null || !droneReaches(s, target)) {
+            target = null;
+            for (MobInst m : mobs.values()) {
+                if (m.targetHero == s.heroId && droneReaches(s, m)) {
+                    target = m;
+                    break;
+                }
+            }
+        }
+        if (target == null) {
+            return;
+        }
+        s.nextDrone = now + DRONE_EVERY_MS;
+        s.lastCombat = now;
+        boolean hit = random.nextInt(100) < s.hitChance;
+        int amount = hit ? Math.max(1, damageRoll(random, s.dmgMin, s.dmgMax, target.type.armor()) / 2) : 0;
+        target.hp = Math.max(0, target.hp - amount);
+        if (target.targetHero == 0) {
+            target.targetHero = s.heroId;
+        }
+        if (target.hp <= 0) {
+            die(target, s.heroId, now);
+        }
+        tellDamage(target.type.mapId(), target.x, target.y,
+                Protocol.damage(s.heroId, target.id, amount, 128 | (hit ? 0 : 1), target.percent()));
+        publish(target);
+    }
+
+    private boolean droneReaches(Session s, MobInst m) {
+        return m.alive && m.type.mapId() == s.mapId && reaches(DRONE_RANGE, s.x, s.y, m.x, m.y);
     }
 
     /** One shot or swing at a monster: may miss; damage is the hero's roll, times the weapon's factor. */

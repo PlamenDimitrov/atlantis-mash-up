@@ -1260,7 +1260,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	{
 		LastHeard = Now;
 		float Lands = 0;       // seconds until a shot that takes time reaches the monster
-		if (FVector At, Muzzle; !(Hit.Flags & (6 | 8 | 16)) && Mobs::LocationOf(Hit.TargetId, At))
+		if (FVector At, Muzzle; !(Hit.Flags & (6 | 8 | 16 | 128)) && Mobs::LocationOf(Hit.TargetId, At))
 		{
 			APawn* Shooter = Hit.AttackerId == HeroId ? Hero() : OtherHeroes::Find(Hit.AttackerId);
 			if (Shooter && UHeroGear::WaterMuzzle(*Shooter, At, Muzzle))
@@ -1274,6 +1274,15 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 				HeroFx::Shoot(*Shooter, At, true, false, false);     // turns the hero; the pouch point turns with it
 				Muzzle = Shooter->GetActorLocation() + Shooter->GetActorRotation().RotateVector(FVector(45, 20, 30));
 				Lands = ShotFx::Stone(*Shooter, Muzzle, At, (Hit.Flags & 1) != 0, Release);
+			}
+		}
+		// the Medic's drone shoots on its own: from the drone, and she does not move for it
+		if (FVector At, From; (Hit.Flags & 128) && Mobs::LocationOf(Hit.TargetId, At))
+		{
+			APawn* Owner = Hit.AttackerId == HeroId ? Hero() : OtherHeroes::Find(Hit.AttackerId);
+			if (Owner && UHeroGear::DroneShot(*Owner, At, From))
+			{
+				Lands = ShotFx::Zap(*Owner, From, At, (Hit.Flags & 1) != 0);
 			}
 		}
 		Mobs::Damage(Hero(), HeroId, Hit.AttackerId, Hit.TargetId, Hit.Amount, Hit.Flags, Hit.HpPercent, Lands);
@@ -1293,7 +1302,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 			}
 		}
 		// a hero's hit (not a monster's): show the shot
-		if (FVector At; Lands <= 0 && !(Hit.Flags & 6) && Mobs::LocationOf(Hit.TargetId, At))
+		if (FVector At; Lands <= 0 && !(Hit.Flags & (6 | 128)) && Mobs::LocationOf(Hit.TargetId, At))
 		{
 			if (APawn* Shooter = Hit.AttackerId == HeroId ? Hero() : OtherHeroes::Find(Hit.AttackerId))
 			{

@@ -13,6 +13,7 @@ Rules for how the game is built. Documents are grouped by what they are about; r
 | [optimizations/](optimizations/) | Making it cheap and smooth on a phone and on the wire | it is about model and effect limits, LODs, or lag handling |
 | [events-log/](events-log/README.md) | The event log written by the server (balance data, cheat detection) | it is about what the server records |
 | [features/](features/AUTO_FARMING.MD) | Whole player features that cut across the groups above | it is one feature with its own modes (auto farming) |
+| [end-to-end-hd-modeling/](end-to-end-hd-modeling/README.md) | From one HD master Blender project per hero to the game models (proposal, tasks open) | it is about how hero models are made, from source to import |
 | [hosting/](hosting/README.md) | Where and how the server runs, backups | it is about servers, costs, deployment |
 | [blueprint/](blueprint/blueprint.md) | The high level game idea (vision, early draft) | it is the "why" and not the "how" |
 

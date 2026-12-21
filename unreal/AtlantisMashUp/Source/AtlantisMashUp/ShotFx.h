@@ -16,6 +16,8 @@ namespace ShotFx
 	float Water(APawn& Shooter, const FVector& Muzzle, const FVector& Target, bool bMiss);
 	/** A slingshot stone from the pouch, leaving after Release seconds (the draw). Returns the seconds until it lands. */
 	float Stone(APawn& Shooter, const FVector& Pouch, const FVector& Target, bool bMiss, float Release);
+	/** The Attack Drone's shot: a small bright bolt. Returns the seconds until it lands. */
+	float Zap(APawn& Shooter, const FVector& From, const FVector& Target, bool bMiss);
 	void Tick();
 	void Clear();
 }
