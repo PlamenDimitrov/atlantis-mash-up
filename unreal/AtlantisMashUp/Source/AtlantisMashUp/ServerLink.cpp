@@ -8,6 +8,7 @@
 #include "ClientEndpoint.h"
 #include "ServerPicker.h"
 #include "HeroGear.h"
+#include "ShotFx.h"
 #include "PlayerHud.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -1258,7 +1259,24 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	else if (GameProtocol::FDamage Hit; Hit.Read(Data, Length) && State == EState::Online)
 	{
 		LastHeard = Now;
-		Mobs::Damage(Hero(), HeroId, Hit.AttackerId, Hit.TargetId, Hit.Amount, Hit.Flags, Hit.HpPercent);
+		float Lands = 0;       // seconds until a shot that takes time reaches the monster
+		if (FVector At, Muzzle; !(Hit.Flags & (6 | 8 | 16)) && Mobs::LocationOf(Hit.TargetId, At))
+		{
+			APawn* Shooter = Hit.AttackerId == HeroId ? Hero() : OtherHeroes::Find(Hit.AttackerId);
+			if (Shooter && UHeroGear::WaterMuzzle(*Shooter, At, Muzzle))
+			{
+				HeroFx::Shoot(*Shooter, At, true, false, false);
+				UHeroGear::WaterMuzzle(*Shooter, At, Muzzle);     // again, now that it has turned to the target
+				Lands = ShotFx::Water(*Shooter, Muzzle, At, (Hit.Flags & 1) != 0);
+			}
+			else if (float Release; Shooter && UHeroGear::DrawSling(*Shooter, Muzzle, Release))
+			{
+				HeroFx::Shoot(*Shooter, At, true, false, false);     // turns the hero; the pouch point turns with it
+				Muzzle = Shooter->GetActorLocation() + Shooter->GetActorRotation().RotateVector(FVector(45, 20, 30));
+				Lands = ShotFx::Stone(*Shooter, Muzzle, At, (Hit.Flags & 1) != 0, Release);
+			}
+		}
+		Mobs::Damage(Hero(), HeroId, Hit.AttackerId, Hit.TargetId, Hit.Amount, Hit.Flags, Hit.HpPercent, Lands);
 		// a ranged monster's shot at a hero
 		if (FVector From; (Hit.Flags & 32) && Mobs::LocationOf(Hit.AttackerId, From))
 		{
@@ -1275,7 +1293,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 			}
 		}
 		// a hero's hit (not a monster's): show the shot
-		if (FVector At; !(Hit.Flags & 6) && Mobs::LocationOf(Hit.TargetId, At))
+		if (FVector At; Lands <= 0 && !(Hit.Flags & 6) && Mobs::LocationOf(Hit.TargetId, At))
 		{
 			if (APawn* Shooter = Hit.AttackerId == HeroId ? Hero() : OtherHeroes::Find(Hit.AttackerId))
 			{

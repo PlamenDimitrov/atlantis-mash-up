@@ -1,4 +1,6 @@
 #include "HeroGear.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimInstance.h"
 
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -90,6 +92,41 @@ void UHeroGear::Glow(uint8 Rare)
 	Set(Revolver, (Rare >> 6 & 1) != 0);
 }
 
+bool UHeroGear::DrawSling(APawn& Pawn, FVector& Pouch, float& Release)
+{
+	UHeroGear* Gear = Pawn.FindComponentByClass<UHeroGear>();
+	const ACharacter* Character = Cast<ACharacter>(&Pawn);
+	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
+	if (!Gear || !Body || Gear->StyleName != TEXT("Sling"))
+	{
+		return false;
+	}
+	Pouch = Body->GetBoneLocation(TEXT("hand_r"));
+	Release = 0.f;
+	if (Gear->StyleShot && !Gear->bSwimmingNow && Pawn.GetVelocity().Size2D() < 5.0)
+	{
+		Body->PlayAnimation(Gear->StyleShot, false);
+		Gear->ShotUntil = FPlatformTime::Seconds() + 0.45;
+		Gear->StyleState = -1;       // back to idle, walk or run afterwards
+		Release = 0.16f;             // the clip lets go here
+	}
+	return true;
+}
+
+bool UHeroGear::WaterMuzzle(const APawn& Pawn, const FVector& Target, FVector& Muzzle)
+{
+	const UHeroGear* Gear = Pawn.FindComponentByClass<UHeroGear>();
+	const ACharacter* Character = Cast<ACharacter>(&Pawn);
+	if (!Gear || !Gear->bDressed || Gear->WornClass != 0 || ((Gear->WornGear >> 20) & 15) == 0 || !Character || !Character->GetMesh())
+	{
+		return false;
+	}
+	// the left hand holds the barrel; the muzzle is a little ahead of it
+	const FVector Way = (Target - Pawn.GetActorLocation()).GetSafeNormal2D();
+	Muzzle = Character->GetMesh()->GetBoneLocation(TEXT("hand_l")) + Way * 40.0 + FVector(0, 0, 8);
+	return true;
+}
+
 void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 {
 	ACharacter* Character = Cast<ACharacter>(&Pawn);
@@ -141,6 +178,8 @@ void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 	}
 	const bool bSecondHand = ((Worn >> 24) & 15) != 0;
 	Belt(Pawn, HeroClass == 0 && bSecondHand);
+	// the animation follows the weapon: the Rifle hero with no weapon worn holds the slingshot
+	SetStyle(Pawn, HeroClass == 0 && ((Worn >> 20) & 15) == 0 ? FString(TEXT("Sling")) : FString());
 	if (HeroClass == 0)
 	{
 		return;
@@ -289,6 +328,11 @@ void UHeroGear::SetSwimming(APawn& Pawn, bool bSwimming)
 		Gear = NewObject<UHeroGear>(&Pawn, TEXT("HeroGear"));
 		Gear->RegisterComponent();
 	}
+	Gear->bSwimmingNow = bSwimming;
+	if (bSwimming && !Gear->StyleName.IsEmpty())
+	{
+		Gear->StopStyle(Body);             // the swimming Blueprint takes over
+	}
 	UClass* Current = Body->GetAnimClass();
 	if (bSwimming && Current != SwimAnim)
 	{
@@ -298,5 +342,92 @@ void UHeroGear::SetSwimming(APawn& Pawn, bool bSwimming)
 	else if (!bSwimming && Current == SwimAnim && Gear->LandAnim)
 	{
 		Body->SetAnimInstanceClass(Gear->LandAnim);
+		if (Gear->bDressed) { Gear->Refit(Pawn); }   // the weapon's own animation comes back
+	}
+}
+
+UHeroGear::UHeroGear()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+}
+
+void UHeroGear::SetStyle(APawn& Pawn, const FString& Style)
+{
+	ACharacter* Character = Cast<ACharacter>(&Pawn);
+	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
+	if (!Body || bSwimmingNow)
+	{
+		return;
+	}
+	if (Style == StyleName)
+	{
+		return;
+	}
+	if (Style.IsEmpty())
+	{
+		StopStyle(Body);
+		return;
+	}
+	static const TCHAR* Names[3] = { TEXT("Idle"), TEXT("Walk"), TEXT("Run") };
+	UAnimSequence* Loaded[3] = {};
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		const FString Path = FString::Printf(TEXT("/Game/Characters/HeroSimple/AN_%s_%s.AN_%s_%s"), *Style, Names[Index], *Style, Names[Index]);
+		Loaded[Index] = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Loaded[Index])
+		{
+			StopStyle(Body);           // the weapon has no animation set yet: keep the Blueprint
+			return;
+		}
+	}
+	if (StyleName.IsEmpty())
+	{
+		StyleBase = Body->GetAnimClass();
+	}
+	for (int32 Index = 0; Index < 3; ++Index) { StyleClips[Index] = Loaded[Index]; }
+	StyleName = Style;
+	StyleState = -1;
+	ShotUntil = 0;
+	StyleShot = LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Characters/HeroSimple/AN_%s_Shoot.AN_%s_Shoot"), *Style, *Style));
+	Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	SetComponentTickEnabled(true);
+}
+
+void UHeroGear::StopStyle(USkeletalMeshComponent* Body)
+{
+	if (StyleName.IsEmpty())
+	{
+		return;
+	}
+	StyleName.Empty();
+	SetComponentTickEnabled(false);
+	if (Body && StyleBase)
+	{
+		Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+		Body->SetAnimInstanceClass(StyleBase);
+	}
+}
+
+void UHeroGear::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	const ACharacter* Character = Cast<ACharacter>(GetOwner());
+	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
+	if (!Body || StyleName.IsEmpty())
+	{
+		return;
+	}
+	// Idle, walking and running by speed, like the animation Blueprints (walking below 370 units a second)
+	const float Speed = Character->GetVelocity().Size2D();
+	if (Speed < 5.f && FPlatformTime::Seconds() < ShotUntil)
+	{
+		return;                      // the draw is playing; walking off cuts it short
+	}
+	const int32 State = Speed < 5.f ? 0 : (Speed < 370.f ? 1 : 2);
+	if (State != StyleState && StyleClips[State])
+	{
+		StyleState = State;
+		Body->PlayAnimation(StyleClips[State], true);
 	}
 }

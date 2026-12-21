@@ -41,8 +41,8 @@ namespace HeroFx
 	/** Throws from From; it lands on To after Seconds and bursts over Radius cm. */
 	void Throw(const FVector& From, const FVector& To, float Seconds, float Radius);
 	void Grenades(TArray<FGrenade>& Out);
-	/** A heavy shot (the revolver) draws a thicker line. */
-	void Shoot(APawn& Hero, const FVector& Target, bool bRanged, bool bHeavy = false);
+	/** A heavy shot (the revolver) draws a thicker line. Without bStreak the shot itself is drawn elsewhere (ShotFx). */
+	void Shoot(APawn& Hero, const FVector& Target, bool bRanged, bool bHeavy = false, bool bStreak = true);
 	/** A monster's shot: the same streak, in its own colour. */
 	void Bolt(const FVector& From, const FVector& To);
 	/** Raises or lowers the weapon (the hero Blueprint's aim pose). */

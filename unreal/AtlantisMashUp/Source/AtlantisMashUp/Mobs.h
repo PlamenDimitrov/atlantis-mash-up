@@ -14,8 +14,9 @@ namespace Mobs
 {
 	/** One report. Own is the player's hero (only for its world). State: 0 alive, 2 dead. Percent: health 0 to 100. */
 	void Seen(APawn& Own, uint32 Id, uint8 Type, FIntPoint Tile, FIntPoint Goal, uint8 Percent, uint8 State);
-	/** A hit or a miss. Flags: 1 miss, 2 the target is a hero. Own is the player's hero, OwnId its id. */
-	void Damage(APawn* Own, uint32 OwnId, uint32 Attacker, uint32 Target, uint16 Amount, uint8 Flags, uint8 Percent);
+	/** A hit or a miss. Flags: 1 miss, 2 the target is a hero. Own is the player's hero, OwnId its id. A shot still in
+	 * the air lands after Delay seconds: the number, the health bar and a death wait for it. */
+	void Damage(APawn* Own, uint32 OwnId, uint32 Attacker, uint32 Target, uint16 Amount, uint8 Flags, uint8 Percent, float Delay = 0);
 	void Tick(float DeltaTime);
 	/** Where the monster with this id stands now; false when it is not shown. */
 	bool LocationOf(uint32 Id, FVector& Out);

@@ -389,11 +389,27 @@ namespace
 			Mobs::Numbers(Numbers);
 			for (const Mobs::FNumber& Hit : Numbers)
 			{
+				// damage numbers: they burst in large, shoot up and slow down, lean a little to one side and fade out
 				FVector2f At;
-				if (Screen(Hit.Where + FVector(0, 0, Hit.Age * 90.f), At))
+				const float Left = 1.f - Hit.Age;
+				if (!Screen(Hit.Where + FVector(0, 0, 20.f + 150.f * (1.f - Left * Left * Left)), At))
 				{
-					Text(At, Hit.Text, Number, Hit.Color, Layer + 9);
+					continue;
 				}
+				const uint32 Lean = HashCombine(GetTypeHash(FMath::RoundToInt(Hit.Where.X + Hit.Where.Y)), GetTypeHash(Hit.Text));
+				At.X += (int32(Lean % 81) - 40) * FMath::Min(Hit.Age * 3.f, 1.f);
+				const bool bMissed = Hit.Text == TEXT("Miss");
+				const float Burst = FMath::Max(1.f - Hit.Age / 0.14f, 0.f);
+				FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Black", bMissed ? 16 : 2 * FMath::RoundToInt(12.f + 9.f * Burst));
+				const float Fade = FMath::Clamp(Left / 0.3f, 0.f, 1.f);
+				Font.OutlineSettings = FFontOutlineSettings(3, FLinearColor(0.08f, 0.02f, 0.f, Fade));
+				// white from the server side means a hero's hit on a monster: shown gold
+				FLinearColor Color = bMissed ? FLinearColor(0.7f, 0.72f, 0.75f) : Hit.Color.Equals(FLinearColor::White) ? FLinearColor(1.f, 0.72f, 0.06f) : Hit.Color;
+				Color = FMath::Lerp(Color, FLinearColor::White, Burst);
+				Color.A = Fade;
+				const FVector2f Size(Measure->Measure(Hit.Text, Font));
+				FSlateDrawElement::MakeText(Out, Layer + 9, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(At - Size / 2)), Hit.Text, Font,
+					ESlateDrawEffect::NoPixelSnapping, Color);
 			}
 			return Layer + 10;
 		}

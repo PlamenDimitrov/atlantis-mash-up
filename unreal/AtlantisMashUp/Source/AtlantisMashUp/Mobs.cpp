@@ -48,6 +48,8 @@ namespace
 		FIntPoint Tile = FIntPoint::ZeroValue;
 		TArray<FIntPoint> Way;             // tiles the server named and the actor has still to pass, in order
 		uint8 Percent = 100;
+		uint8 ShownPercent = 100;          // the health bar: behind Percent while a shot is still in the air
+		double LandsAt = 0;                // when that shot arrives
 		bool bDead = false;
 		double Heard = 0, AttackUntil = 0;
 		double StartAt = 0, MovedAt = 0;   // when a new walk may begin, and when it last moved
@@ -185,6 +187,7 @@ void Mobs::Seen(APawn& Own, uint32 Id, uint8 Type, FIntPoint Tile, FIntPoint Goa
 		Mob.bDead = false;
 		Mob.Anim = EAnim::None;
 		Mob.AttackUntil = 0;
+		Mob.LandsAt = 0;
 		Actor->SetActorLocation(Ground(*World, TileWorld(Tile), Actor) + FVector(0, 0, CapsuleHalf * Actor->GetActorScale3D().Z));
 		Mob.Tile = Tile;
 		Mob.Way.Reset();
@@ -207,11 +210,11 @@ void Mobs::Seen(APawn& Own, uint32 Id, uint8 Type, FIntPoint Tile, FIntPoint Goa
 	if (State == 2 && !Mob.bDead)
 	{
 		Mob.bDead = true;
-		Play(Mob, EAnim::Death);
+		if (Mob.Heard >= Mob.LandsAt) { Play(Mob, EAnim::Death); }      // else when the shot arrives (Tick)
 	}
 }
 
-void Mobs::Damage(APawn* Own, uint32 OwnId, uint32 Attacker, uint32 Target, uint16 Amount, uint8 Flags, uint8 Percent)
+void Mobs::Damage(APawn* Own, uint32 OwnId, uint32 Attacker, uint32 Target, uint16 Amount, uint8 Flags, uint8 Percent, float Delay)
 {
 	const double Now = FPlatformTime::Seconds();
 	const FString Text = (Flags & 1) ? TEXT("Miss") : FString::FromInt(Amount);
@@ -228,7 +231,8 @@ void Mobs::Damage(APawn* Own, uint32 OwnId, uint32 Attacker, uint32 Target, uint
 	{
 		if (AActor* Actor = Hit->Actor.Get())
 		{
-			Pops.Add({ Text, Actor->GetActorLocation() + FVector(0, 0, 230.0 * Actor->GetActorScale3D().Z), Now, FColor::White });
+			Pops.Add({ Text, Actor->GetActorLocation() + FVector(0, 0, 230.0 * Actor->GetActorScale3D().Z), Now + Delay, FColor::White });
+			if (!(Flags & 1)) { Hit->LandsAt = Now + Delay; }      // a miss neither holds anything nor shakes it
 		}
 	}
 	else if ((Flags & 2) && Target == OwnId && Own)
@@ -262,6 +266,20 @@ void Mobs::Tick(float DeltaTime)
 		UWorld* World = Actor->GetWorld();
 		const double Lift = CapsuleHalf * Actor->GetActorScale3D().Z;
 		FVector Here = Actor->GetActorLocation();
+		if (Now >= Mob.LandsAt)
+		{
+			Mob.ShownPercent = Mob.Percent;
+			if (Mob.bDead) { Play(Mob, EAnim::Death); }
+		}
+		// a short squash when a hit lands
+		if (const double Since = Now - Mob.LandsAt; Mob.LandsAt > 0 && Since >= 0 && Since < 0.35)
+		{
+			const float Shake = Since < 0.2 ? FMath::Sin(float(Since / 0.2) * UE_PI) : 0.f;
+			if (USkeletalMeshComponent* Body = Mob.Mesh.Get())
+			{
+				Body->SetRelativeScale3D(FVector(1.f + 0.13f * Shake, 1.f + 0.13f * Shake, 1.f - 0.15f * Shake));
+			}
+		}
 		if (!Mob.bDead)
 		{
 			if (Mob.Way.IsEmpty() && FVector::Dist2D(Here, TileWorld(Mob.Tile)) > 1.0)
@@ -338,11 +356,11 @@ void Mobs::Visible(TArray<FView>& Out)
 	{
 		const FMob& Mob = Pair.Value;
 		const AActor* Actor = Mob.Actor.Get();
-		if (Actor && !Mob.bDead && Mob.Type >= 1)
+		if (Actor && (!Mob.bDead || FPlatformTime::Seconds() < Mob.LandsAt) && Mob.Type >= 1)
 		{
 			const float Size = Actor->GetActorScale3D().Z;
 			Out.Add({ Pair.Key, Actor->GetActorLocation() - FVector(0, 0, CapsuleHalf * Size), 215.f * Size, 75.f * Size,
-				Kinds[Mob.Type - 1].Name, Mob.Percent });
+				Kinds[Mob.Type - 1].Name, Mob.ShownPercent });
 		}
 	}
 }
@@ -352,7 +370,7 @@ void Mobs::Numbers(TArray<FNumber>& Out)
 	const double Now = FPlatformTime::Seconds();
 	for (const FPop& Pop : Pops)
 	{
-		Out.Add({ Pop.Text, Pop.Where, float(Now - Pop.Born), FLinearColor(Pop.Color) });
+		if (Now >= Pop.Born) Out.Add({ Pop.Text, Pop.Where, float(Now - Pop.Born), FLinearColor(Pop.Color) });
 	}
 }
 

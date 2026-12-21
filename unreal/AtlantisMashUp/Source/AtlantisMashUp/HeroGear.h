@@ -8,6 +8,7 @@
 class APawn;
 class USkeletalMeshComponent;
 class UAnimInstance;
+class UAnimSequence;
 
 /**
  * What a hero wears. The body is the hero's head (always there); every other region is its own skeletal mesh
@@ -25,12 +26,22 @@ class UHeroGear : public UActorComponent
 	GENERATED_BODY()
 
 public:
+	UHeroGear();
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
 	/**
 	 * Hero class: 0 rifle, 1 mage, 2 warrior, 3 medic. Gear, as the server says: the grade worn in each place, 4 bits each
 	 * from the lowest (helm, armor, gloves, pants, boots, weapon, second hand); 0 is the basic leather clothes.
 	 * Rare: one bit a place in the same order; that piece glows.
 	 */
 	static void Dress(APawn& Pawn, uint8 HeroClass, uint32 Gear, uint8 Rare = 0);
+	/** The Rifle hero holding its water rifle (a worn weapon); Muzzle is where its bubble leaves. */
+	static bool WaterMuzzle(const APawn& Pawn, const FVector& Target, FVector& Muzzle);
+	/**
+	 * The Rifle hero with its slingshot (no weapon worn): plays the draw when it stands, and gives where the stone leaves
+	 * from and after how long. False with any other weapon.
+	 */
+	static bool DrawSling(APawn& Pawn, FVector& Pouch, float& Release);
 	/** A revolver shot: takes it from the holster, points it at the target for a moment and puts it back. */
 	static void Draw(APawn& Pawn, const FVector& Target);
 
@@ -53,6 +64,22 @@ private:
 	TSubclassOf<UAnimInstance> LandAnim;
 
 	void Apply(APawn& Pawn, uint8 HeroClass, uint32 Gear);
+
+	/**
+	 * Animation by weapon. Hands hold each weapon differently, so a weapon can come with its own idle, walk and run
+	 * (AN_<Style>_Idle / _Walk / _Run in /Game/Characters/HeroSimple). While one is worn the body plays them by speed in the
+	 * single node mode instead of the animation Blueprint, and the Blueprint comes back with any other weapon.
+	 * Style now: "Sling" for the Rifle hero's grade 0 weapon, the slingshot. Empty keeps the Blueprint.
+	 */
+	void SetStyle(APawn& Pawn, const FString& Style);
+	void StopStyle(USkeletalMeshComponent* Body);
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> StyleClips[3];
+	UPROPERTY(Transient) TObjectPtr<UAnimSequence> StyleShot;     // played once a shot, when the style has one
+	double ShotUntil = 0;
+	UPROPERTY(Transient) TSubclassOf<UAnimInstance> StyleBase;
+	FString StyleName;
+	int32 StyleState = -1;
+	bool bSwimmingNow = false;
 	uint8 WornClass = 0, WornRare = 0;   // what it was last dressed with, for Refit
 	uint32 WornGear = 0;
 	bool bDressed = false;

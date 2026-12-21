@@ -113,3 +113,7 @@ The same limits apply to Rifle, Mage, Warrior, Medic and any hero added later. T
 - Cost: the first switch to a set compiles all its pieces on the game thread and can freeze the editor for minutes when memory is low (a 4 GB estimate per piece while 4 GB was free). Load the set once after start, close the emulators, and do not switch presets right after launch.
 
 **Every model, every LOD:** same skeleton, bone names and weights as the base; same position, scale and pivot; one palette material per hero; no unweighted vertices; the outline from the game camera within about 3 cm of LOD0. Checks before saying done: triangle counts against these tables, vertex counts per LOD in the editor, and renders at LOD0, LOD1 and LOD2.
+
+## Weapon shots
+
+`ShotFx.cpp` draws shots that are 3D things (so far the Rifle hero's water bubble and splash): two sets of instanced spheres with one translucent material (`/Game/Effects/M_WaterShot`), at most 250 spheres at once. In Flat and Low (material quality 0) the bubble and splash stay and the tail, ground ring and rising bubbles are left out. Not measured on a phone yet, and not with many shooters at once.

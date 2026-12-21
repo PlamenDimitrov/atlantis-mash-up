@@ -156,69 +156,10 @@ class Gloves(Armor):
                         local.x=min(local.x,-38 if local.y>=0 else -31)
                         ring[i]=from_grip(local)
         self.loft(rings,tones)
-        palm = from_grip((-50,-53,998)) if side=="r" else wrist.lerp(mid,.55)
-        self.bone = hand
+        self.fist(wrist, side, distant)
         if distant:
-            tip = sum((pts[f"{f}_3"] for f in DIGITS[:4]),V())/4
-            hand_rings = ([self.oval(from_grip((-53,-21,1023)),across,dorsal,16,12,4),
-                           self.oval(from_grip((-51,-72,984)),across,dorsal,30,14,4),
-                           self.oval(from_grip((-34,-112,984)),across,dorsal,28,8,4)]
-                          if side=="r" else
-                          [self.oval(wrist,across,dorsal,27,24,4),self.oval(mid,across,dorsal,36,23,4),
-                           self.oval(tip,across,dorsal,29,15,4)])
-            self.rows(hand_rings, "leather", [{hand:1}, {hand:1}, {
-                f"{finger}_02_{side}":.25 for finger in DIGITS[:4]}])
-            plate_center = palm + dorsal*26
-            outline = [plate_center+across*x+along*y for x,y in ((-24,-19),(23,-19),(31,25),(-27,25))]
-            self.face([self.vertex(p) for p in outline],"teal")
-            thumb = [pts["thumb_1"],pts["thumb_2"]+dorsal*9,pts["thumb_3"],pts["thumb_2"]-dorsal*10]
-            self.bone = f"thumb_02_{side}"
-            self.face([self.vertex(p) for p in thumb],"leather")
             return
 
-        palm_rows = [
-            (wrist-along*10,26,22),(wrist+along*6,28,24),(palm,35,25),(mid,36,22),
-            (mid+along*8,34,17)]
-        if side=="r":
-            palm_rows = [(from_grip(p),w,d) for p,w,d in [
-                ((-54,-16,1032),18,11),((-52,-28,1020),22,14),((-51,-49,1001),27,16),
-                ((-49,-68,986),28,16),((-46,-76,984),27,13)]]
-        self.rows([self.oval(c,across,dorsal,w,d,10) for c,w,d in palm_rows], "leather",
-            [{forearm:.25,hand:.75},{hand:1},{hand:1},{hand:1},{hand:1}])
-        center = palm+dorsal*(25 if side=="r" else 28)
-        outline = [center+across*x+along*y+dorsal*d for x,y,d in [
-            (-23,-22,-3),(22,-22,-3),(33,1,-1),(30,28,0),(15,39,-4),
-            (-16,39,-4),(-32,26,-1),(-32,2,-1)]]
-        self.plate_on_hand(outline,dorsal)
-        for finger in DIGITS:
-            coords = [pts[f"{finger}_{i}"] for i in range(1,4)]
-            start = coords[0] - (coords[1]-coords[0]).normalized()*5
-            tip = coords[-1] + (coords[-1]-coords[-2]).normalized()*(11 if finger=="thumb" else 9)
-            points = [start, *coords, tip]
-            radius = {"index":10.2,"middle":10.7,"ring":9.7,"pinky":8.4,"thumb":11.4}[finger]
-            if side=="r":
-                radius *= .78
-            rings=[]
-            for i,c in enumerate(points):
-                axis=(points[min(i+1,4)]-points[max(i-1,0)]).normalized()
-                side_axis = across-axis*across.dot(axis)
-                if side_axis.length < .1:
-                    side_axis = axis.orthogonal()
-                side_axis.normalize()
-                outward=axis.cross(side_axis).normalized()
-                rings.append(self.oval(c,side_axis,outward,radius*(.65 if i==4 else 1),
-                                       radius*(.62 if i==4 else .88),6))
-            b1,b2,b3=(f"{finger}_0{i}_{side}" for i in range(1,4))
-            self.rows(rings,"leather",[{hand:.35,b1:.65},{b1:1},{b1:.5,b2:.5},{b2:.35,b3:.65},{b3:1}])
-            if finger != "thumb":
-                self.bone=b1
-                axis=(coords[1]-coords[0]).normalized()
-                normal=dorsal-axis*dorsal.dot(axis)
-                normal.normalize()
-                c=coords[0].lerp(coords[1],.35)+normal*(radius*.89)
-                w=radius*.64
-                self.plate_on_hand([c+across*x+axis*y for x,y in ((-w,-7),(w,-7),(w,7),(-w,7))],
-                                   normal,"teal_dark",.77,1.8)
         self.bone=forearm
         c=elbow.lerp(wrist,.60)+cuff_back*46
         outline=[c+cuff_cross*x+cuff_axis*y+cuff_back*(-y*.065) for x,y in
@@ -231,17 +172,67 @@ class Gloves(Armor):
         self.plate_on_hand(buckle,cuff_back,"g0_trim",.67,2)
         pin=c-cuff_cross*19+cuff_back*3
         self.turned(pin-cuff_back,pin+cuff_back*3,[(0,4.7),(.7,4.7),(1,3.8)],"gold",6)
-        if side=="r":
-            # Keep the inner wrist and cuffs clear of the stock's raised inlays.
-            origin=from_grip((0,0,0))
-            to_grip=grip_axes.transposed()
-            for index in range(first_vertex,len(self.vertices)):
-                if self.weights[index].get(forearm,0) == 0:
-                    continue
-                p=to_grip@(V(self.vertices[index])-origin)
-                if p.y>-30 and p.z>965:
-                    p.x=min(p.x,-44 if p.y>-8 else -34)
-                    self.vertices[index]=from_grip(p)
+
+    def fist(self, wrist, side, distant, tone="leather", plate="teal", knuckles=True, sides=6):
+        hand, forearm = f"hand_{side}", f"lowerarm_{side}"
+        # The hero has no finger bones, so the hand is one solid fist on the hand bone: fingers already curled
+        # around the point every weapon grips (GRIP_OFFSET from the wrist; the left one mirrored).
+        grip = g.mt.GRIP_OFFSET*1000
+        outward = V((1 if side=="l" else -1, 0, 0))
+        if side=="l":
+            grip = V((-grip.x, grip.y, grip.z))
+        back = (outward - grip*outward.dot(grip)/grip.length_squared).normalized()
+        reach = grip + back*16
+        ahead, length = reach.normalized(), reach.length
+        row = ahead.cross(back).normalized()          # index to little finger
+        if row.y < 0:
+            row.negate()
+        hole = wrist + grip
+        def at(angle, radius, offset):
+            t = math.radians(angle)
+            return hole + (ahead*math.cos(t) + back*math.sin(t))*radius + row*offset
+        self.bone = hand
+        if distant:
+            self.rows([self.oval(c,row,back,w,d,4) for c,w,d in
+                       [(wrist,27,24),(wrist+ahead*length*.75+back*8,40,22),(hole+ahead*12,38,26)]],
+                      tone, [{hand:1}]*3)
+            self.face([self.vertex(wrist+ahead*x+back*36+row*y) for x,y in
+                       ((16,-22),(16,22),(62,28),(62,-28))], plate or tone)
+            self.face([self.vertex(at(a,30,-42)) for a in (-60,-110,190)], tone)
+            return
+
+        def digit(points, radii):
+            rings=[]
+            for i,c in enumerate(points):
+                axis=(points[min(i+1,len(points)-1)]-points[max(i-1,0)]).normalized()
+                side_axis = row-axis*row.dot(axis)
+                if side_axis.length < .1:
+                    side_axis = axis.orthogonal()
+                side_axis.normalize()
+                rings.append(self.oval(c,side_axis,axis.cross(side_axis).normalized(),radii[i],radii[i],sides))
+            self.rows(rings,tone,[{hand:1}]*len(rings))
+
+        # palm, from the wrist up to the knuckles behind the grip
+        self.rows([self.oval(c,row,back,w,d,10 if sides>4 else 6) for c,w,d in [
+            (wrist-ahead*10,26,22),(wrist+ahead*10,30,23),(wrist+ahead*length*.55+back*6,39,19),
+            (wrist+ahead*(length-6)+back*12,41,15)]], tone,
+            [{forearm:.25,hand:.75},{hand:1},{hand:1},{hand:1}])
+        center = wrist+ahead*length*.56+back*27
+        if plate:
+            self.plate_on_hand([center+row*x+ahead*y for x,y in
+                                [(-24,-22),(24,-22),(33,2),(28,24),(0,32),(-28,24),(-33,2)]], back, plate)
+        for i,(offset,radius) in enumerate(((-30,11.5),(-10,12),(10,11.5),(29,10))):
+            digit([at(a,26,offset) for a in (120,55,-10,-75,-140)], [radius,radius*1.04,radius,radius*.95,radius*.7])
+            if not knuckles:
+                continue
+            c = at(42,26+radius*.9,offset)
+            out = (c-at(42,0,offset)).normalized()
+            tangent = out.cross(row).normalized()
+            w = radius*.7
+            self.plate_on_hand([c+row*x+tangent*y for x,y in ((-w,-8),(w,-8),(w,8),(-w,8))], out, "teal_dark", .77, 1.8)
+        # thumb: out of the palm on the index side and across the front of the grip
+        digit([wrist+ahead*18-row*22, wrist+ahead*length*.55-row*44-back*6, at(-95,27,-42), at(-50,28,-30)],
+              [15,13.5,11.5,8])
 
     def finish(self, name, arm, material):
         obj=make_colored_mesh(name,self.vertices,self.faces,self.colors)

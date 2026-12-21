@@ -133,6 +133,7 @@ class Armor:
         self.harness()
         self.back()
         self.belt()
+        self.rear_skirt()
 
     def harness(self):
         # Recessed sling and three brass-capped luminous cartridges.
@@ -193,6 +194,46 @@ class Armor:
                             (x+sign*20,-160,z),(x+sign*20-18,-157,z+14)],
                            "teal_dark","gold",.89,20)
                 self.stud(x,y-16,1005,6)
+
+    def tiled_flap(self, corners, normal, tip):
+        """A thick plate with a gold border and the helm's two-tone checker. corners: top left, top right,
+        bottom left, bottom right; tip: how far the middle of the lower edge hangs below the corners."""
+        tl, tr, bl, br = map(V, corners)
+        normal = V(normal).normalized()
+        cuts = (0, .1, .37, .63, .9, 1)
+        def point(u, v, depth):
+            p = tl.lerp(tr, u).lerp(bl.lerp(br, u), v)
+            return p + V((0, 0, -tip * v * v * (1 - abs(2 * u - 1)))) + normal * depth
+        front = [[self.vertex(point(u, v, 9)) for u in cuts] for v in cuts]
+        rear = [[self.vertex(point(u, v, -4)) for u in cuts] for v in cuts]
+        last = len(cuts) - 2
+        for r in range(len(cuts) - 1):
+            for c in range(len(cuts) - 1):
+                edge = r in (0, last) or c in (0, last)
+                color = "gold" if edge else ("teal" if (r + c) % 2 == 0 else "teal_dark")
+                self.face([front[r][c], front[r][c+1], front[r+1][c+1], front[r+1][c]], color)
+                self.face([rear[r][c], rear[r+1][c], rear[r+1][c+1], rear[r][c+1]], "g0_trim")
+        ring = ([(0, c) for c in range(len(cuts))] + [(r, len(cuts)-1) for r in range(1, len(cuts))] +
+                [(len(cuts)-1, c) for c in range(len(cuts)-2, -1, -1)] + [(r, 0) for r in range(len(cuts)-2, 0, -1)])
+        for (ar, ac), (br_, bc) in zip(ring, ring[1:] + ring[:1]):
+            self.face([front[ar][ac], rear[ar][ac], rear[br_][bc], front[br_][bc]], "gold")
+
+    def rear_skirt(self):
+        """Flaps hanging from the belt over the seat and hips. The middle one rides the hips, the others the thighs."""
+        self.bone = "pelvis"
+        self.tiled_flap([(-68,150,1000),(68,150,1000),(-74,168,858),(74,168,858)], (0,1,0), 55)
+        self.stud(0,164,972,8,True)
+        for sign,side in ((-1,"r"),(1,"l")):
+            self.bone = "thigh_"+side
+            # back quarter
+            self.tiled_flap([(sign*76,145,998),(sign*168,110,998),(sign*82,166,866),(sign*188,124,868)],
+                            (sign*.35,.94,0), 46)
+            self.stud(sign*121,146,972,7,True)
+            # hip side
+            self.tiled_flap([(sign*193,-62,998),(sign*193,82,998),(sign*212,-60,862),(sign*210,82,862)],
+                            (sign,0,0), 50)
+            self.turned((sign*196,10,972),(sign*211,10,972),[(0,8),(.7,8),(1,5)],"gold",6)
+        self.bone = "spine_05"
 
     def distant(self,joints):
         self.shell([(940,174,124),(1290,211,124),(1420,88,68)],"teal_dark",6)

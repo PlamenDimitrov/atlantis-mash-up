@@ -40,10 +40,12 @@ AZ = V((0.0, -1.0, 0.0))
 
 # Two-handed idle hold. The wooden fork is in the LEFT fist and the pouch with the stone in the RIGHT
 # fist; the bands stretch between the hands. (muzzle direction, top) in Manny's rest frame, measured
-# from the idle clip AN_Rifle_ShoulderIdle so that in idle the fork points to world (0.5, 0.35, 0.8)
+# from the slingshot idle clip AN_Sling_Idle (arms posed by game/unreal_export/sling_arms.py) so that in idle the fork points to world (0.1, 0.35, 0.93), nearly upright,
 # (character left, forward, up) with its top up. Left and right hand have their own rest frames.
-HOLD_LEFT = ((0.9978, 0.0139, -0.0652), (0.0433, -0.8785, 0.4758))
-HOLD_RIGHT = ((0.3341, -0.8513, 0.4045), (0.864, 0.4481, 0.2295))
+HOLD_LEFT = ((-0.3442, -0.932, 0.1135), (-0.7978, 0.3541, 0.4879))
+HOLD_RIGHT = ((0.2818, -0.9058, 0.3165), (0.9574, 0.2871, -0.0308))
+# inside the right fist of the gloves (the same point as the rifle grip), from the wrist in Manny's rest frame (metres)
+PINCH_RIGHT = (-0.0189, -0.0383, -0.0605)
 POUCH_LOCAL = (0.0, -46.0, 40.0)
 
 
@@ -156,8 +158,8 @@ class Slingshot(Pants):
             # Elastic band pulled back from the tip to the pouch.
             self.band(s, [(s * 70.5, 0, 274), (s * 50, -20, 150), (s * 30, -46, 32)], 6, 2, DARK)
         # Pouch cupping the stone, loaded and drawn back.
-        self.pouch((0, -46, 40), 28, (195, 232.5, 270, 307.5, 345), 13, LEATHER)
-        self.stone((0, -46, 40), 25, 6, (-50, 0, 50), STONE)
+        self.pouch((0, -46, 40), 40, (195, 232.5, 270, 307.5, 345), 13, LEATHER)
+        self.stone((0, -46, 40), 36, 6, (-50, 0, 50), STONE)
 
     def build_lod1(self):
         self.tube([(-48, 16, 16, 0, 0), (68, 19, 19, 0, 0)], 6, WOOD)
@@ -169,8 +171,8 @@ class Slingshot(Pants):
                       4, WOOD, caps=(False, True))
             self.tube([(254, 12, 12, s * 69, 0), (270, 11, 11, s * 70, 0)], 4, DARK, caps=(False, False))
             self.band(s, [(s * 70.5, 0, 274), (s * 30, -46, 32)], 6, 2.4, DARK)
-        self.pouch((0, -46, 40), 28, (195, 232.5, 270, 307.5, 345), 13, LEATHER)
-        self.stone((0, -46, 40), 25, 4, (-45, 45), STONE)
+        self.pouch((0, -46, 40), 40, (195, 232.5, 270, 307.5, 345), 13, LEATHER)
+        self.stone((0, -46, 40), 36, 4, (-45, 45), STONE)
 
     def build_lod2(self):
         self.tube([(-48, 17, 17, 0, 0), (66, 20, 20, 0, 0)], 4, WOOD)
@@ -179,8 +181,8 @@ class Slingshot(Pants):
         for s in (-1, 1):
             self.tube([(84, 14, 14, s * 18, 0), (280, 10, 10, s * 70, 0)], 4, WOOD, caps=(False, True))
             self.band(s, [(s * 70.5, 0, 274), (s * 30, -46, 32)], 7, 3, DARK)
-        self.pouch((0, -46, 40), 28, (210, 270, 330), 14, LEATHER)
-        self.stone((0, -46, 40), 25, 4, (0,), STONE)
+        self.pouch((0, -46, 40), 40, (210, 270, 330), 14, LEATHER)
+        self.stone((0, -46, 40), 36, 4, (0,), STONE)
 
 
 def make_material():
@@ -267,7 +269,7 @@ def main():
     pivot_w = V(ORIGIN) / 1000.0
     pivot_p = V(ORIGIN + AX * POUCH_LOCAL[0] + AY * POUCH_LOCAL[1] + AZ * POUCH_LOCAL[2]) / 1000.0
     grip_l = new["hand_l"] + V((-g.mt.GRIP_OFFSET.x, g.mt.GRIP_OFFSET.y, g.mt.GRIP_OFFSET.z))
-    grip_r = new["hand_r"] + g.mt.GRIP_OFFSET
+    grip_r = new["hand_r"] + V(PINCH_RIGHT)
     mats = {"hand_l": hold_matrix(grip_l, HOLD_LEFT, pivot_w), "hand_r": hold_matrix(grip_r, HOLD_RIGHT, pivot_p)}
     weapon = mats["hand_l"]
     mat = make_material()

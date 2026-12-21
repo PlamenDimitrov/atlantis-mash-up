@@ -107,9 +107,10 @@ class Pants(Armor):
             if distant:
                 self.flat_panel(outline[::2], "teal")
             else:
-                self.plate(outline, "teal", "gold", .87, 24)
-                self.stud(sign*104,-120,885,5)
-                self.stud(sign*171,-101,872,5)
+                self.tiled_flap([(sign*62,-122,928),(sign*188,-102,930),(sign*68,-114,706),(sign*190,-96,712)],
+                                (sign*.18,-1,0), 82)
+                self.stud(sign*104,-132,900,5)
+                self.stud(sign*162,-120,900,5)
                 # Closed leather welts and a doubled strap run down the outer thigh.
                 self.turned((sign*201,-31,874),(sign*218,-35,650),
                             [(0,3.8),(.1,5),(.38,5.6),(.62,5.4),(.85,4.6),(1,3.5)],
@@ -138,8 +139,12 @@ class Pants(Armor):
             if distant:
                 self.flat_panel(guard[::2],"teal")
             else:
-                self.plate(guard, "teal", "gold", .81, 17)
-                self.stud(sign*x,-109,550,7)
+                # Pointed knee cop in the helm's two tones, with a glowing diamond.
+                self.plate([(sign*(x+dx),y,z) for dx,y,z in [
+                    (-52,-84,556),(0,-100,604),(56,-78,554),(44,-82,508),(0,-92,478),(-50,-84,505)]],
+                    "teal_dark", "gold", .84, 20)
+                self.plate(guard, "teal", "gold", .72, 34)
+                self.stone(sign*x,-124,545,17)
                 self.shell([(505,72,72),(509,77,76),(524,79,79),(532,74,75)],
                            ["g0_trim","leather","g0_trim"], 14, knee.x, knee.y)
 

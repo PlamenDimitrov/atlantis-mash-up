@@ -1,5 +1,7 @@
 #include "HeroFx.h"
 
+#include "ShotFx.h"
+
 #include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Character.h"
 
@@ -52,7 +54,7 @@ void HeroFx::Aim(APawn& Hero, bool bAim)
 	}
 }
 
-void HeroFx::Shoot(APawn& Hero, const FVector& Target, bool bRanged, bool bHeavy)
+void HeroFx::Shoot(APawn& Hero, const FVector& Target, bool bRanged, bool bHeavy, bool bStreak)
 {
 	ACharacter* Character = Cast<ACharacter>(&Hero);
 	if (!Character || !Character->GetMesh())
@@ -75,7 +77,7 @@ void HeroFx::Shoot(APawn& Hero, const FVector& Target, bool bRanged, bool bHeavy
 	Kick.AimUntil = Now + AimSeconds;
 	Kick.Push = bRanged ? -14.f : 35.f;
 	Aim(Hero, true);
-	if (bRanged)
+	if (bRanged && bStreak)
 	{
 		Lines.Add({ Hero.GetActorLocation() + Way * 70.0 + FVector(0, 0, 30), Target + FVector(0, 0, 40), Now, bHeavy, false });
 	}
@@ -109,6 +111,7 @@ void HeroFx::Tick()
 			It.RemoveCurrent();
 		}
 	}
+	ShotFx::Tick();
 	Lines.RemoveAllSwap([Now](const FLine& Line) { return Now - Line.Born > ShotSeconds; });
 	Spreads.RemoveAllSwap([Now](const FSpread& One) { return Now - One.Born > AreaSeconds(One.Kind); });
 	Rising.RemoveAllSwap([Now](const FRising& One) { return !One.Hero.IsValid() || Now - One.Born > NoteSeconds; });
@@ -127,6 +130,7 @@ void HeroFx::Shots(TArray<FShot>& Out)
 
 void HeroFx::Clear()
 {
+	ShotFx::Clear();
 	Kicks.Reset();
 	Lines.Reset();
 	Thrown.Reset();
