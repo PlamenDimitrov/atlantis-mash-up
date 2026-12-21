@@ -73,7 +73,7 @@ Three LODs per hero, made by the build scripts in `game/unreal_export/`. Triangl
 - **Device profiles** choose the starting preset from the phone model. The player can change it in the settings, and that choice is saved.
 - **Hero LOD:** the preset sets which LOD is used. The default choice by size on screen must not override it for the own hero.
 - **Debug button:** next to AIM and HERO, cycles Flat, Low, Medium, High so they can be compared live. Debug builds only.
-- Applying a preset is event-driven: once at start and once per change, never per frame (see [EVENT_DRIVEN.md](../../unreal-mcp/EVENT_DRIVEN.md)).
+- Applying a preset is event-driven: once at start and once per change, never per frame (see [EVENT_DRIVEN.md](../../../unreal-mcp/EVENT_DRIVEN.md)).
 
 ## Open points
 

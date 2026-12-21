@@ -17,7 +17,7 @@ Server tile = client tile + 128, so (57, 254) is client tile (-71, 126).
 
 ## What we know
 
-- Movement is server authoritative. The client walks by itself and the server walks the same path. The server puts the client back when they disagree by more than 4 tiles, or by more than 1 tile while the hero stands still. See `architecture/movement/README.md`.
+- Movement is server authoritative. The client walks by itself and the server walks the same path. The server puts the client back when they disagree by more than 4 tiles, or by more than 1 tile while the hero stands still. See `architecture/game-mechanics/movement/README.md`.
 - The client sends a goal as one byte per axis (server tiles 0 to 255). The game used to let a hero aim past tile 127, and the wire format squeezed that goal onto the edge tile, so the two sides could disagree about where the hero was going.
 - Both reports can be explained by a disagreement between the client and the server, but this has not been proven for either one.
 

@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Game traffic over UDP: 8 bytes of session key, then one message.
- * NOT ENCRYPTED YET, so it is bound to this PC only (see architecture/communication).
+ * NOT ENCRYPTED YET, so it is bound to this PC only (see architecture/server/communication).
  */
 @Component
 class UdpServer {

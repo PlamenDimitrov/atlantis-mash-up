@@ -1,6 +1,6 @@
 # Login, server access and Android
 
-How a player gets from the start screen into the world, how a device reaches the server, and what is not secured yet. Written 2026-12-20. Network protocol rules are in `architecture/communication/`; this file does not replace them.
+How a player gets from the start screen into the world, how a device reaches the server, and what is not secured yet. Written 2026-12-20. Network protocol rules are in `architecture/server/communication/`; this file does not replace them.
 
 ## Parts
 

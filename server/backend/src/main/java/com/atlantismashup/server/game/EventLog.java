@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 /**
  * What heroes do, one row each (table game_event), for balancing and for spotting cheats. The world loop only puts a
  * row in a queue; a separate thread writes the queue in batches every two seconds, so logging never slows the game.
- * Nothing is read back by the game. The columns a, b, c mean something different for each kind (see architecture/events).
+ * Nothing is read back by the game. The columns a, b, c mean something different for each kind (see architecture/events-log).
  */
 @Component
 public class EventLog {

@@ -25,7 +25,7 @@ Docker Desktop must be running.
 
 **The admin page has no login.** It answers only on this PC. It must get a login before it is ever put on a rented server.
 
-Login, server select and hero rules: [architecture/accounts](../architecture/accounts/README.md).
+Login, server select and hero rules: [architecture/accounts](../architecture/server/accounts/README.md).
 
 **Decided:** Java with Spring Boot, **UDP** for game traffic with a **TCP fallback**, strictly server authoritative.
 **Proposed (to confirm):** everything else on this page.
@@ -65,7 +65,7 @@ Movement at our target of 10-25 bytes per second per mover per viewer would be a
 - **Security is our job** (WebSocket would have had it built in). Login over HTTPS gives the phone a short-lived key; every UDP packet is encrypted and checked with it using a standard method (AES-GCM or ChaCha20-Poly1305). Never invent our own. Unknown senders get no large reply.
 - **A player is known by a session id, not by address**, so switching from Wi-Fi to mobile data does not log them out.
 - **Reconnect** sends one full picture, then normal updates.
-- **TCP fallback** (secure WebSocket on port 443) for networks that block UDP. Rules for both: [architecture/communication](../architecture/communication/README.md).
+- **TCP fallback** (secure WebSocket on port 443) for networks that block UDP. Rules for both: [architecture/communication](../architecture/server/communication/README.md).
 
 Virtual threads are for waiting (HTTP, database). Oracle's guide says they do not run code faster and are not meant for long CPU work, so **the map loop gets a normal thread**. Netty has its own network threads.
 
@@ -130,7 +130,7 @@ Earlier research (`research/tech-stack`) preferred C# mainly because the client 
 
 **Decided: UDP and TCP are built in parallel, from the first version.** UDP is the one that runs first; TCP takes over when UDP does not get through.
 
-1. Map loop with movement only, using the rules in `architecture/movement/`, and **both connections** behind one shared send/receive split (`architecture/communication/`).
+1. Map loop with movement only, using the rules in `architecture/game-mechanics/movement/`, and **both connections** behind one shared send/receive split (`architecture/server/communication/`).
 2. Load test over both: 300 fake clients on one screen, also with lost and late packets on UDP. **Goal: 99% of ticks under 10 ms.** This settles the performance question with a number.
 3. Connect Unreal: UDP first, automatic fallback to TCP. See two players move, one on each connection.
 4. Login and database, then bots, then combat.

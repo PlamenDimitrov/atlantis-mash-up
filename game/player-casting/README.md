@@ -14,4 +14,4 @@ Mage's designated instant offensive spells each have their own cooldown. If two 
 
 The player triggers shields, emergency heals, and dashes manually so they can react when the timing matters.
 
-See the [server combat rules](../../architecture/skills/README.md#automatic-offense-and-manual-abilities) and [Ranger Revolver item details](../../architecture/items/README.md#revolver-rifle-hero-second-hand).
+See the [server combat rules](../../architecture/game-mechanics/skills/README.md#automatic-offense-and-manual-abilities) and [Ranger Revolver item details](../../architecture/game-mechanics/items/README.md#revolver-rifle-hero-second-hand).

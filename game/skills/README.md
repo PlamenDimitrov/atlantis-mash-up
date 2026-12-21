@@ -2,7 +2,7 @@
 
 Source files of skill art (models, effect textures, icons, their build scripts' output), one folder per skill, named by its code (for example `rifle_grenade/`). Nothing is here yet: the grenade's effects are drawn in code (`HeroFx.cpp`, `CombatOverlay.cpp`).
 
-Rules and numbers are not here: see `architecture/skills/README.md`. The numbers live in the server database.
+Rules and numbers are not here: see `architecture/game-mechanics/skills/README.md`. The numbers live in the server database.
 
 ## The four skills (`V18`)
 

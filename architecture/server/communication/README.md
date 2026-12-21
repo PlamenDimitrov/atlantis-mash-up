@@ -1,6 +1,6 @@
 # Communication (phone and server)
 
-**Status: UDP with TCP fallback is decided. A first version works on this PC only.** Details marked "proposed" are starting points to test. Server stack: [../../server/README.md](../../server/README.md).
+**Status: UDP with TCP fallback is decided. A first version works on this PC only.** Details marked "proposed" are starting points to test. Server stack: [../../server/README.md](../../../server/README.md).
 
 ## Decision
 

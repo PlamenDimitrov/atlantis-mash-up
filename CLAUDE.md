@@ -13,11 +13,11 @@ Guidance for Claude Code in this workspace. Read this before changing anything.
 | `game/unreal_export/` | Python scripts: Blender model builds and checks, Unreal level and export jobs | Active |
 | `game/props/<name>/` | Exported FBX and palette of map props (for example `edelweiss`) | Active |
 | `unreal-mcp/` | How to drive the open editor through MCP (`README.md`), the client, and the event-driven rule (`EVENT_DRIVEN.md`) | Active |
-| `architecture/` | Game architecture rules, one subfolder per subject. **Read `architecture/movement/` before touching movement, `architecture/graphics/` before touching LODs, shadows or effects, `architecture/communication/` before touching network code, and `architecture/items/` before touching items, gear or hero stats.** The game is strictly server authoritative and optimised for low traffic | Active |
+| `architecture/` | Game architecture rules, grouped in `game-mechanics/`, `server/`, `optimizations/` and a few single documents (index and the rule for new groups: `architecture/README.md`). **Read `architecture/game-mechanics/movement/` before touching movement, `architecture/optimizations/graphics/` before touching LODs, shadows or effects, `architecture/server/communication/` before touching network code, and `architecture/game-mechanics/items/` before touching items, gear or hero stats.** The game is strictly server authoritative and optimised for low traffic | Active |
 | `bugs/` | Open bugs that are not fixed or not yet understood, one subfolder per bug with a `README.md` (symptoms, reports, what we know, what to capture next time). **Read the bug's folder before touching the code it names, and add a new report there when it happens again.** Currently: `bugs/move-loop/` | Active |
 | `server/` | Backend (`backend/`, Java 25 + Spring Boot) and admin page (`admin-ui/`, Angular). How to run, plan and stack: `server/README.md` | Active: admin part built, game server planned |
 | `wsm/` | Windows Server Manager (C#, tray program): LAN gateway for the game, phones over ADB, server start/stop. Controlled from the admin Network tab. Read `wsm/README.md` | Active |
-| `game/maps/<map>/` | The "high level idea" pictures of the maps, and their walk maps (`walkmap.bin`, from `build_walkmap.py`). `watercity1` and `watercity2` are the underwater maps (server map ids 2 and 4). Read `architecture/movement/` ("Walk maps and zones") first | Active |
+| `game/maps/<map>/` | The "high level idea" pictures of the maps, and their walk maps (`walkmap.bin`, from `build_walkmap.py`). `watercity1` and `watercity2` are the underwater maps (server map ids 2 and 4). Read `architecture/game-mechanics/movement/` ("Walk maps and zones") first | Active |
 | `arpg-design-workbench/` | Our **reference for balancing the game and for deciding which items to create**. An Angular app with a SQLite database (`server/data/workbench.db`) holding the data of multiple reference games (heroes, items, damage, options, notes), so our own style can be derived from and inspired by their balances. Run: see its `README.md`. Query the database directly when planning items or balance | Active |
 | `example lua/` | Reference Lua corpus from MU Immortal (1,477 files). Read-only reference for gameplay behaviour. | Reference only, never edit |
 | `research/`, `TASKS.md`, `unreal-instructions.txt` | Planning notes and the task checklist | Reference |
@@ -91,8 +91,8 @@ This workflow exists because an earlier dwarf import used about 4.2 GB of 5 GB v
    "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b "game\characters\<name>\<name>.blend" --python game\unreal_export\export_for_unreal.py -- --out game\characters\<name>\SK_<Name>.fbx
    ```
    Flags: `--max-tris` (default 20000), `--max-tex` (default 1024), `--check-only`.
-3. **Limits**: triangles per LOD and per piece are in `architecture/graphics/README.md` ("Model boundaries for every hero"). Textures 1024 px (512 px for small parts); 1-2 materials per character.
-4. **LODs**: built in the build scripts and imported (`architecture/graphics/hand-made-lods.md`). Screen-size thresholds about 0.5 (LOD1) and 0.25 (LOD2). Set a cull distance for distant monsters and players.
+3. **Limits**: triangles per LOD and per piece are in `architecture/optimizations/graphics/README.md` ("Model boundaries for every hero"). Textures 1024 px (512 px for small parts); 1-2 materials per character.
+4. **LODs**: built in the build scripts and imported (`architecture/optimizations/graphics/hand-made-lods.md`). Screen-size thresholds about 0.5 (LOD1) and 0.25 (LOD2). Set a cull distance for distant monsters and players.
 5. If the editor reports "Out of video memory", stop and restart the editor before continuing.
 
 When a check is run and fails, do not bypass it. The script refuses to export a model that fails, and that is intended.
@@ -102,12 +102,12 @@ When a check is run and fails, do not bypass it. The script refuses to export a 
 - `game/unreal_export/build_rifle_male.py` builds the Rifle hero, its 3 LODs, its animation clips and its one-material palette texture. `build_edelweiss.py` builds the flower. Change the script and re-run it; do not hand-edit its output.
 - Render a preview of new poses or shapes before importing, then check in Play.
 - LODs made by the script are imported from FBX into the skeletal mesh instead of being generated in the editor. Screen-size thresholds and cull distance are **not set or checked yet**.
-- The LOD2 and crowd limits are in `architecture/graphics/README.md` ("Model boundaries for every hero"), not tested yet with 40 heroes.
+- The LOD2 and crowd limits are in `architecture/optimizations/graphics/README.md` ("Model boundaries for every hero"), not tested yet with 40 heroes.
 - Palette textures: nearest filtering, no mipmaps.
 
 ### Mobs
 
-12 Land City monsters (10 on Manny's skeleton, 2 on `SK_Quadruped`) are built by `build_mobs.py` / `build_beasts.py`, animated by `mob_clips.py`, imported by `import_mobs.py`. Read `architecture/mobs/` first.
+12 Land City monsters (10 on Manny's skeleton, 2 on `SK_Quadruped`) are built by `build_mobs.py` / `build_beasts.py`, animated by `mob_clips.py`, imported by `import_mobs.py`. Read `architecture/game-mechanics/mobs/` first.
 
 ### Map props
 
@@ -118,8 +118,8 @@ When a check is run and fails, do not bypass it. The script refuses to export a 
 ## Balance and items: the design workbench
 
 - `arpg-design-workbench/` is where we look before deciding **what items to create and how to balance them**. It stores several reference games (Diablo II: Resurrected, Path of Exile, Diablo Immortal and any added later) with their heroes and items, so we can compare their numbers and build our own style inspired by them rather than copying one game.
-- Before adding or changing items, gear grades, damage or hero stats, query the workbench database (`arpg-design-workbench/server/data/workbench.db`, tables `games`, `heroes`, `items`) and say which reference informed the choice. See `architecture/items/` for what the game already has.
-- The reference data is research, not our balance. Our own numbers live in the game (server item table, hero stats, Unreal data) and are documented in `architecture/items/`.
+- Before adding or changing items, gear grades, damage or hero stats, query the workbench database (`arpg-design-workbench/server/data/workbench.db`, tables `games`, `heroes`, `items`) and say which reference informed the choice. See `architecture/game-mechanics/items/` for what the game already has.
+- The reference data is research, not our balance. Our own numbers live in the game (server item table, hero stats, Unreal data) and are documented in `architecture/game-mechanics/items/`.
 - Do not recreate a separate balance page; add what is missing to the workbench. The workbench is plain Angular plus SQLite: keep its data in the database, not scattered files.
 
 ## Documentation rules

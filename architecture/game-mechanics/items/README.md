@@ -49,7 +49,7 @@ Mage, medic and warrior wear their second-hand item as a static mesh on the left
 - A **rare** item is an ordinary **grade 1** instance with `item_instance.rare` set: same type, model and size, **half as much again damage and armor (x1.5; it was x2 until 2026-12-20, because a x2 blue made every white piece of its grade useless)**. Grade 0 is never rare. Blue name and background in the inventory and the vault.
 - **Drop:** only elites (20 %) and bosses (50 %), first numbers to be tuned later. Normal monsters drop a **plain** grade 1 piece 3 % of the time. A random grade 1 piece of the killer's class, straight into the grid (`ItemDrop` shows it); with no room it is lost.
 - **Look:** an overlay material, `/Game/Items/M_RareGlow` (`build_rare_glow.py`): white with a moving gold band (about 13 %), 30 % opacity. One more draw per rare piece, not drawn beyond 40 m. `Vitals` and `Actor` carry `rare`, one bit a worn place.
-- **Recycling:** at a city keeper, any grade 1 piece of the backpack: **50 gold** plain, **500 gold** rare (`SellItem`; safe zone only, not worn or stored). A drop with no room in the backpack is recycled at once, so AFK farming never fills it. More uses for spare rares (upgrading) are planned.
+- **Recycling:** at a city keeper, any grade 1 piece of the backpack: **50 gold** plain, **500 gold** rare (`SellItem`; safe zone only, not worn or stored). A drop with no room in the backpack is recycled at once, so AFK farming never fills it. More uses for spare rares are planned: salvaging them into Upgrade Stones for [gear upgrades](../upgrade-gear/README.md).
 - The numbers are the user's own; the balance workbench has no usable rare-item data.
 
 ## Quest lines (`V31`)
@@ -58,7 +58,7 @@ Table `quest` (one line a class, done in order) and `hero_quest` (step, taken, p
 
 ## Auto mode (2026-12-20)
 
-Under the minimap: the quest label, then **Info** (a window with how to do the quest: monster, place, recommended level, reward) and **Auto**. Auto runs in the client (`ServerAuto.cpp`) with the map's own route finder: go to the Land City keeper, take the quest, walk to the hunting ground (`TargetX/Y` from the quest and its monster's camp), fight the quest's monster kind, go back, hand in, take the next. Below the quest's recommended level (`quest.min_level`) it farms the best camp the hero's level allows first. It stops on its own when the hero moves by hand, dies 3 times, cannot reach a place, leaves Land City or the line is done. The server only notes auto on and off (`QuestRequest` action 2 and 3) for the [event log](../events/README.md); it trusts nothing from it.
+Under the minimap: the quest label, then **Info** (a window with how to do the quest: monster, place, recommended level, reward) and **Auto**. Auto runs in the client (`ServerAuto.cpp`) with the map's own route finder: go to the Land City keeper, take the quest, walk to the hunting ground (`TargetX/Y` from the quest and its monster's camp), fight the quest's monster kind, go back, hand in, take the next. Below the quest's recommended level (`quest.min_level`) it farms the best camp the hero's level allows first. It stops on its own when the hero moves by hand, dies 3 times, cannot reach a place, leaves Land City or the line is done. The server only notes auto on and off (`QuestRequest` action 2 and 3) for the [event log](../../events-log/README.md); it trusts nothing from it.
 
 ## Sets and why white items matter (decided 2026-12-20)
 

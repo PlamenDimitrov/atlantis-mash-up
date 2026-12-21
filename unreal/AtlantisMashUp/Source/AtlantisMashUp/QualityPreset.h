@@ -7,7 +7,7 @@
 class APawn;
 
 /**
- * Development-only quality presets (architecture/graphics): Flat, Low, Medium, High. Client-only: screen settings and
+ * Development-only quality presets (architecture/optimizations/graphics): Flat, Low, Medium, High. Client-only: screen settings and
  * hero model detail, never gameplay or anything sent to the server. What each preset sets is in
  * Config/QualityPresets.ini, read again on every preset change. In a crowd the other heroes go lighter.
  *

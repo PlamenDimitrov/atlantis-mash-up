@@ -13,7 +13,7 @@
 - Classes: Rifle, Mage, Warrior, Medic.
 - A hero has a **level**, starting at 1. Nothing raises it yet; the admin page can set it.
 - **Home maps (the idea, not enforced):** Warrior and Medic start in LandCity, Rifle and Mage in UnderwaterCity.
-- A hero always has a map and a tile (`tile_x`, `tile_y`, 0-255 each). Tile rules: [../movement/README.md](../movement/README.md).
+- A hero always has a map and a tile (`tile_x`, `tile_y`, 0-255 each). Tile rules: [../movement/README.md](../../game-mechanics/movement/README.md).
 - Usernames and hero names are unique; capital letters make no difference.
 - Passwords are stored only as a BCrypt hash.
 

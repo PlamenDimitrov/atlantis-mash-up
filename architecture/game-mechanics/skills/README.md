@@ -11,7 +11,7 @@ The server decides everything about a skill: who has it, whether it can be cast,
 
 **Built:** Rifle's equipped revolver fires automatically with its own cooldown at 2.5 times the rifle shot interval. If both shots are ready on the same tick, the revolver goes first and the rifle fires if the target survives. See [Ranger Revolver](../items/README.md#revolver-rifle-hero-second-hand).
 
-**Planned:** Apply the same rules to Mage's instant offensive spells, with an independent cooldown for each spell. Use the [player combat guide](../../game/player-casting/README.md) for the intended controls and animation.
+**Planned:** Apply the same rules to Mage's instant offensive spells, with an independent cooldown for each spell. Use the [player combat guide](../../../game/player-casting/README.md) for the intended controls and animation.
 
 ## Data (built, `V14__hero_skills.sql`)
 

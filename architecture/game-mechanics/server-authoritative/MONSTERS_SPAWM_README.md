@@ -1,6 +1,6 @@
 # Monsters and spawns on a server-authoritative server
 
-**Status: research and a proposal. A first version is built (2026-12-19): spawns, respawn queue, simple AI, combat; see `architecture/mobs/README.md`. Not yet built from this proposal: the 8 x 8 hot cells, `MobPath` and `MobAttack` messages (the server sends `MobActor` and `Damage` instead), flow fields.** Written 2026-12-19.
+**Status: research and a proposal. A first version is built (2026-12-19): spawns, respawn queue, simple AI, combat; see `architecture/game-mechanics/mobs/README.md`. Not yet built from this proposal: the 8 x 8 hot cells, `MobPath` and `MobAttack` messages (the server sends `MobActor` and `Damage` instead), flow fields.** Written 2026-12-19.
 
 What we looked at: how OpenMU and MU Immortal handle monsters, spawns and the server tick, and how Path of Exile keeps players and server in step. Then a proposal for our own server, which aims for low latency and low traffic.
 
@@ -98,7 +98,7 @@ Sources:
    - `MobPath(id, startTick, from, to, gait)` is about 10 bytes and is sent only when the plan changes. The client plays the path from `startTick` and can skip ahead by the delay it knows about. The client runs no monster AI, so the PoE desync cannot happen.
    - `MobAttack(id, target, skill, hitTick)` is sent when the swing starts. The server decides the result at that moment and sends it in the same message, so the damage number appears exactly when the swing lands. This is PoE's tentative-result trick, but it is safe here because the server has already decided.
    - When a monster enters view, the client gets its full state once. When it leaves view, the client gets a short message, or forgets it after a timeout.
-7. **One datagram per viewer per tick.** Collect everything a viewer needs to see that tick, put the nearest things first, and keep it under the 1,200-byte rule in `architecture/communication/`.
+7. **One datagram per viewer per tick.** Collect everything a viewer needs to see that tick, put the nearest things first, and keep it under the 1,200-byte rule in `architecture/server/communication/`.
 8. **Only the player's own hero is predicted.** Movement already works this way; do the same for the attack animation. For monsters, the server is always right.
 9. **Pathfinding on the walk map:**
    - Paths are short, up to 16 steps, as in OpenMU.
@@ -117,4 +117,4 @@ With 30 monsters in view, each changing its path every 2 to 3 seconds, plus atta
 
 - What gets measured in the load test: tick time with N monsters in hot cells, and bytes per player per second.
 - Whether monster definitions and spawn areas live in PostgreSQL (edited on the admin page) or in a DataTable exported from Unreal.
-- Before building: move the message formats from section 4 into `architecture/communication/`.
+- Before building: move the message formats from section 4 into `architecture/server/communication/`.

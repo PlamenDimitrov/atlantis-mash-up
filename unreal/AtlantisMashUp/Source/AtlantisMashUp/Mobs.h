@@ -8,7 +8,7 @@ class APawn;
 /**
  * The monsters near the player, as the server reports them. The client runs no monster AI: each monster is a plain
  * actor that follows the tile the server last said, plays idle, walk, attack or death, and is drawn with its name and health.
- * Ids are the server's (they start at 2^31). Models and clips: /Game/Characters/Mobs (see architecture/mobs).
+ * Ids are the server's (they start at 2^31). Models and clips: /Game/Characters/Mobs (see architecture/game-mechanics/mobs).
  */
 namespace Mobs
 {
