@@ -2,6 +2,7 @@
 
 #include "ClientEndpoint.h"
 #include "TapShield.h"
+#include "HeroPreview.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Dom/JsonObject.h"
@@ -19,6 +20,9 @@
 #include "Styling/CoreStyle.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SSlider.h"
+#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
@@ -29,7 +33,7 @@
 
 namespace
 {
-	constexpr float Cell = 24.f;          // one inventory cell on the screen
+	constexpr float Cell = 36.f;          // one inventory cell on the screen
 	constexpr float Portrait = 64.f;     // the round inventory button
 	constexpr float BarWidth = 300.f;
 	const FLinearColor HpRed(0.85f, 0.15f, 0.15f);
@@ -325,6 +329,66 @@ private:
 };
 
 FPlayerHud::FPlayerHud() {}
+
+/**
+ * The hero's picture in the inventory: hold the button and move up or down to tilt, the mouse wheel to turn the hero. The picture itself comes from
+ * FHeroPreview; this only shows it and tells it what the player does.
+ */
+class SHeroPreviewView : public SCompoundWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SHeroPreviewView) {}
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments&, TSharedRef<FPlayerHud> InHud)
+	{
+		Hud = InHud;
+		ChildSlot
+		[
+			SNew(SImage).Image_Lambda([this]() -> const FSlateBrush*
+			{
+				const TSharedPtr<FPlayerHud> Owner = Hud.Pin();
+				return Owner && Owner->Preview && Owner->Preview->IsOpen() ? Owner->Preview->Brush() : FCoreStyle::Get().GetDefaultBrush();
+			})
+		];
+	}
+
+	virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent& Event) override
+	{
+		if (Event.GetEffectingButton() != EKeys::LeftMouseButton) { return FReply::Unhandled(); }
+		bDrag = true;
+		return FReply::Handled().CaptureMouse(AsShared());
+	}
+
+	virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent& Event) override
+	{
+		if (!bDrag || Event.GetEffectingButton() != EKeys::LeftMouseButton) { return FReply::Unhandled(); }
+		bDrag = false;
+		return FReply::Handled().ReleaseMouseCapture();
+	}
+
+	virtual FReply OnMouseMove(const FGeometry&, const FPointerEvent& Event) override
+	{
+		const TSharedPtr<FPlayerHud> Owner = Hud.Pin();
+		if (!bDrag || !Owner) { return FReply::Unhandled(); }
+		// holding the button and moving up or down tilts the camera
+		Owner->PreviewTilt = FMath::Clamp(Owner->PreviewTilt + Event.GetCursorDelta().Y * 0.3f, -10.f, 60.f);
+		Owner->PreviewView();
+		return FReply::Handled();
+	}
+
+	virtual FReply OnMouseWheel(const FGeometry&, const FPointerEvent& Event) override
+	{
+		const TSharedPtr<FPlayerHud> Owner = Hud.Pin();
+		if (!Owner) { return FReply::Unhandled(); }
+		Owner->PreviewSpin(Event.GetWheelDelta() * 18.f);   // the wheel turns the hero a little, smoothly
+		return FReply::Handled();
+	}
+
+private:
+	TWeakPtr<FPlayerHud> Hud;
+	bool bDrag = false;
+};
 FPlayerHud::~FPlayerHud() { Detach(); }
 
 /** The round button with a bag on it that opens the inventory. */
@@ -515,6 +579,32 @@ void FPlayerHud::Build()
 {
 	const FSlateFontInfo Small = FCoreStyle::GetDefaultFontStyle("Regular", 10);
 	TWeakPtr<FPlayerHud> Self = AsShared();
+	// one labelled slider of the hero picture: 0 turn (0 to 360 degrees), 1 tilt (-10 to 60), 2 zoom (0 whole hero, 1 head)
+	auto PreviewSlider = [Self, Small](const TCHAR* Label, int32 Kind) -> TSharedRef<SWidget>
+	{
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
+			[ SNew(SBox).WidthOverride(34.f) [ SNew(STextBlock).Font(Small).Text(FText::FromString(Label)) ] ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(SSlider).Orientation(Orient_Horizontal)
+				.Value_Lambda([Self, Kind]()
+				{
+					const TSharedPtr<FPlayerHud> Hud = Self.Pin();
+					if (!Hud) { return 0.f; }
+					return Kind == 0 ? FMath::Fmod(Hud->PreviewTurn + 3600.f, 360.f) / 360.f : Kind == 1 ? (Hud->PreviewTilt + 10.f) / 70.f : (Hud->PreviewZoom - 0.26f) / 0.72f;
+				})
+				.OnValueChanged_Lambda([Self, Kind](float Value)
+				{
+					const TSharedPtr<FPlayerHud> Hud = Self.Pin();
+					if (!Hud) { return; }
+					if (Kind == 0) { Hud->PreviewTurn = Hud->PreviewGoal = Value * 360.f; }
+					else if (Kind == 1) { Hud->PreviewTilt = Value * 70.f - 10.f; }
+					else { Hud->PreviewZoom = 0.26f + Value * 0.72f; }
+					Hud->PreviewView();
+				})
+			];
+	};
 	auto ExpFraction = [Self]()
 	{
 		const TSharedPtr<FPlayerHud> Hud = Self.Pin();
@@ -690,7 +780,7 @@ void FPlayerHud::Build()
 		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		.OnMouseButtonUp_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		[
-			SNew(SBox).HeightOverride(500.f)
+			SNew(SBox).HeightOverride(570.f)
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
@@ -830,10 +920,48 @@ void FPlayerHud::Build()
 							]
 						]
 					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0.f, 0.f, 10.f, 0.f)
+					[
+						// the hero's picture with its own light: drag to turn, wheel or slider to zoom
+						SNew(SBox).WidthOverride(FHeroPreview::Width)
+						[
+							SNew(SVerticalBox)
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								SNew(SBox).HeightOverride(FHeroPreview::Height)
+								[
+									SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 1.f)).Padding(0.f)
+									[ SNew(SHeroPreviewView, AsShared()) ]
+								]
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f) [ PreviewSlider(TEXT("Turn"), 0) ]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f) [ PreviewSlider(TEXT("Tilt"), 1) ]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f) [ PreviewSlider(TEXT("Zoom"), 2) ]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+							[
+								SNew(SButton).IsFocusable(false).HAlign(HAlign_Center)
+								.OnClicked_Lambda([Self]()
+								{
+									if (TSharedPtr<FPlayerHud> Hud = Self.Pin())
+									{
+										Hud->PreviewTurn = Hud->PreviewGoal = 0.f; Hud->PreviewTilt = 4.f; Hud->PreviewZoom = 0.445f;
+										Hud->PreviewView();
+									}
+									return FReply::Handled();
+								})
+								[ SNew(STextBlock).Text(FText::FromString(TEXT("Reset view"))) ]
+							]
+						]
+					]
 					+ SHorizontalBox::Slot().AutoWidth()
 					[
-						SNew(SScrollBox)
-						+ SScrollBox::Slot() [ Grid.ToSharedRef() ]
+						// seven cells wide; a finger drags the bag up and down, and it bounces at the ends
+						SNew(SBox).WidthOverride(GridWidth * Cell + 18.f)
+						[
+							SNew(SScrollBox).Orientation(Orient_Vertical).AllowOverscroll(EAllowOverscroll::Yes)
+							.ScrollBarThickness(FVector2D(14.f, 14.f))
+							+ SScrollBox::Slot() [ Grid.ToSharedRef() ]
+						]
 					]
 				]
 			]
@@ -871,6 +999,7 @@ void FPlayerHud::Attach()
 
 void FPlayerHud::Detach()
 {
+	PreviewClose();
 	if (GEngine && GEngine->GameViewport && Root)
 	{
 		GEngine->GameViewport->RemoveViewportWidgetContent(Root.ToSharedRef());
@@ -891,9 +1020,59 @@ void FPlayerHud::Hide()
 	Detach();
 }
 
+void FPlayerHud::SetLook(uint8 HeroClass, uint32 Gear, uint8 Rare)
+{
+	LookClass = HeroClass;
+	LookGear = Gear;
+	LookRare = Rare;
+	bLook = true;
+	if (Preview && Preview->IsOpen()) { Preview->Dress(HeroClass, Gear, Rare); }
+}
+
+void FPlayerHud::PreviewOpen()
+{
+	UWorld* World = GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
+	APawn* Own = World ? UGameplayStatics::GetPlayerPawn(World, 0) : nullptr;
+	if (!bLook || !Own) { return; }
+	if (!Preview) { Preview = MakeShared<FHeroPreview>(); }
+	Preview->Open(*World, *Own, LookClass, LookGear, LookRare);
+	Preview->View(PreviewTurn, PreviewTilt, PreviewZoom);
+}
+
+void FPlayerHud::PreviewSpin(float Degrees)
+{
+	if (!SpinHandle.IsValid()) { PreviewGoal = PreviewTurn; }
+	PreviewGoal += Degrees;
+	if (SpinHandle.IsValid()) { return; }
+	TWeakPtr<FPlayerHud> Self = AsShared();
+	SpinHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Self](float Delta)
+	{
+		const TSharedPtr<FPlayerHud> Hud = Self.Pin();
+		if (!Hud) { return false; }
+		const float Left = Hud->PreviewGoal - Hud->PreviewTurn;
+		const bool bDone = FMath::Abs(Left) < 0.3f;
+		Hud->PreviewTurn = bDone ? Hud->PreviewGoal : Hud->PreviewTurn + Left * FMath::Min(1.f, Delta * 9.f);
+		Hud->PreviewView();
+		if (bDone) { Hud->SpinHandle.Reset(); }
+		return !bDone;
+	}));
+}
+
+void FPlayerHud::PreviewClose()
+{
+	if (SpinHandle.IsValid()) { FTSTicker::GetCoreTicker().RemoveTicker(SpinHandle); SpinHandle.Reset(); }
+	if (Preview) { Preview->Close(); }
+}
+
+void FPlayerHud::PreviewView()
+{
+	if (Preview && Preview->IsOpen()) { Preview->View(PreviewTurn, PreviewTilt, PreviewZoom); }
+}
+
 void FPlayerHud::ToggleWindow()
 {
 	bOpen = !bOpen;
+	if (bOpen) { PreviewOpen(); } else { PreviewClose(); }
 	bStats = false;
 	bSettings = false;
 	Selected = 0;

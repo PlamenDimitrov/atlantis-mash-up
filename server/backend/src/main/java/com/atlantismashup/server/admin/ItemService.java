@@ -19,6 +19,8 @@ import java.sql.SQLException;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -29,9 +31,9 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class ItemService {
 
-    /** The inventory grid: 16 cells wide, 40 high. */
-    static final int GRID_W = 16;
-    static final int GRID_H = 40;
+    /** The inventory grid: 7 cells wide (a phone shows them without sideways scrolling), 92 high (644 cells, as before). */
+    static final int GRID_W = 7;
+    static final int GRID_H = 92;
     private static final int VAULT_CAPACITY = 80;
     static final int IMAGE_MAX = 1024;
     static final int THUMB_MAX = 128;
@@ -146,11 +148,42 @@ public class ItemService {
                         rs.getInt("width"), rs.getInt("height"), Slot.valueOf(rs.getString("slot")), rs.getBoolean("rare"))).list();
     }
 
+    /**
+     * When the grid got narrower (16 to 7 wide), items lying outside it are taken up and put into the first free spots, one hero at a time.
+     * Runs at every start and does nothing when every item is inside the grid.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public void repackOutside() {
+        List<Long> heroes = db.sql("""
+                SELECT DISTINCT n.hero_id FROM item_instance n JOIN item i ON i.id = n.item_id
+                WHERE NOT n.stored AND NOT n.equipped AND n.x IS NOT NULL AND (n.x + i.width > ? OR n.y + i.height > ?)""")
+                .param(GRID_W).param(GRID_H).query(Long.class).list();
+        for (long heroId : heroes) {
+            while (true) {
+                List<Row> all = rows(heroId);
+                Row outside = all.stream().filter(r -> !r.equipped() && r.x() != null && outside(r)).findFirst().orElse(null);
+                if (outside == null) {
+                    break;
+                }
+                int[] spot = freeSpot(all, outside.id(), outside.width(), outside.height());
+                if (spot == null) {
+                    break;   // no room: the item stays where it is, outside the grid, until the hero makes room
+                }
+                db.sql("UPDATE item_instance SET x = ?, y = ? WHERE id = ?").param(spot[0]).param(spot[1]).param(outside.id()).update();
+            }
+        }
+    }
+
+    private static boolean outside(Row r) {
+        return r.x() + r.width() > GRID_W || r.y() + r.height() > GRID_H;
+    }
+
     /** Which grid cells the hero's items cover, leaving out one instance (the one being moved). */
     private static boolean[][] used(List<Row> rows, long except) {
         boolean[][] used = new boolean[GRID_H][GRID_W];
         for (Row r : rows) {
-            if (!r.equipped() && r.x() != null && r.id() != except) {
+            if (!r.equipped() && r.x() != null && r.id() != except && !outside(r)) {
                 for (int dy = 0; dy < r.height(); dy++) {
                     for (int dx = 0; dx < r.width(); dx++) {
                         used[r.y() + dy][r.x() + dx] = true;

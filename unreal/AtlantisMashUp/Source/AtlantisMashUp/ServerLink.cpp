@@ -224,6 +224,7 @@ void UServerLink::ApplyGear()
 	{
 		if (State == EState::Online) { UHeroGear::Dress(*Pawn, HeroClass, Gear, Rare); }
 	}
+	if (Hud) { Hud->SetLook(HeroClass, Gear, Rare); }
 	RefreshQuality();
 }
 
@@ -1499,6 +1500,7 @@ void UServerLink::Follow(double Now)
 			UFunction* Event = Pawn && HeroClass < UE_ARRAY_COUNT(Classes) ? Pawn->FindFunction(FName(Classes[HeroClass])) : nullptr;
 			if (Event && Event->NumParms == 0) { Pawn->ProcessEvent(Event, nullptr); }
 			if (Pawn) { UHeroGear::Dress(*Pawn, HeroClass, Gear, Rare); }
+			if (Hud) { Hud->SetLook(HeroClass, Gear, Rare); }
 			RefreshQuality();
 			PlaceHero(PendingPlace->X, PendingPlace->Y);
 			PendingPlace.Reset();
@@ -1812,6 +1814,10 @@ void UServerLink::FightInput(double Now)
 	if (!Controller || State != EState::Online || !TravelTo.IsEmpty())
 	{
 		return;
+	}
+	if (Hud && Controller->WasInputKeyJustPressed(EKeys::B))
+	{
+		Hud->ToggleBag();   // B opens and closes the bag
 	}
 	FHitResult Under;
 	const uint32 HoverMob = Controller->GetHitResultUnderCursor(ECC_Camera, false, Under) ? Mobs::IdOf(Under.GetActor()) : 0;

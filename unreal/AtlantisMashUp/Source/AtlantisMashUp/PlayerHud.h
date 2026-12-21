@@ -1,11 +1,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Containers/Ticker.h"
 #include "Brushes/SlateDynamicImageBrush.h"
 
 class SWidget;
 class SInventoryGrid;
 class SEquipmentPanel;
+class FHeroPreview;
 
 /**
  * The player's own screen items: the health bar in the middle of the bottom edge, a round inventory button
@@ -29,8 +31,8 @@ public:
 	FPlayerHud();
 	~FPlayerHud();
 
-	static constexpr int32 GridWidth = 16;
-	static constexpr int32 GridHeight = 40;
+	static constexpr int32 GridWidth = 7;
+	static constexpr int32 GridHeight = 92;
 
 	/** Called when the inventory window opens: the owner asks the server for the items. */
 	TFunction<void()> OnOpenInventory;
@@ -73,6 +75,11 @@ public:
 	/** True while the window is open and the list is not complete, so the owner asks again (UDP can lose a message). */
 	bool NeedsInventory() const;
 	void Hide();
+	/** Opens the bag, or closes it when it is open (the B key). */
+	void ToggleBag() { ToggleWindow(); }
+
+	/** What the hero wears (class, grades worn, rare bits): the picture of the hero in the inventory window shows it. */
+	void SetLook(uint8 HeroClass, uint32 Gear, uint8 Rare);
 
 private:
 	struct FInfo
@@ -106,6 +113,19 @@ private:
 	/** Test helpers of the inventory window: everything off, or the best item of each place on. */
 	void UnequipAll();
 	void EquipBest();
+	/** The hero's picture in the inventory window: opens with the window, closes with it, and is drawn only when something changes. */
+	void PreviewOpen();
+	void PreviewClose();
+	void PreviewView();
+	TSharedPtr<FHeroPreview> Preview;
+	/** The wheel turns the hero smoothly towards PreviewGoal; the ticker runs only while it still moves. */
+	void PreviewSpin(float Degrees);
+	FTSTicker::FDelegateHandle SpinHandle;
+	float PreviewGoal = 0.f;
+	float PreviewTurn = 0.f, PreviewTilt = 4.f, PreviewZoom = 0.445f;
+	uint8 LookClass = 0, LookRare = 0;
+	uint32 LookGear = 0;
+	bool bLook = false;
 	/** The items are about to change on the server: ask for them again until the whole list is back. */
 	void Refresh();
 	/** The item picked up with the Move button: the next tap on the grid puts it there. 0 = none. */
@@ -136,4 +156,5 @@ private:
 	friend class SStatBox;
 	friend class SStatsButton;
 	friend class SSettingsButton;
+	friend class SHeroPreviewView;
 };

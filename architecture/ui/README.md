@@ -31,7 +31,7 @@
 
 - **Debug additions go inside a Debug menu tab** (Quality, Hero, ...), never a separate button outside the menu. A feature for players goes in the HUD or its window.
 - **Touch first:** the target is a phone. Buttons big enough for a thumb (the map's close button is 104 px), no hover, drag with a hold.
-- Anything long (a dialog, a list) uses scroll boxes; the grid is 16 by 40 cells.
+- Anything long (a dialog, a list) uses scroll boxes; the bag grid is 7 cells wide (no sideways scrolling on a phone) and 92 high; the server repacks items that lie outside the grid when it starts.
 - Text and numbers that come from the game (names, damage) come from the server data, never typed into the client.
 
 ## How to add or change a screen
@@ -40,3 +40,10 @@
 2. If it needs the server: edit `messages.json`, run `generate.py`, add the server handler (`World.java`) and the service method, then wire the callback in `ServerLink.cpp`.
 3. Compile a single file while the editor is open: `Build.bat AtlantisMashUpEditor Win64 Development -Project=... -SingleFile=<file>.cpp -WaitMutex`. Live Coding only when no member or header changes; otherwise ask, then restart the editor as in `CLAUDE.md`.
 4. Check it in Play, on the phone size, and that a refused change leaves the screen correct.
+
+## The hero picture in the bag (`HeroPreview.cpp`, `SHeroPreviewView` in `PlayerHud.cpp`)
+
+- A hidden copy of the hero stands 30,000 cm below the level, dressed by `UHeroGear` (always the full detail model), lit by its own lights (own lighting channel) and a plain wall behind it; a scene capture draws it into a render target that the window shows.
+- It is drawn only when something changes: the window opens, the worn gear changes (`FPlayerHud::SetLook`), or the player turns, tilts or zooms. Never every frame; the smooth turn after the wheel uses a ticker only while it moves.
+- Controls: hold the mouse and move up or down to tilt, wheel to turn, sliders for Turn, Tilt and Zoom, Reset view. The B key opens and closes the bag.
+- Tuning without a rebuild (console, then turn the hero once): `ap.PreviewEV` (exposure, higher is darker) and `ap.PreviewLight` (brightness of the lights).
