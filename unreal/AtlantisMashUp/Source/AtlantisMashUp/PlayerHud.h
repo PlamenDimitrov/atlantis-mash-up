@@ -38,6 +38,8 @@ public:
 	/** The player moved an item to a cell, or put one on or took it off. The server decides. */
 	TFunction<void(uint32 InstanceId, int32 X, int32 Y)> OnMoveItem;
 	TFunction<void(uint32 InstanceId, bool bOn)> OnEquipItem;
+	/** 0: take everything off, 1: put the best item of each place on, both at once (test helpers). */
+	TFunction<void(uint8 Action)> OnEquipAll;
 
 	/** Damage and armor with what is worn, shown in the top left corner. */
 	void SetStats(uint32 NewDmg, uint32 NewArmor) { Dmg = NewDmg; Armor = NewArmor; }
@@ -101,6 +103,9 @@ private:
 	/** Puts a backpack item on, or takes a worn one off. */
 	void Wear(uint32 InstanceId, bool bOn);
 	bool CanWear(uint32 InstanceId) const;
+	/** Test helpers of the inventory window: everything off, or the best item of each place on. */
+	void UnequipAll();
+	void EquipBest();
 	/** The items are about to change on the server: ask for them again until the whole list is back. */
 	void Refresh();
 	/** The item picked up with the Move button: the next tap on the grid puts it there. 0 = none. */

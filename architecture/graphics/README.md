@@ -45,7 +45,7 @@ With effects off or minimal, anything the player must react to (a danger area, a
 
 1. Write a build script in `game/unreal_export/`. It makes all three LODs in one run, within the limits below.
 2. One material and one palette texture per hero, at every LOD.
-3. Build LOD2 from the big shapes only (leave out studs, trims, straps). Reducing the full model breaks it at 700 triangles. See `build_warrior_male.py`.
+3. Build LOD2 from the big shapes only (leave out studs, trims, straps). See `build_warrior_male.py` and `hand-made-lods.md`.
 4. Things that belong to the hero (a drone, a cape) are part of the hero's mesh with their own bone, not a separate object to draw.
 
 **New effects (spells, glow, drone beam)**
@@ -64,7 +64,7 @@ Three LODs per hero, made by the build scripts in `game/unreal_export/`. Triangl
 | Warrior | 17,664 | 7,932 | 690 |
 | Medic and drone | 17,042 | 7,610 | 686 |
 
-- LOD0: 20,000 at most. LOD1: about 45% of LOD0. LOD2: about 700, for Flat and for crowds.
+- The limits for every hero are in "Model boundaries for every hero" at the end of this file; the table above is what the bodies measure today.
 - Why crowds matter: 40 heroes at LOD0 are about 600,000 triangles. At LOD2 they are about 28,000.
 
 ## How it will work in Unreal
@@ -86,8 +86,30 @@ Three LODs per hero, made by the build scripts in `game/unreal_export/`. Triangl
 
 - A hero is the head mesh plus one skeletal mesh per region (helm, armor, gloves, pants, boots, right weapon), all on Manny's skeleton and following the body through a leader pose. Basic leather (grade 0, worn by default) and grade 1 items exist per hero: `/Game/Items/<Hero>/SKM_<Hero>_<Slot>_G<grade>`.
 - Built by `game/unreal_export/build_gear.py`, imported by `import_gear.py`, applied by `HeroGear.cpp`.
-- **Open cost:** a dressed hero is about 7 skeletal mesh components. Before a crowd of 40 heroes, merge the pieces into one mesh at runtime (or LOD them to fewer pieces) and measure on the test phone. Items are LOD0 only for now.
+- **Open cost:** a dressed hero is about 7 skeletal mesh components. Before a crowd of 40 heroes, merge the pieces into one mesh at runtime (or LOD them to fewer pieces) and measure on the test phone. Every piece has 3 LODs (see "Model boundaries" below).
 
 ## Model detail dropdown (2026-12-20)
 
 The Quality tab has a "Model detail" dropdown (LOD0, LOD1, LOD2) under the preset button. It shows the model detail of the current preset (`HeroLod` in `Config/QualityPresets.ini`) and can be forced by hand, for example Flat with LOD2 changed to LOD0 to see the real hero on a phone. A forced pick applies to the own hero and the other heroes and holds until the next preset is chosen, which puts that preset's own detail back. All Rifle, Mage, Warrior and Medic pieces (head, armor, gloves, pants, boots, helm, weapon) have 3 LODs, checked in the editor on 2026-12-20. Monsters are not affected.
+
+## Model boundaries for every hero (2026-12-21)
+
+The same limits apply to Rifle, Mage, Warrior, Medic and any hero added later. Triangles are counted in Blender (build script output); the editor's `get_num_verts` counts vertices, which are about 40 to 60 % of the triangles on these models.
+
+**Shipping set (what phones and crowds use).** Limits are for the whole dressed hero, head plus helm, armor, gloves, pants, boots and weapon at the same LOD:
+
+| LOD | Dressed hero | Used by |
+|---|---|---|
+| LOD0 | 20,000 triangles at most | own hero on Medium and High |
+| LOD1 | about 45 % of LOD0 | Low, and nearer heroes in a crowd |
+| LOD2 | about 700 at most | Flat, and heroes in a crowd |
+
+**LOD2 per piece** (a total of about 700, taken from the Rifle): head 160, helm 80, armor 190, gloves 60, pants 70, boots 70, weapon 150 (a second hand item shares what is left). A piece never goes under its floor: helm 60 (dome, brim and crest), gloves 40. LOD1 and LOD2 are built by hand in the build script (`hand-made-lods.md`), not reduced by Unreal, unless a test says otherwise.
+
+**HQ test tier (the High preset only).** A high-detail look to judge the final result, not a shipping set:
+- Lives in `/Game/Items/<Hero>HQ/`, same asset names as the normal set (`SKM_<Hero>_<Slot>_G<grade>`), built with `--hq`, files `<piece>_hq.fbx`. The normal set is never overwritten. The High preset loads it (`GearSet=HQ` in `Config/QualityPresets.ini`); a piece with no HQ version falls back to the normal one.
+- Whole dressed hero at LOD0: 35,000 triangles at most, and no single piece above about 8,000. The Rifle HQ is at about 59,000 with a 30,000 triangle head: that is over this limit and is to be cut.
+- LOD0 is detail inside the same outline as the normal LOD0, so nothing pops when the LOD changes. LOD1 may be made by Unreal at about 50 %; LOD2 stays hand-made, inside the shipping LOD2 budget above.
+- Cost: the first switch to a set compiles all its pieces on the game thread and can freeze the editor for minutes when memory is low (a 4 GB estimate per piece while 4 GB was free). Load the set once after start, close the emulators, and do not switch presets right after launch.
+
+**Every model, every LOD:** same skeleton, bone names and weights as the base; same position, scale and pivot; one palette material per hero; no unweighted vertices; the outline from the game camera within about 3 cm of LOD0. Checks before saying done: triangle counts against these tables, vertex counts per LOD in the editor, and renders at LOD0, LOD1 and LOD2.

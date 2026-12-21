@@ -6,7 +6,7 @@
 // Little-endian, fixed size per message. The first byte is the message id.
 namespace GameProtocol
 {
-	constexpr uint16 Version = 18;
+	constexpr uint16 Version = 19;
 
 	constexpr uint8 WrongVersion = 1;
 	constexpr uint8 BadSession = 2;
@@ -253,6 +253,20 @@ namespace GameProtocol
 	struct FQuestRequest
 	{
 		static constexpr uint8 Id = 16;
+		uint8 Action = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint8>(Out, Action);
+			return Out;
+		}
+	};
+
+	struct FEquipAll
+	{
+		static constexpr uint8 Id = 17;
 		uint8 Action = 0;
 
 		TArray<uint8> Write() const

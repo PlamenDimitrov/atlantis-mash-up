@@ -150,6 +150,12 @@ void UServerLink::KeepPanelOnScreen()
 			Move.Y = static_cast<uint8>(Y);
 			Send(Move.Write());
 		};
+		Hud->OnEquipAll = [this](uint8 Action)
+		{
+			GameProtocol::FEquipAll All;
+			All.Action = Action;
+			Send(All.Write());
+		};
 		Hud->OnEquipItem = [this](uint32 Item, bool bOn)
 		{
 			GameProtocol::FEquipItem Equip;

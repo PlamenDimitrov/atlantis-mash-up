@@ -24,7 +24,7 @@ Rules for every LOD of a piece:
 3. **Same material and palette.** One material per hero, the palette texture, nearest filtering. Colour comes from the UV position in the palette, so keep the UV islands on the same palette colours as LOD0; the glow is palette alpha 255.
 4. **Shapes, not reductions.** Build LOD1 and LOD2 from simpler primitives (fewer segments on cylinders and spheres, boxes with bevels removed), not with a decimate modifier. Merge, do not stack: no pieces inside other pieces.
 5. **Closed outside only.** Remove faces nobody can see (inside of armor, back of plates). No holes where the body shows through. The naked region (G0) under armor stays as it is.
-6. **Budgets stay:** the whole dressed hero at LOD2 about 700 triangles (the crowd rule). If the pieces together are above that, cut the pieces the camera sees least (back, boots) first.
+6. **Limits:** per LOD and per piece, see "Model boundaries for every hero" in `README.md`. If the pieces together are above the LOD2 total, cut the pieces the camera sees least (back, boots) first.
 
 ## Export and import
 

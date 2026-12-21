@@ -388,6 +388,8 @@ public class World {
                         heroId -> items.move(heroId, move.instanceId(), move.x(), move.y()));
                 case Protocol.EquipItem equip -> changeItems(session,
                         heroId -> items.equip(heroId, equip.instanceId(), equip.on() != 0));
+                case Protocol.EquipAll all -> changeItems(session,
+                        heroId -> { if (all.action() == 0) { items.unequipAll(heroId); } else { items.equipBest(heroId); } });
                 case Protocol.UseSkill use -> useSkill(session, use);
                 case Protocol.SellItem sell -> sell(session, sell.instanceId());
                 case Protocol.QuestRequest quest -> questRequest(session, quest.action());

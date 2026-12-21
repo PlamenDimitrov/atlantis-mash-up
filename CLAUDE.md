@@ -91,8 +91,8 @@ This workflow exists because an earlier dwarf import used about 4.2 GB of 5 GB v
    "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b "game\characters\<name>\<name>.blend" --python game\unreal_export\export_for_unreal.py -- --out game\characters\<name>\SK_<Name>.fbx
    ```
    Flags: `--max-tris` (default 20000), `--max-tex` (default 1024), `--check-only`.
-3. **Budgets**: LOD0 15k-20k triangles (hero); LOD1 about 40-50% of LOD0; LOD2 about 20-25%; textures 1024 px (512 px for small parts); 1-2 materials per character.
-4. **LODs** in the Skeletal Mesh Editor: LOD1 at 50%, LOD2 at 25%. Screen-size thresholds about 0.5 (LOD1) and 0.25 (LOD2). Set a cull distance for distant monsters and players.
+3. **Limits**: triangles per LOD and per piece are in `architecture/graphics/README.md` ("Model boundaries for every hero"). Textures 1024 px (512 px for small parts); 1-2 materials per character.
+4. **LODs**: built in the build scripts and imported (`architecture/graphics/hand-made-lods.md`). Screen-size thresholds about 0.5 (LOD1) and 0.25 (LOD2). Set a cull distance for distant monsters and players.
 5. If the editor reports "Out of video memory", stop and restart the editor before continuing.
 
 When a check is run and fails, do not bypass it. The script refuses to export a model that fails, and that is intended.
@@ -102,7 +102,7 @@ When a check is run and fails, do not bypass it. The script refuses to export a 
 - `game/unreal_export/build_rifle_male.py` builds the Rifle hero, its 3 LODs, its animation clips and its one-material palette texture. `build_edelweiss.py` builds the flower. Change the script and re-run it; do not hand-edit its output.
 - Render a preview of new poses or shapes before importing, then check in Play.
 - LODs made by the script are imported from FBX into the skeletal mesh instead of being generated in the editor. Screen-size thresholds and cull distance are **not set or checked yet**.
-- **Proposed crowd rule (not yet tested with 40 heroes):** hero LOD2 about 700 triangles at most, even when that is under the 20-25% ratio. The Rifle is at 11,906 / 5,352 / 744.
+- The LOD2 and crowd limits are in `architecture/graphics/README.md` ("Model boundaries for every hero"), not tested yet with 40 heroes.
 - Palette textures: nearest filtering, no mipmaps.
 
 ### Mobs

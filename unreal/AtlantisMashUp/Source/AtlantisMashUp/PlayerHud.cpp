@@ -809,6 +809,26 @@ void FPlayerHud::Build()
 								]
 							]
 						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
+						[
+							// Test helpers: all gear off (the naked models), or the best of what the bag holds on.
+							SNew(SBox).WidthOverride(3 * 64.f + 2 * 6.f)
+							[
+								SNew(SHorizontalBox)
+								+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 2.f, 0.f)
+								[
+									SNew(SButton).IsFocusable(false).HAlign(HAlign_Center)
+									.OnClicked_Lambda([Self]() { if (TSharedPtr<FPlayerHud> Hud = Self.Pin()) { Hud->UnequipAll(); } return FReply::Handled(); })
+									[ SNew(STextBlock).Text(FText::FromString(TEXT("De-equip all"))) ]
+								]
+								+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2.f, 0.f, 0.f, 0.f)
+								[
+									SNew(SButton).IsFocusable(false).HAlign(HAlign_Center)
+									.OnClicked_Lambda([Self]() { if (TSharedPtr<FPlayerHud> Hud = Self.Pin()) { Hud->EquipBest(); } return FReply::Handled(); })
+									[ SNew(STextBlock).Text(FText::FromString(TEXT("Equip best gear"))) ]
+								]
+							]
+						]
 					]
 					+ SHorizontalBox::Slot().AutoWidth()
 					[
@@ -1074,6 +1094,26 @@ void FPlayerHud::Wear(uint32 InstanceId, bool bOn)
 	if (OnEquipItem)
 	{
 		OnEquipItem(InstanceId, bOn);
+		Refresh();
+	}
+}
+
+void FPlayerHud::UnequipAll()
+{
+	Moving = 0;
+	if (OnEquipAll)
+	{
+		OnEquipAll(0);   // one message: the server takes everything off in one step
+		Refresh();
+	}
+}
+
+void FPlayerHud::EquipBest()
+{
+	Moving = 0;
+	if (OnEquipAll)
+	{
+		OnEquipAll(1);   // one message: the server picks the best item of each place and puts them all on
 		Refresh();
 	}
 }

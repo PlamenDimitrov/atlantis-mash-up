@@ -6,7 +6,7 @@ import java.nio.ByteBuffer;
 /** Little-endian, fixed size per message. The first byte is the message id. */
 final class Protocol {
 
-    static final int VERSION = 18;
+    static final int VERSION = 19;
 
     static final int WRONG_VERSION = 1;
     static final int BAD_SESSION = 2;
@@ -14,7 +14,7 @@ final class Protocol {
     static final int REMOVED_BY_ADMIN = 4;
     static final int BAD_DATA = 5;
 
-    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, MapTravel, VaultRequest, SellItem, QuestRequest, Leave {}
+    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, MapTravel, VaultRequest, SellItem, QuestRequest, EquipAll, Leave {}
 
     record Enter(int version, long sessionKey, long heroId) implements ClientMessage {}
     record Move(int seq, int fromX, int fromY, int goalX, int goalY, int gait) implements ClientMessage {}
@@ -31,6 +31,7 @@ final class Protocol {
     record VaultRequest(long requestId, int keeperId, long instanceId, int deposit) implements ClientMessage {}
     record SellItem(long instanceId) implements ClientMessage {}
     record QuestRequest(int action) implements ClientMessage {}
+    record EquipAll(int action) implements ClientMessage {}
     record Leave() implements ClientMessage {}
 
     /** Returns null for anything that is not exactly one well-formed client message. */
@@ -56,6 +57,7 @@ final class Protocol {
             case 14 -> in.remaining() == 10 ? new VaultRequest(in.getInt() & 0xFFFFFFFFL, in.get() & 0xFF, in.getInt() & 0xFFFFFFFFL, in.get() & 0xFF) : null;
             case 15 -> in.remaining() == 4 ? new SellItem(in.getInt() & 0xFFFFFFFFL) : null;
             case 16 -> in.remaining() == 1 ? new QuestRequest(in.get() & 0xFF) : null;
+            case 17 -> in.remaining() == 1 ? new EquipAll(in.get() & 0xFF) : null;
             case 4 -> in.remaining() == 0 ? new Leave() : null;
             default -> null;
         };

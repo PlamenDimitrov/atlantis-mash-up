@@ -323,6 +323,65 @@ public class ItemService {
         }
     }
 
+    /** Takes every worn item off at once (test helper). Each goes to the first free spot; one that finds none stays on. */
+    @Transactional
+    public void unequipAll(long heroId) {
+        lockInventory(heroId);
+        for (Row worn : rows(heroId)) {
+            if (!worn.equipped()) {
+                continue;
+            }
+            List<Row> rows = rows(heroId);
+            int[] spot = freeSpot(rows, worn.id(), worn.width(), worn.height());
+            if (spot != null) {
+                db.sql("UPDATE item_instance SET equipped = false, x = ?, y = ? WHERE id = ?")
+                        .params(spot[0], spot[1], worn.id()).update();
+            }
+        }
+    }
+
+    private record Candidate(long id, boolean equipped, boolean rare, Slot slot, int grade, int power) {}
+
+    /**
+     * Puts the best item of every place on at once (test helper): the highest grade, then the most damage plus armor
+     * (a rare counts one and a half times). What is worn stays on a tie. Only items of the hero's class.
+     */
+    @Transactional
+    public void equipBest(long heroId) {
+        lockInventory(heroId);
+        String cls = heroClass(heroId).name();
+        List<Candidate> all = db.sql("""
+                SELECT n.id, n.equipped, n.rare, i.slot, i.grade, i.dmg + i.armor AS power
+                FROM item_instance n JOIN item i ON i.id = n.item_id
+                WHERE n.hero_id = ? AND NOT n.stored AND i.grade > 0 AND i.slot <> 'POTION'
+                  AND (i.hero_class IS NULL OR i.hero_class = ?)""")
+                .params(heroId, cls).query((rs, k) -> new Candidate(rs.getLong("id"), rs.getBoolean("equipped"),
+                        rs.getBoolean("rare"), Slot.valueOf(rs.getString("slot")), rs.getInt("grade"), rs.getInt("power"))).list();
+        java.util.Map<Slot, Candidate> best = new java.util.EnumMap<>(Slot.class);
+        for (Candidate c : all) {
+            Candidate now = best.get(c.slot());
+            if (now == null || better(c, now)) {
+                best.put(c.slot(), c);
+            }
+        }
+        for (Candidate pick : best.values()) {
+            if (!pick.equipped()) {
+                equip(heroId, pick.id(), true);
+            }
+        }
+    }
+
+    private static boolean better(Candidate a, Candidate b) {
+        int pa = a.power() * (a.rare() ? 3 : 2), pb = b.power() * (b.rare() ? 3 : 2);
+        if (a.grade() != b.grade()) {
+            return a.grade() > b.grade();
+        }
+        if (pa != pb) {
+            return pa > pb;
+        }
+        return a.equipped() && !b.equipped();
+    }
+
     /** Takes a worn item off: it goes to the first free spot, or the call fails when the grid has no room. */
     private void putBack(long heroId, long instanceId) {
         List<Row> rows = rows(heroId);
