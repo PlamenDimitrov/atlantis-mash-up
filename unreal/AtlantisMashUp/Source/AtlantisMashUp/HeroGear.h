@@ -40,11 +40,22 @@ public:
 	 */
 	static void SetSwimming(APawn& Pawn, bool bSwimming);
 
+	/**
+	 * The high detail Rifle gear (/Game/Items/RifleHQ, a test of the final look) instead of the normal one. The High quality
+	 * preset asks for it (GearSet=HQ in Config/QualityPresets.ini). Returns whether it changed.
+	 */
+	static bool SetHighDetail(bool bOn);
+	/** Dresses the hero again with what it already wears, after SetHighDetail changed. */
+	static void Refit(APawn& Pawn);
+
 private:
 	UPROPERTY(Transient)
 	TSubclassOf<UAnimInstance> LandAnim;
 
 	void Apply(APawn& Pawn, uint8 HeroClass, uint32 Gear);
+	uint8 WornClass = 0, WornRare = 0;   // what it was last dressed with, for Refit
+	uint32 WornGear = 0;
+	bool bDressed = false;
 	/** Puts the thin glow over the worn pieces that are rare (one bit a place, as in Gear). */
 	void Glow(uint8 Rare);
 	/** Shows or removes the belt holster with the revolver in it. */

@@ -53,15 +53,18 @@ def make_material(name, rgba):
     return mat
 
 
+PRIMITIVE_DETAIL = 1
+
+
 def add_part(kind, name, loc, scale=(1, 1, 1), rot=(0, 0, 0), **kwargs):
     if kind == "sphere":
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, location=loc, rotation=rot, **kwargs)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12 * PRIMITIVE_DETAIL, ring_count=8 * PRIMITIVE_DETAIL, location=loc, rotation=rot, **kwargs)
     elif kind == "cylinder":
         bpy.ops.mesh.primitive_cylinder_add(vertices=10, location=loc, rotation=rot, **kwargs)
     elif kind == "cone":
         bpy.ops.mesh.primitive_cone_add(vertices=10, location=loc, rotation=rot, **kwargs)
     elif kind == "torus":
-        bpy.ops.mesh.primitive_torus_add(major_segments=16, minor_segments=6, location=loc, rotation=rot, **kwargs)
+        bpy.ops.mesh.primitive_torus_add(major_segments=16 * PRIMITIVE_DETAIL, minor_segments=6 + 2 * (PRIMITIVE_DETAIL - 1), location=loc, rotation=rot, **kwargs)
     elif kind == "cube":
         bpy.ops.mesh.primitive_cube_add(location=loc, rotation=rot, **kwargs)
     obj = bpy.context.active_object

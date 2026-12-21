@@ -27,11 +27,51 @@ def asset_name(folder, item):
     return f"SKM_{folder}_{slot.capitalize()}_{grade.upper()}"
 
 
-def import_item(path, folder, name, material):
+def set_screen_size(editor, mesh, lod, size):
+    properties = dict(editor.get_lod_properties(mesh, lod))
+    properties["ScreenSize"] = f"(Default={size:.6f})"
+    editor.set_lod_properties(mesh, lod, properties)
+
+
+def build_hq_lods(editor, mesh, lod2_file):
+    # Create or replace LOD1 alone, then import the unchanged authored LOD2.
+    while editor.get_lod_count(mesh) > 1:
+        editor.remove_lod(mesh, editor.get_lod_count(mesh) - 1)
+    if not editor.regenerate_lod(mesh, 2, False, False):
+        raise RuntimeError(f"Unable to create HQ LOD1 for {mesh.get_name()}")
+    reduction = dict(editor.get_lod_properties(mesh, 1))
+    reduction["ReductionSettings"] = (
+        "(BaseLOD=0,TerminationCriterion=SMTC_NumOfTriangles,"
+        "NumOfTrianglesPercentage=0.500000,NumOfVertPercentage=1.000000,"
+        "MaxNumOfTriangles=4294967295,MaxNumOfVerts=4294967295)"
+    )
+    reduction["ScreenSize"] = "(Default=0.500000)"
+    editor.set_lod_properties(mesh, 1, reduction)
+    if not editor.regenerate_lod(mesh, 2, False, False):
+        raise RuntimeError(f"Unable to reduce HQ LOD1 for {mesh.get_name()}")
+    if editor.import_lod(mesh, 2, lod2_file) != 2:
+        raise RuntimeError(f"Unable to import authored LOD2 for {mesh.get_name()}")
+    set_screen_size(editor, mesh, 2, 0.25)
+
+
+def assign_palette(mesh, material):
+    # FBX LODs can have different imported slot names. Every section still
+    # uses the same palette material, including slots added during import.
+    slots = [copy.copy(slot) for slot in mesh.materials]
+    for slot in slots:
+        slot.material_interface = material
+    mesh.set_editor_property("materials", slots)
+
+
+def import_item(path, folder, name, material, hq=False, hq_in_place=False):
     lod_files = [f"{os.path.splitext(path)[0]}_lod{i}.fbx" for i in (1, 2)]
     custom_lods = any(os.path.isfile(file) for file in lod_files)
     if (custom_lods or folder == "Rifle") and not all(os.path.isfile(file) for file in lod_files):
         raise RuntimeError(f"{name} needs both authored LOD files")
+    destination = "RifleHQ" if hq and not hq_in_place else folder
+    source = f"{os.path.splitext(path)[0]}_hq.fbx" if hq else path
+    if not os.path.isfile(source):
+        raise RuntimeError(f"Missing {source}")
     ui = unreal.FbxImportUI()
     ui.set_editor_property("import_mesh", True)
     ui.set_editor_property("import_as_skeletal", True)
@@ -42,34 +82,29 @@ def import_item(path, folder, name, material):
     ui.set_editor_property("import_animations", False)
     ui.set_editor_property("skeleton", unreal.load_asset(SKELETON))
     task = unreal.AssetImportTask()
-    task.set_editor_property("filename", path)
-    task.set_editor_property("destination_path", f"/Game/Items/{folder}")
+    task.set_editor_property("filename", source)
+    task.set_editor_property("destination_path", f"/Game/Items/{destination}")
     task.set_editor_property("destination_name", name)
     task.set_editor_property("replace_existing", True)
     task.set_editor_property("automated", True)
     task.set_editor_property("save", False)
     task.set_editor_property("options", ui)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    mesh = unreal.load_asset(f"/Game/Items/{folder}/{name}")
+    mesh = unreal.load_asset(f"/Game/Items/{destination}/{name}")
     if not task.imported_object_paths or mesh is None:
-        raise RuntimeError(f"Unable to import {path}")
+        raise RuntimeError(f"Unable to import {source}")
     mat = unreal.load_asset(material)
-    slots = []
-    for existing in mesh.materials:
-        slot = copy.copy(existing)
-        slot.set_editor_property("material_interface", mat)
-        slots.append(slot)
-    mesh.set_editor_property("materials", slots)
     editor = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
-    if custom_lods:
+    if hq:
+        build_hq_lods(editor, mesh, lod_files[1])
+    elif custom_lods:
         for lod, (file, screen) in enumerate(zip(lod_files, (0.50, 0.25)), start=1):
             if editor.import_lod(mesh, lod, file) != lod:
                 raise RuntimeError(f"Unable to import {file} into {name}")
-            properties = dict(editor.get_lod_properties(mesh, lod))
-            properties["ScreenSize"] = f"(Default={screen:.6f})"
-            editor.set_lod_properties(mesh, lod, properties)
+            set_screen_size(editor, mesh, lod, screen)
     else:
         editor.regenerate_lod(mesh, 3, False, False)
+    assign_palette(mesh, mat)
     if not unreal.EditorAssetLibrary.save_loaded_asset(mesh):
         raise RuntimeError(f"Unable to save {name}")
     counts = [editor.get_num_verts(mesh, lod) for lod in range(editor.get_lod_count(mesh))]
@@ -105,14 +140,20 @@ def gear_material(src, prefix, folder, material):
 
 
 done = []
+hq = globals().get("RIFLE_HQ", False)
+hq_in_place = globals().get("RIFLE_HQ_IN_PLACE", False)
 for src, prefix, folder, material in HEROES:
+    if hq and src != "rifle":
+        continue
     if "ONLY" in globals() and src != ONLY:
         continue
-    material = gear_material(src, prefix, folder, material)
+    current_material = f"/Game/Items/{folder}/M_{folder}_Gear"
+    material = (current_material if hq and unreal.EditorAssetLibrary.does_asset_exist(current_material)
+                else gear_material(src, prefix, folder, material))
     pattern = os.path.join(REPO, "game", "characters", src, "gear", f"{prefix}_*.fbx")
     for fbx in sorted(glob.glob(pattern)):
         item = os.path.basename(fbx)[len(prefix) + 1:-4]
-        if re.search(r"_lod[0-9]+$", item):
+        if re.search(r"(?:_lod[0-9]+|_hq)$", item):
             continue
-        done.append(import_item(fbx, folder, asset_name(folder, item), material))
+        done.append(import_item(fbx, folder, asset_name(folder, item), material, hq, hq_in_place))
 str(done)

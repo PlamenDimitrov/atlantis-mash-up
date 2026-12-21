@@ -61,6 +61,7 @@ def raw(name, verts, faces):
 
 
 def loft(name, rings, seg=12):
+    seg *= base.PRIMITIVE_DETAIL
     verts, faces = [], []
     for c, u, v in rings:
         for i in range(seg):
@@ -103,7 +104,7 @@ def box(name, loc, half, bevel=0.012):
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     mod = obj.modifiers.new("Bevel", "BEVEL")
     mod.width = min(bevel, min(half) * 0.6)
-    mod.segments = 2
+    mod.segments = 2 + (base.PRIMITIVE_DETAIL - 1)
     bpy.ops.object.modifier_apply(modifier=mod.name)
     return obj
 
@@ -340,6 +341,10 @@ def warrior_helm():
 
 
 def main():
+    hq = "--hq" in sys.argv
+    if hq and HERO != "rifle":
+        raise ValueError("--hq is available for Rifle gear")
+    base.PRIMITIVE_DETAIL = 2 if hq else 1
     base.clear_scene()
     parts = hero.build_parts()
     old = mt.old_joints()
@@ -347,6 +352,9 @@ def main():
     if HERO == "rifle":
         from rifle_gear_skin import build
         parts, rifle_starter = build(sys.modules[__name__], parts, old)
+        if hq:
+            from rifle_gear_hq import detail
+            parts, rifle_starter = detail(sys.modules[__name__], parts, rifle_starter, old)
     if HERO == "warrior":
         parts += warrior_helm()
     if HERO == "medic":
@@ -362,7 +370,7 @@ def main():
     skin, cloth, trim = colour("skin"), colour("g0_leather"), colour("g0_trim")
     extra = rifle_starter if rifle_starter is not None else naked_parts(old, parts, skin, cloth, trim)
     variants = [(0, parts, extra)]
-    if HERO == "rifle":
+    if HERO == "rifle" and not hq:
         from rifle_gear_lods import build as build_lod
         variants.extend((lod, *build_lod(sys.modules[__name__], old, lod, parts)) for lod in (1, 2))
     for lod, equipped, starter in variants[1:]:
@@ -411,7 +419,7 @@ def main():
     for obj, col, target in fitted:
         lod, bone, is_starter = input_parts[id(obj)]
         r = region(bone, target, obj.name)
-        suffix = f"_lod{lod}" if lod else ""
+        suffix = "_hq" if hq else f"_lod{lod}" if lod else ""
         if not is_starter:
             name = r if r == "head" else f"{r}_g1"
             groups.setdefault(name + suffix, []).append((obj, col, target))

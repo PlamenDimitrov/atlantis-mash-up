@@ -42,7 +42,8 @@ base.PALETTE_PATH = os.path.join(OUT_DIR, NAME + "_manny_palette.png")
 
 # Where Manny holds things, read from his animations, in his rest pose (Blender axes: front -Y, left +X).
 GRIP_OFFSET = Vector((-0.0189, -0.0383, -0.0605))           # grip point from the right wrist
-HOLD = {"rifle": ((-0.4133, -0.4374, -0.7986), (0.3043, -0.893, 0.3316)),     # muzzle, top
+# Tilt around the grip so the hanging barrel clears the right leg in locomotion.
+HOLD = {"rifle": ((-0.61, -0.7832624, -0.12), (0.3043, -0.893, 0.3316)),     # muzzle, top
         # Not read from animations. The mage's staff stands upright at her side (butt near the ground, orb above
         # the head), the medic's wand points forward and up. The warrior's sword is worked out from his idle, walk and jog
         # clips: it points forward and outward in them, so it never crosses his legs.

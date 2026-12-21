@@ -3,6 +3,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/Pawn.h"
+#include "HeroGear.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
@@ -75,6 +76,7 @@ void FQualityPreset::ApplySettings()
 	ForcedLod = INDEX_NONE;            // a new preset puts its own model detail back
 	Problem.Reset();
 	HeroLod = CrowdFrom = CrowdLod = 0;
+	bool bHighGear = false;
 	FConfigFile File;
 	File.Read(FPaths::ProjectConfigDir() / TEXT("QualityPresets.ini"));
 	const FConfigSection* Section = File.FindSection(Names[Preset]);
@@ -91,6 +93,7 @@ void FQualityPreset::ApplySettings()
 			if (Name == TEXT("HeroLod")) { HeroLod = FMath::Max(FCString::Atoi(*Value), 0); }
 			else if (Name == TEXT("CrowdFrom")) { CrowdFrom = FCString::Atoi(*Value); }
 			else if (Name == TEXT("CrowdLod")) { CrowdLod = FMath::Max(FCString::Atoi(*Value), 0); }
+			else if (Name == TEXT("GearSet")) { bHighGear = Value.Equals(TEXT("HQ"), ESearchCase::IgnoreCase); }
 			else if (IConsoleVariable* Variable = IConsoleManager::Get().FindConsoleVariable(*Name))
 			{
 				if (!Before.Contains(Name))
@@ -115,6 +118,7 @@ void FQualityPreset::ApplySettings()
 			Variable->Set(*Old.Value, ECVF_SetByCode);
 		}
 	}
+	bGearChanged = UHeroGear::SetHighDetail(bHighGear);
 }
 
 void FQualityPreset::Cycle(APawn* Hero, const TArray<APawn*>& Others)
@@ -143,6 +147,15 @@ void FQualityPreset::Refresh(APawn* Hero, const TArray<APawn*>& Others)
 	{
 		ApplySettings();
 		Signature.Reset();
+		if (bGearChanged)
+		{
+			bGearChanged = false;
+			for (APawn* Other : Others)
+			{
+				if (Other) { UHeroGear::Refit(*Other); }
+			}
+			if (Hero) { UHeroGear::Refit(*Hero); }
+		}
 	}
 	if (!Hero)
 	{

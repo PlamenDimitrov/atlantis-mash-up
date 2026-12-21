@@ -44,6 +44,7 @@ private:
 	FString Signature;                 // preset and visible meshes, as last applied
 	int32 HeroLod = 0, CrowdFrom = 0, CrowdLod = 0;
 	int32 ForcedLod = INDEX_NONE;      // picked by hand, or none
+	bool bGearChanged = false;         // the preset switched the Rifle gear set; the heroes are dressed again
 	int32 ShownLod = 0;                // what is asked of every hero now
 	int32 OtherCount = 0, OtherLod = 0;
 	TArray<TWeakObjectPtr<APawn>> Shown;   // the other heroes, as last applied

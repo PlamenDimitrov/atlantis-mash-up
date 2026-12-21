@@ -18,8 +18,17 @@ namespace
 	const FSlot SlotList[] = { { TEXT("Helm"), false }, { TEXT("Armor"), true }, { TEXT("Gloves"), true },
 		{ TEXT("Pants"), true }, { TEXT("Boots"), true }, { TEXT("Weapon"), false }, { TEXT("Offhand"), false } };
 
+	bool bHighDetail = false;
+
 	USkeletalMesh* Find(const FString& Folder, const FString& Name)
 	{
+		if (bHighDetail && Folder == TEXT("Rifle"))
+		{
+			if (USkeletalMesh* Better = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/RifleHQ/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet))
+			{
+				return Better;
+			}
+		}
 		return LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/%s/%s.%s"), *Folder, *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
 }
@@ -36,8 +45,28 @@ void UHeroGear::Dress(APawn& Pawn, uint8 HeroClass, uint32 Worn, uint8 Rare)
 		Gear = NewObject<UHeroGear>(&Pawn, TEXT("HeroGear"));
 		Gear->RegisterComponent();
 	}
+	Gear->WornClass = HeroClass;
+	Gear->WornGear = Worn;
+	Gear->WornRare = Rare;
+	Gear->bDressed = true;
 	Gear->Apply(Pawn, HeroClass, Worn);
 	Gear->Glow(Rare);
+}
+
+bool UHeroGear::SetHighDetail(bool bOn)
+{
+	const bool bChanged = bHighDetail != bOn;
+	bHighDetail = bOn;
+	return bChanged;
+}
+
+void UHeroGear::Refit(APawn& Pawn)
+{
+	const UHeroGear* Gear = Pawn.FindComponentByClass<UHeroGear>();
+	if (Gear && Gear->bDressed)
+	{
+		Dress(Pawn, Gear->WornClass, Gear->WornGear, Gear->WornRare);
+	}
 }
 
 void UHeroGear::Glow(uint8 Rare)
@@ -165,7 +194,16 @@ void UHeroGear::Belt(APawn& Pawn, bool bWorn)
 			Component->SetGenerateOverlapEvents(false);
 			Component->SetCanEverAffectNavigation(false);
 			Component->RegisterComponent();
-			Component->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/Rifle/%s.%s"), Name, Name)));
+		}
+		if (Component && bWorn)
+		{
+			UStaticMesh* Mesh = bHighDetail ? LoadObject<UStaticMesh>(nullptr,
+				*FString::Printf(TEXT("/Game/Items/RifleHQ/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+			if (!Mesh)
+			{
+				Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/Rifle/%s.%s"), Name, Name));
+			}
+			Component->SetStaticMesh(Mesh);
 		}
 		if (Component)
 		{
