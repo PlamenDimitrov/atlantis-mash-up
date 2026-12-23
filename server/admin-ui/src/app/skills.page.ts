@@ -13,7 +13,7 @@ import { AdminApi, Skill } from './admin-api';
           <table class="heroes">
             <thead>
               <tr>
-                <th>Skill</th><th>Class</th><th>Rank</th><th>Cooldown</th><th>Damage</th><th>Cast range</th><th>Radius</th><th>Learned by</th>
+                <th>Skill</th><th>Class</th><th>Type</th><th>Rank</th><th>Cooldown</th><th>Damage</th><th>Cast range</th><th>Radius</th><th>Bounces</th><th>Learned by</th>
               </tr>
             </thead>
             <tbody>
@@ -22,21 +22,23 @@ import { AdminApi, Skill } from './admin-api';
                   <tr>
                     <td><strong>{{ s.name }}</strong><br /><small>{{ s.id }} · {{ s.code }}</small></td>
                     <td>{{ s.heroClass.toLowerCase() }}</td>
+                    <td>{{ s.kind.toLowerCase() }}</td>
                     <td>{{ r.rank }}</td>
-                    <td>{{ r.cooldownMs / 1000 }} s</td>
+                    <td>{{ r.cooldownMs ? r.cooldownMs / 1000 + ' s' : '—' }}</td>
                     <td>× {{ r.damageMultiplier }}</td>
-                    <td>{{ r.castRangeCentitiles / 100 }} tiles</td>
+                    <td>{{ r.castRangeCentitiles ? r.castRangeCentitiles / 100 + ' tiles' : '—' }}</td>
                     <td>{{ r.effectRadiusCentitiles / 100 }} tiles</td>
+                    <td>{{ r.bounces ? r.bounces + ' at ' + r.bouncePercent + ' %' : '—' }}</td>
                     <td>{{ r.heroes.join(', ') || '—' }}</td>
                   </tr>
                 }
               } @empty {
-                <tr><td colspan="8" class="hint">No skills.</td></tr>
+                <tr><td colspan="10" class="hint">No skills.</td></tr>
               }
             </tbody>
           </table>
         </div>
-        <p class="hint">These numbers are placeholders and the game does not use them yet: the grenade still does 5000 damage with no cooldown.</p>
+        <p class="hint">First guesses. Active skills are pressed; passive ones work by themselves: Weapon Bounce goes off on every normal hit that lands. The grenade does a flat 5000 damage whatever its multiplier says.</p>
       </section>
     </main>
   `,

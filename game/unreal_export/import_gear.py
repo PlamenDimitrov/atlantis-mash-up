@@ -33,7 +33,7 @@ def set_screen_size(editor, mesh, lod, size):
     editor.set_lod_properties(mesh, lod, properties)
 
 
-def build_hq_lods(editor, mesh, lod2_file):
+def build_hq_lods(editor, mesh, lod2_file, keep=0.5):
     # Create or replace LOD1 alone, then import the unchanged authored LOD2.
     while editor.get_lod_count(mesh) > 1:
         editor.remove_lod(mesh, editor.get_lod_count(mesh) - 1)
@@ -42,7 +42,7 @@ def build_hq_lods(editor, mesh, lod2_file):
     reduction = dict(editor.get_lod_properties(mesh, 1))
     reduction["ReductionSettings"] = (
         "(BaseLOD=0,TerminationCriterion=SMTC_NumOfTriangles,"
-        "NumOfTrianglesPercentage=0.500000,NumOfVertPercentage=1.000000,"
+        f"NumOfTrianglesPercentage={keep:.6f},NumOfVertPercentage=1.000000,"
         "MaxNumOfTriangles=4294967295,MaxNumOfVerts=4294967295)"
     )
     reduction["ScreenSize"] = "(Default=0.500000)"
@@ -154,6 +154,9 @@ for src, prefix, folder, material in HEROES:
     for fbx in sorted(glob.glob(pattern)):
         item = os.path.basename(fbx)[len(prefix) + 1:-4]
         if re.search(r"(?:_lod[0-9]+|_hq)$", item):
+            continue
+        # the water rifle is fitted and imported on its own, and is the HQ G1 weapon: nothing here may replace it
+        if item == "water_rifle" or (hq and item == "weapon_g1"):
             continue
         done.append(import_item(fbx, folder, asset_name(folder, item), material, hq, hq_in_place))
 str(done)

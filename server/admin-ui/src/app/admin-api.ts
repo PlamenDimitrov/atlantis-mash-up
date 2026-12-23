@@ -4,6 +4,9 @@ import { Injectable, inject } from '@angular/core';
 export interface GameMap {
   id: number;
   name: string;
+  firstLevel: number;
+  /** It has a walk map; without one it is only planned. */
+  land: boolean;
 }
 
 export interface Meta {
@@ -35,6 +38,10 @@ export interface Stats {
   strength: number;
   agility: number;
   energy: number;
+  /** Percent. */
+  doubleChance: number;
+  trueStrikeChance: number;
+  fatalChance: number;
 }
 
 export interface Hero extends NewHero, Stats {
@@ -42,9 +49,12 @@ export interface Hero extends NewHero, Stats {
   slot: number;
   /** null when not in the world, else the transport in use. */
   online: string | null;
+  /** Upgrade stones monsters gave it today, and the most they give in a day. */
+  stonesToday: number;
+  stonesADay: number;
 }
 
-export type Slot = 'HELM' | 'ARMOR' | 'GLOVES' | 'PANTS' | 'BOOTS' | 'WEAPON' | 'OFFHAND' | 'POTION';
+export type Slot = 'HELM' | 'ARMOR' | 'GLOVES' | 'PANTS' | 'BOOTS' | 'WEAPON' | 'OFFHAND' | 'POTION' | 'UPGRADE';
 
 export interface Item {
   id: number;
@@ -69,6 +79,11 @@ export interface Carried {
   id: number;
   itemId: number;
   equipped: boolean;
+  /** Worn in the second hand: the Warrior's second sword. */
+  secondHand?: boolean;
+  rare: boolean;
+  /** The upgrade level, shown as +N. */
+  plus: number;
   quantity: number;
   /** Top left cell in the inventory grid; null while worn. */
   x: number | null;
@@ -82,6 +97,9 @@ export interface SkillRank {
   /** Hundredths of a tile. */
   castRangeCentitiles: number;
   effectRadiusCentitiles: number;
+  bounces: number;
+  /** What a bounce does of a normal hit. */
+  bouncePercent: number;
   heroes: string[];
 }
 
@@ -90,6 +108,7 @@ export interface Skill {
   code: string;
   name: string;
   heroClass: string;
+  kind: 'ACTIVE' | 'PASSIVE';
   ranks: SkillRank[];
 }
 
@@ -116,6 +135,8 @@ export interface Mob {
   alive: number;
   goldMax: number;
   expReward: number;
+  /** 0 mob, 1 elite, 2 boss. */
+  tier: number;
 }
 
 /** Somebody on a map: a player ("ONLINE"), a "BOT", or a hero nobody plays ("OFFLINE"). */
@@ -127,6 +148,14 @@ export interface Figure {
   x: number;
   y: number;
   kind: 'ONLINE' | 'BOT' | 'OFFLINE';
+}
+
+/** One place where monsters stand: tier 0 mob, 1 elite, 2 boss. */
+export interface MobSpot {
+  mapId: number;
+  x: number;
+  y: number;
+  tier: number;
 }
 
 export interface MobFigure {
@@ -166,7 +195,7 @@ export class AdminApi {
     this.http.put<void>(`${this.base}/characters/${id}/position`, to);
   skills = () => this.http.get<Skill[]>(`${this.base}/skills`);
   mobs = () => this.http.get<Mob[]>(`${this.base}/mobs`);
-  world = (mapId: number) => this.http.get<{ heroes: Figure[]; mobs: MobFigure[] }>(`${this.base}/world?mapId=${mapId}`);
+  world = (mapId: number) => this.http.get<{ heroes: Figure[]; mobs: MobFigure[]; spots: MobSpot[] }>(`${this.base}/world?mapId=${mapId}`);
   walkmap = (mapId: number) => this.http.get(`${this.base}/maps/${mapId}/walkmap`, { responseType: 'arraybuffer' });
   bots = () => this.http.get<Hero[]>(`${this.base}/bots`);
   addBots = (count: number, mapId: number | null) =>
@@ -183,10 +212,11 @@ export class AdminApi {
   thumbUrl = (item: Item) => `${this.base}/items/${item.id}/thumb?v=${item.imageVersion}`;
   imageUrl = (item: Item) => `${this.base}/items/${item.id}/image?v=${item.imageVersion}`;
   carried = (heroId: number) => this.http.get<Carried[]>(`${this.base}/characters/${heroId}/items`);
+  resetStones = (heroId: number) => this.http.post<void>(`${this.base}/characters/${heroId}/reset-stones`, {});
   resetHero = (heroId: number) => this.http.post<void>(`${this.base}/characters/${heroId}/reset`, {});
 
-  give = (heroId: number, itemId: number, rare = false) =>
-    this.http.post<void>(`${this.base}/characters/${heroId}/items`, { itemId, rare });
+  give = (heroId: number, itemId: number, rare = false, count = 1) =>
+    this.http.post<void>(`${this.base}/characters/${heroId}/items`, { itemId, rare, count });
   take = (heroId: number, instanceId: number) =>
     this.http.delete<void>(`${this.base}/characters/${heroId}/items/${instanceId}`);
   move = (heroId: number, instanceId: number, x: number, y: number) =>

@@ -3,6 +3,7 @@ import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@a
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
+import { AboutPage } from './about.page';
 import { MapPage } from './map.page';
 import { MobsPage } from './mobs.page';
 import { NetworkPage } from './network.page';
@@ -11,7 +12,7 @@ import { AdminApi, Carried, Hero, Item, Meta, NewHero, Slot, User } from './admi
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, MobsPage, MapPage, SkillsPage, NetworkPage],
+  imports: [FormsModule, MobsPage, MapPage, SkillsPage, NetworkPage, AboutPage],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './app.html',
   host: { '(document:keydown.escape)': 'closeModal()' },
@@ -20,8 +21,8 @@ export class App {
   private readonly api = inject(AdminApi);
   private readonly router = inject(Router);
 
-  readonly tab = signal<'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills' | 'network'>('users');
-  readonly slots: Slot[] = ['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND', 'POTION'];
+  readonly tab = signal<'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills' | 'network' | 'about'>('users');
+  readonly slots: Slot[] = ['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND', 'POTION', 'UPGRADE'];
   readonly bots = signal<Hero[]>([]);
   /** Ids of the ticked bots. */
   readonly ticked = signal<ReadonlySet<number>>(new Set());
@@ -52,11 +53,11 @@ export class App {
     () => this.meta().maxHeroes - (this.selected()?.heroes.length ?? 0),
   );
 
-  show(tab: 'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills' | 'network'): void {
+  show(tab: 'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills' | 'network' | 'about'): void {
     void this.router.navigate([tab]);
   }
 
-  private applyTab(tab: 'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills' | 'network'): void {
+  private applyTab(tab: 'users' | 'bots' | 'items' | 'mobs' | 'map' | 'skills' | 'network' | 'about'): void {
     this.tab.set(tab);
     this.confirming.set('');
     this.message.set(null);
@@ -127,7 +128,7 @@ export class App {
   private apply(): void {
     const root = this.router.parseUrl(this.router.url).root.children['primary'];
     const part = root?.segments.map((x) => x.path) ?? [];
-    const tab = part[0] === 'bots' || part[0] === 'items' || part[0] === 'mobs' || part[0] === 'map' || part[0] === 'skills' || part[0] === 'network' ? part[0] : 'users';
+    const tab = part[0] === 'bots' || part[0] === 'items' || part[0] === 'mobs' || part[0] === 'map' || part[0] === 'skills' || part[0] === 'network' || part[0] === 'about' ? part[0] : 'users';
     const number = (text: string | undefined) => (text && /^\d+$/.test(text) ? Number(text) : null);
     if (this.tab() !== tab) this.applyTab(tab);
     if (tab === 'items') {
@@ -161,6 +162,16 @@ export class App {
 
   title(heroClass: string | null): string {
     return heroClass ? heroClass.charAt(0) + heroClass.slice(1).toLowerCase() : 'Every class';
+  }
+
+  /** The category of an item as shown: the upgrade stones are "Upgrades". */
+  slotName(slot: Slot): string {
+    return slot === 'UPGRADE' ? 'Upgrades' : this.title(slot);
+  }
+
+  /** Potions and stones: several lie in one stack. */
+  stacks(slot: Slot): boolean {
+    return slot === 'POTION' || slot === 'UPGRADE';
   }
 
   openUser(id: number): void {
@@ -287,9 +298,9 @@ export class App {
   saveHero(): Promise<void> {
     const hero = this.editHero();
     if (!hero) return Promise.resolve();
-    const { mapId, tileX, tileY, level, maxHp, hp, maxMana, mana, strength, agility, energy } = hero;
+    const { mapId, tileX, tileY, level, maxHp, hp, maxMana, mana, strength, agility, energy, doubleChance, trueStrikeChance, fatalChance } = hero;
     return this.run(async () => {
-      await firstValueFrom(this.api.setStats(hero.id, { level, maxHp, hp, maxMana, mana, strength, agility, energy }));
+      await firstValueFrom(this.api.setStats(hero.id, { level, maxHp, hp, maxMana, mana, strength, agility, energy, doubleChance, trueStrikeChance, fatalChance }));
       await firstValueFrom(this.api.moveHero(hero.id, { mapId, tileX, tileY, level }));
       await this.load();
       this.message.set({ text: `${hero.name} saved`, error: false });
@@ -310,6 +321,13 @@ export class App {
     }
   }
 
+  resetStones(hero: Hero): Promise<void> {
+    return this.run(async () => {
+      await firstValueFrom(this.api.resetStones(hero.id));
+      hero.stonesToday = 0;
+    });
+  }
+
   deleteHero(hero: Hero): void {
     if (this.confirmed('hero' + hero.id)) {
       void this.change(`Character ${hero.name} deleted`, this.api.deleteHero(hero.id)).then(() => this.closeModal());
@@ -321,13 +339,21 @@ export class App {
   readonly openHeroId = signal<number | null>(null);
   readonly carried = signal<Carried[]>([]);
   giveId: number | null = null;
+  giveCount = 1;
+
+  /** The chosen item to give is one that stacks. */
+  giveStacks(): boolean {
+    const item = this.items().find((i) => i.id === this.giveId);
+    return !!item && this.stacks(item.slot);
+  }
+
 
   /** The item list of the opened hero, with what is worn first. */
   readonly inventory = computed(() => {
     const byId = new Map(this.items().map((i) => [i.id, i]));
     return this.carried()
       .map((c) => ({ ...c, item: byId.get(c.itemId) }))
-      .filter((c): c is { id: number; itemId: number; equipped: boolean; quantity: number; x: number | null; y: number | null; item: Item } => !!c.item)
+      .filter((c): c is Carried & { item: Item } => !!c.item)
       .sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.item.slot.localeCompare(b.item.slot));
   });
 
@@ -344,7 +370,7 @@ export class App {
   ];
 
   wornIn(slot: Slot) {
-    return this.worn().find((e) => e.item.slot === slot) ?? null;
+    return this.worn().find((e) => (e.secondHand ? 'OFFHAND' : e.item.slot) === slot) ?? null;
   }
   /** What lies in the grid. */
   readonly pack = computed(() => this.inventory().filter((e) => !e.equipped && e.x !== null));
@@ -380,7 +406,7 @@ export class App {
     const id = this.giveId;
     if (id == null) return Promise.resolve();
     return this.run(async () => {
-      await firstValueFrom(this.api.give(hero.id, id, rare));
+      await firstValueFrom(this.api.give(hero.id, id, rare, this.giveStacks() ? this.giveCount : 1));
       this.giveId = null;
       await this.loadCarried(hero.id);
     });
@@ -516,6 +542,11 @@ export class App {
   }
 
   private emptyHero(): NewHero {
-    return { name: '', heroClass: 'RIFLE', mapId: 1, tileX: 128, tileY: 128, level: 1 };
+    return { name: '', heroClass: 'RIFLE', ...this.startOf('RIFLE'), level: 1 };
+  }
+
+  /** Where a class starts: Rifle and Mage at the fountain of Water City, Warrior and Medic at the one of Land City. */
+  startOf(heroClass: string): { mapId: number; tileX: number; tileY: number } {
+    return heroClass === 'RIFLE' || heroClass === 'MAGE' ? { mapId: 2, tileX: 43, tileY: 46 } : { mapId: 1, tileX: 209, tileY: 54 };
   }
 }

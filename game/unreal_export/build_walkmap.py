@@ -173,6 +173,11 @@ def build_watercity1(cfg):
     return reach, safe, lost
 
 
+# picture pixels: along the colonnade, round the temple, the back edge, then the cliff edge
+SCYLLA_ISLAND = [(49, 195), (60, 187), (81, 180), (91, 194), (132, 177), (134, 160), (140, 162), (170, 176), (190, 185), (215, 200), (214, 215),
+                 (193, 228), (217, 240), (190, 246), (170, 240), (130, 240), (89, 235), (50, 211)]
+
+
 def build_watercity2(cfg):
     """Map 2: bosses and golden monsters. Platforms and glowing roads are the light teal of the picture."""
     img = np.array(Image.open(os.path.join(ROOT, "maps", NAME, cfg["image"])).convert("RGB")).astype(float)
@@ -189,8 +194,13 @@ def build_watercity2(cfg):
     comp, n = ndi.label(base)
     sizes = ndi.sum(base, comp, range(1, n + 1))
     base = np.isin(comp, [i + 1 for i, s in enumerate(sizes) if s > 400])
+    # the island in the corner by the compass: the light paper there reads as ground, so it is drawn along its outline (its temple is blocked)
+    base[(xx < 217) & (yy < 230)] = False
+    from PIL import ImageDraw
+    corner = Image.new("L", (w, h))
+    ImageDraw.Draw(corner).polygon(SCYLLA_ISLAND, fill=255)
+    base |= np.array(corner) > 0
     walk = pixels_to_tiles(base, cfg)
-    walk[205:, :64] = False                                           # the paper corner with the compass
     walk |= ellipse(20, 17, 7, 7)                                     # the warp from Poseidonia
     comp, n = ndi.label(walk)
     reach = comp == comp[17, 20]
@@ -200,7 +210,7 @@ def build_watercity2(cfg):
 # ---- LandCity (map 1) --------------------------------------------------------------------------------------
 # The picture is read on a 768 x 768 grid (3 px per tile, north up). The regions below are drawn in those pixels
 # (see land_px), the river and the lava are read from the picture's colours. A rough base to refine.
-LAND_SPAWN = (207, 47)           # the plaza of Land City, south of the fountain
+LAND_SPAWN = (209, 54)           # the plaza of Land City, next to the welcome fountain; also in WalkMaps.java
 CITY_DX, CITY_DY = 240, 195      # picture pixels from the middle of the map to the south-east corner, where the city stands
 
 

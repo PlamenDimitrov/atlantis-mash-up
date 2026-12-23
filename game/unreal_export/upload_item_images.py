@@ -8,12 +8,12 @@ import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-API = "http://127.0.0.1:8095/admin/api"
+API = os.environ.get("ADMIN_API", "http://127.0.0.1:8095/admin/api")
 
 with urllib.request.urlopen(API + "/items") as response:
     ids = {item["code"]: item["id"] for item in json.load(response)}
 wanted = set(sys.argv[1:])
-for path in sorted(glob.glob(os.path.join(ROOT, "game", "characters", "*", "gear", "images", "*.png"))):
+for path in sorted(glob.glob(os.path.join(ROOT, "game", "characters", "*", "gear", "images", "*.png")) + glob.glob(os.path.join(ROOT, "game", "ui", "upgrades", "*.png"))):
     code = os.path.basename(path)[:-4]
     if code.endswith(("_colour", "_mask")) or (wanted and code not in wanted):
         continue

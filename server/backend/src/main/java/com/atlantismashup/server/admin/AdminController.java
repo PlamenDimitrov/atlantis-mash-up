@@ -128,7 +128,7 @@ class AdminController {
     @PostMapping("/characters/{id}/items")
     @ResponseStatus(HttpStatus.CREATED)
     void give(@PathVariable long id, @Valid @RequestBody AdminModel.Give give) {
-        items.give(id, give.itemId(), Boolean.TRUE.equals(give.rare()));
+        items.give(id, give.itemId(), Boolean.TRUE.equals(give.rare()), give.count() == null ? 1 : give.count());
     }
 
     @DeleteMapping("/characters/{id}/items/{instanceId}")
@@ -140,7 +140,8 @@ class AdminController {
     @PutMapping("/characters/{id}/items/{instanceId}/equipped")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void equip(@PathVariable long id, @PathVariable long instanceId, @Valid @RequestBody AdminModel.Equip equip) {
-        items.equip(id, instanceId, equip.equipped());
+        items.equip(id, instanceId, !equip.equipped() ? ItemService.OFF
+                : Boolean.TRUE.equals(equip.secondHand()) ? ItemService.ON_SECOND_HAND : ItemService.ON);
     }
 
     @PutMapping("/characters/{id}/items/{instanceId}/position")
@@ -188,6 +189,12 @@ class AdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void resetHero(@PathVariable long id) {
         service.resetHero(id);
+    }
+
+    @PostMapping("/characters/{id}/reset-stones")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void resetStones(@PathVariable long id) {
+        service.resetStones(id);
     }
 
     @DeleteMapping("/characters/{id}")

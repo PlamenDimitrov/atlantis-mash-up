@@ -29,7 +29,7 @@ public:
 
 	/** What the hero wears now (the server's numbers, see HeroGear.h). Draws again when the picture is open. */
 	void Dress(uint8 HeroClass, uint32 Gear, uint8 Rare);
-	/** Turn 0..360 degrees, Tilt -10..60 degrees (camera above), Zoom 0 (whole hero) .. 1 (head). Draws again. */
+	/** Turn 0..360 degrees, Tilt -10..60 degrees (camera above), Zoom 0.26 (whole hero with a helm crest) .. 0.98 (head). Draws again. */
 	void View(float Turn, float Tilt, float Zoom);
 
 	const FSlateBrush* Brush() const { return &Image; }
@@ -49,5 +49,5 @@ private:
 	TStrongObjectPtr<UTextureRenderTarget2D> Target;
 	FSlateBrush Image;
 	FTimerHandle LaterTimer;
-	float Turn = 0.f, Tilt = 4.f, Zoom = 0.445f;
+	float Turn = 0.f, Tilt = 4.f, Zoom = 0.26f;
 };

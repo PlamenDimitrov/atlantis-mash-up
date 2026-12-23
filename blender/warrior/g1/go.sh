@@ -1,0 +1,1 @@
+cd "$(dirname "$0")"; P=$(basename "$PWD"); B="/c/Program Files/Blender Foundation/Blender 5.3/blender.exe"; "$B" -b --python build.py 2>&1 | grep -E "CHECK|SAVED|Error|line [0-9]"; "$B" -b $P.blend --python sheet.py 2>&1 | grep -E "SHEET|Error|line [0-9]"; rm -rf __pycache__ *.blend1

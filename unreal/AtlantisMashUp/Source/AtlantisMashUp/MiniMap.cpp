@@ -3,9 +3,15 @@
 #include "Widgets/SBoxPanel.h"
 
 #include "MobSpots.h"
+#include "HAL/IConsoleManager.h"
+#include "ImageUtils.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Widgets/SWindow.h"
 #include "WalkMap.h"
 #include "GameMaps.h"
 #include "ServerLink.h"
+#include "TapShield.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -14,7 +20,9 @@
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/SceneCapture2D.h"
+#include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "UObject/StrongObjectPtr.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -29,6 +37,7 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/SLeafWidget.h"
@@ -45,6 +54,41 @@ namespace
 	// and its size (width, height). Set when the level is photographed.
 	FVector2D FrameCorner(-MapSize / 2, MapSize / 2);
 	FVector2D FrameSize(MapSize, MapSize);
+
+	/**
+	 * The painted map of a level (/Game/UI/Maps, made by game/unreal_export/paint_maps.py), seen from the usual direction of the
+	 * camera. It stays as it is when the camera turns. A level without one is photographed instead.
+	 */
+	constexpr float PaintedYaw = 45.f;
+	bool& IsPainted() { static bool bPainted = false; return bPainted; }
+
+	/** Takes the painted map of a level (without L_) into the brush, and sets the frame from the numbers the painter wrote. */
+	bool TakePainted(const FString& Level, FSlateBrush& Brush)
+	{
+		static TStrongObjectPtr<UTexture2D> Kept;       // only the map of the level one is in stays loaded
+		Kept.Reset();
+		IsPainted() = false;
+		FString Text;
+		TArray<FString> N;
+		const FString Asset = TEXT("T_Map_") + Level;
+		if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("WalkMaps") / (Level + TEXT(".txt")))) || Text.ParseIntoArrayWS(N) < 6) { return false; }
+		Kept.Reset(LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/UI/Maps/%s.%s"), *Asset, *Asset)));
+		if (!Kept.IsValid()) { return false; }
+		// picture width and height, pixels per tile, where the middle of the map lies, how much the tilt flattens it
+		const double W = FCString::Atod(*N[0]), H = FCString::Atod(*N[1]), Tile = FCString::Atod(*N[2]) / 100.0, U = FCString::Atod(*N[3]), V = FCString::Atod(*N[4]), Flat = FCString::Atod(*N[5]);
+		FrameSize = FVector2D(W / Tile, H / (Tile * Flat));
+		FrameCorner = FVector2D(-U / Tile, V / (Tile * Flat));
+		Brush = FSlateBrush();
+		Brush.SetResourceObject(Kept.Get());
+		Brush.ImageSize = FVector2D(W, H);
+		return IsPainted() = true;
+	}
+
+	FVector2D UvOf(const FVector& Point, float Yaw)
+	{
+		const FVector At = FRotator(0.f, -Yaw, 0.f).RotateVector(Point);
+		return FVector2D(At.Y - FrameCorner.X, FrameCorner.Y - At.X) / FrameSize;
+	}
 
 	/** The part of the level that has something in it, inside the 256 tiles the server knows. */
 	void FrameLevel(UWorld& World, float Yaw)
@@ -245,30 +289,41 @@ namespace
 		SLATE_END_ARGS()
 
 		/**
-		 * The mark of a place with monsters: a skull on a disc. Mob: red. Elite: purple with a gold ring. Boss: larger,
-		 * black with a red ring.
+		 * The mark of a place with monsters (/Game/UI/MapMarks): mob an aqua target, elite crossed swords, boss a crown,
+		 * a little larger. Size is the half width of a mob's mark.
 		 */
-		static void Skull(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, FVector2D At, int32 Tier, float Size)
+		static void Mark(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, FVector2D At, int32 Tier, float Size)
 		{
-			static const FSlateRoundedBoxBrush Dot(FLinearColor::White, 32.f, FVector2f(64.f, 64.f));
-			auto Oval = [&](FVector2D Centre, FVector2D Half, FLinearColor Color, int32 On)
+			static const TCHAR* Names[] = { TEXT("Mob"), TEXT("Elite"), TEXT("Boss") };
+			static TStrongObjectPtr<UTexture2D> Textures[3];
+			static FSlateBrush Brushes[3];
+			Tier = FMath::Clamp(Tier, 0, 2);
+			if (!Textures[Tier].IsValid())
 			{
-				const FVector2D All = Half * 2.0;
-				const FSlateRoundedBoxBrush Round(FLinearColor::White, FMath::Min(Half.X, Half.Y), FVector2f(All));
-				FSlateDrawElement::MakeBox(Out, On, Geometry.ToPaintGeometry(FVector2f(All), FSlateLayoutTransform(FVector2f(Centre - Half))),
-					&Round, ESlateDrawEffect::None, Color);
-			};
-			const float R = Size * (Tier >= 2 ? 1.4f : 1.f);
-			const FLinearColor Ground = Tier >= 2 ? FLinearColor(0.02f, 0.f, 0.f) : Tier == 1 ? FLinearColor(0.2f, 0.02f, 0.45f) : FLinearColor(0.6f, 0.02f, 0.01f);
-			const FLinearColor Ring = Tier >= 2 ? FLinearColor(0.9f, 0.04f, 0.02f) : Tier == 1 ? FLinearColor(1.f, 0.65f, 0.1f) : FLinearColor(0.03f, 0.f, 0.f);
-			const FLinearColor Bone(0.9f, 0.86f, 0.72f);
-			Oval(At, FVector2D(R, R), Ring, Layer);
-			Oval(At, FVector2D(R, R) * 0.82, Ground, Layer + 1);
-			Oval(At + FVector2D(0, -0.10) * R, FVector2D(0.52, 0.45) * R, Bone, Layer + 2);
-			Oval(At + FVector2D(0, 0.30) * R, FVector2D(0.28, 0.24) * R, Bone, Layer + 2);
-			Oval(At + FVector2D(-0.22, -0.08) * R, FVector2D(0.15, 0.16) * R, Ground, Layer + 3);
-			Oval(At + FVector2D(0.22, -0.08) * R, FVector2D(0.15, 0.16) * R, Ground, Layer + 3);
+				Textures[Tier].Reset(LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/UI/MapMarks/T_Mark_%s.T_Mark_%s"), Names[Tier], Names[Tier])));
+				if (!Textures[Tier].IsValid()) { return; }
+				Brushes[Tier].SetResourceObject(Textures[Tier].Get());
+				Brushes[Tier].DrawAs = ESlateBrushDrawType::Image;
+				Brushes[Tier].ImageSize = FVector2f(128.f, 128.f);
+			}
+			const float R = Size * (Tier == 2 ? 1.2f : 1.f);
+			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(R * 2.f), FSlateLayoutTransform(FVector2f(At) - FVector2f(R))), &Brushes[Tier]);
 		}
+
+		/** Where the big map lies in its widget. A painted map keeps its shape, a photo fills the room. */
+		void Room(const FGeometry& Geometry, FVector2D& Start, FVector2D& Inner) const
+		{
+			const FVector2D All(Geometry.GetLocalSize());
+			Inner = All - FVector2D(4, 4);
+			if (IsPainted() && Picture && Inner.X > 0 && Inner.Y > 0)
+			{
+				const FVector2D Shape(Picture->ImageSize);
+				Inner = Shape * FMath::Min(Inner.X / Shape.X, Inner.Y / Shape.Y);
+			}
+			Start = (All - Inner) / 2;
+		}
+		/** Marks keep the size the painted names leave room for. */
+		static float BigMark(const FVector2D& Inner) { return IsPainted() ? FMath::Max(9.f, float(Inner.X) * 0.0118f) : 17.f; }
 
 		TWeakObjectPtr<UMiniMap> Owner;
 		const FSlateBrush* Picture = nullptr;
@@ -299,11 +354,24 @@ namespace
 			};
 			const float Alpha = Opacity.Get(1.f);
 			const bool bSolid = Alpha >= 1.f;
-			if (bSolid)
+			if (bSolid && !(bBig && IsPainted()))
 			{
 				Box(FVector2D::ZeroVector, FVector2D(Geometry.GetLocalSize()), White, FLinearColor(0.02f, 0.03f, 0.04f, 0.85f), ESlateDrawEffect::None, Layer);
 			}
 
+#if !UE_BUILD_SHIPPING
+			if (!Owner.IsValid() && bBig && Picture)       // only Atlantis.MapShot shows a map without a hero: a mob, an elite and the boss of Land City
+			{
+				FVector2D At, Size;
+				Room(Geometry, At, Size);
+				Box(At, Size, Picture, FLinearColor::White, ESlateDrawEffect::IgnoreTextureAlpha, Layer + 1);
+				const FIntPoint Tiles[] = { { 138, 36 }, { 236, 204 }, { 128, 116 } };
+				for (int32 Tier = 0; Tier < 3; ++Tier)
+				{
+					Mark(Out, Layer + 2, Geometry, At + UvOf(FVector(Tiles[Tier].X - 128, Tiles[Tier].Y - 128, 0) * 100.0, PaintedYaw) * Size, Tier, BigMark(Size));
+				}
+			}
+#endif
 			FVector2D Uv, Forward;
 			FString Label;
 			if (!Owner.IsValid() || !Picture || !Owner->Locate(Uv, Forward, Label))
@@ -312,28 +380,32 @@ namespace
 			}
 
 			// The small map is a square with a line of text under it.
-			const FVector2D Inner = bBig ? FVector2D(Geometry.GetLocalSize()) - FVector2D(4, 4) : FVector2D(WidgetSize - 4.f, WidgetSize - 4.f);
+			FVector2D Start(2, 2), Inner(WidgetSize - 4.f, WidgetSize - 4.f);
+			if (bBig) { Room(Geometry, Start, Inner); }
 			if (Inner.X <= 0 || Inner.Y <= 0)
 			{
 				return Layer;
 			}
-			FVector2D Middle = FVector2D(2, 2) + Inner / 2;
+			FVector2D Middle = Start + Inner / 2;
+			// What the small map shows, as a part of the picture. A painted map is flattened by its tilt, so its part is square in pixels.
+			FVector2D View = FVector2D(ViewSize, ViewSize) / FrameSize;
+			if (IsPainted()) { View.X *= 1.4; View.Y = View.X * Picture->ImageSize.X / Picture->ImageSize.Y; }
 			if (bBig)
 			{
-				// Everything in the level, stretched to the screen's shape whatever its own size is.
 				Forward = (Forward * Inner / FrameSize).GetSafeNormal();
-				Box(FVector2D(2, 2), Inner, Picture, FLinearColor(1, 1, 1, Alpha), ESlateDrawEffect::IgnoreTextureAlpha, Layer + 1);
-				Middle = FVector2D(2, 2) + Uv * Inner;
+				Box(Start, Inner, Picture, FLinearColor(1, 1, 1, Alpha), ESlateDrawEffect::IgnoreTextureAlpha, Layer + 1);
+				Middle = Start + Uv * Inner;
 				FVector2D Goal;
 				if (Target && Target(Goal))
 				{
-					Box(FVector2D(2, 2) + Goal * Inner - FVector2D(5, 5), FVector2D(10, 10), White, FLinearColor(0.1f, 0.85f, 0.25f), ESlateDrawEffect::None, Layer + 2);
+					Box(Start + Goal * Inner - FVector2D(5, 5), FVector2D(10, 10), White, FLinearColor(0.1f, 0.85f, 0.25f), ESlateDrawEffect::None, Layer + 2);
 				}
 			}
 			else
 			{
 				// The part of the picture around the hero; past the edge of the map it stays dark.
-				const FVector2D Half = FVector2D(ViewSize / 2, ViewSize / 2) / FrameSize;
+				const FVector2D Half = View / 2;
+				Forward = (Forward / FrameSize / View).GetSafeNormal();
 				const FVector2D From = Uv - Half, To = Uv + Half;
 				const FVector2D A(FMath::Clamp(From.X, 0.0, 1.0), FMath::Clamp(From.Y, 0.0, 1.0));
 				const FVector2D B(FMath::Clamp(To.X, 0.0, 1.0), FMath::Clamp(To.Y, 0.0, 1.0));
@@ -341,7 +413,7 @@ namespace
 				{
 					FSlateBrush Part = *Picture;
 					Part.SetUVRegion(FBox2f(FVector2f(A), FVector2f(B)));
-					Box(FVector2D(2, 2) + (A - From) / (Half * 2) * Inner, (B - A) / (Half * 2) * Inner, &Part, FLinearColor::White,
+					Box(Start + (A - From) / (Half * 2) * Inner, (B - A) / (Half * 2) * Inner, &Part, FLinearColor::White,
 						ESlateDrawEffect::IgnoreTextureAlpha, Layer + 1);
 				}
 			}
@@ -354,21 +426,21 @@ namespace
 				{
 					continue;
 				}
-				const FVector2D At = bBig ? FVector2D(2, 2) + SpotUv * Inner
-					: Middle + (SpotUv - Uv) * FrameSize / ViewSize * Inner;
-				if (At.X < 10 || At.Y < 10 || At.X > Inner.X - 6 || At.Y > Inner.Y - 6)
+				const FVector2D At = bBig ? Start + SpotUv * Inner
+					: Middle + (SpotUv - Uv) / View * Inner;
+				if (At.X < Start.X + 8 || At.Y < Start.Y + 8 || At.X > Start.X + Inner.X - 8 || At.Y > Start.Y + Inner.Y - 8)
 				{
 					continue;
 				}
-				Skull(Out, Layer + 2, Geometry, At, Spot.Tier, bBig ? 13.f : 8.f);
-				if (bBig)
+				Mark(Out, Layer + 2, Geometry, At, Spot.Tier, bBig ? BigMark(Inner) : 12.f);
+				if (bBig && !IsPainted())      // a painted map has the names on it
 				{
 					const TCHAR* Kind = Spot.Tier >= 2 ? TEXT("BOSS ") : Spot.Tier == 1 ? TEXT("ELITE ") : TEXT("");
 					const FString Text = FString::Printf(TEXT("%s%d+ LVL"), Kind, Spot.MinLevel);
 					FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 11);
 					Font.OutlineSettings.OutlineSize = 2;
 					FSlateDrawElement::MakeText(Out, Layer + 6,
-						Geometry.ToPaintGeometry(FVector2f(120.f, 18.f), FSlateLayoutTransform(FVector2f(At + FVector2D(-34.0, 17.0)))),
+						Geometry.ToPaintGeometry(FVector2f(120.f, 18.f), FSlateLayoutTransform(FVector2f(At + FVector2D(-34.0, 21.0)))),
 						Text, Font, ESlateDrawEffect::None, FLinearColor(1.f, 0.9f, 0.75f));
 				}
 			}
@@ -381,7 +453,7 @@ namespace
 			FSlateDrawElement::MakeLines(Out, Layer + 8, Geometry.ToPaintGeometry(), Arrow, ESlateDrawEffect::None, FLinearColor(1.f, 0.85f, 0.1f), true, 2.5f);
 
 			FSlateDrawElement::MakeText(Out, Layer + 3,
-				Geometry.ToPaintGeometry(FVector2f(Inner.X - 8.f, 18.f), FSlateLayoutTransform(FVector2f(6.f, bBig ? 6.f : WidgetSize + 1.f))),
+				Geometry.ToPaintGeometry(FVector2f(Inner.X - 8.f, 18.f), FSlateLayoutTransform(bBig ? FVector2f(Start) + FVector2f(Inner.X * 0.05f, Inner.Y * 0.95f) : FVector2f(6.f, WidgetSize + 1.f))),
 				Label, FCoreStyle::GetDefaultFontStyle("Regular", bBig ? 12 : 10), ESlateDrawEffect::None, FLinearColor::White);
 			return Layer + 8;
 		}
@@ -397,9 +469,10 @@ namespace
 			}
 			else if (OnPick)
 			{
-				const FVector2D Inner = FVector2D(Geometry.GetLocalSize()) - FVector2D(4, 4);
+				FVector2D Start, Inner;
+				Room(Geometry, Start, Inner);
 				const FVector2D At = FVector2D(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()));
-				OnPick((At - FVector2D(2, 2)) / Inner);
+				if (Inner.X > 0 && Inner.Y > 0) { OnPick((At - Start) / Inner); }
 			}
 			return FReply::Handled(); // the ground under the map must not get this tap
 		}
@@ -527,9 +600,15 @@ namespace
 	{
 	public:
 		enum class EMode : uint8 { Small, Big, Ghost };
+		static constexpr float ListWidth = 250.f;     // the teleport list
+		static inline bool bShot = false;             // for the picture of Atlantis.MapShot: no server needed
 
 		SLATE_BEGIN_ARGS(SMiniMapRoot) {}
 		SLATE_END_ARGS()
+
+		/** The big map lies over everything else on the screen; the small one and the ghost under the windows. */
+		bool IsBig() const { return Mode == EMode::Big; }
+		bool bOnTop = false;
 
 		/** Tab: opens the big map, and closes it again. */
 		void Toggle() { Mode = Mode == EMode::Small ? EMode::Big : EMode::Small; }
@@ -541,35 +620,73 @@ namespace
 
 			TSharedRef<SMapView> Small = SNew(SMapView).OnOpen(FSimpleDelegate::CreateLambda([this]() { Mode = EMode::Big; }));
 			TSharedRef<SMapView> Big = SNew(SMapView).Big(true)
-				.Opacity_Lambda([this]() { return Mode == EMode::Ghost ? 0.35f : 0.85f; })
+				.Opacity_Lambda([this]() { return Mode == EMode::Ghost ? 0.35f : 1.f; })
 				.OnPick([this](FVector2D Uv) { WalkTo(Uv); })
 				.Target([this](FVector2D& Out) { Out = TargetUv; return Route.Num() > 0; });
 			Small->Owner = Big->Owner = InOwner;
 			Small->Picture = Big->Picture = Picture;
 
-			TSharedRef<SVerticalBox> Destinations = SNew(SVerticalBox);
-			for (const GameMaps::FDestination& Map : GameMaps::All)
+			// The teleport list beside the big map: every city with its levels. It costs nothing.
+			TSharedRef<SScrollBox> Teleports = SNew(SScrollBox).ScrollBarVisibility(EVisibility::Collapsed)
+				+ SScrollBox::Slot().Padding(4, 2, 4, 8)
+				[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 16)).ColorAndOpacity(FLinearColor(0.94f, 0.77f, 0.43f)).Text(FText::FromString(TEXT("Teleport"))) ];
+			for (const GameMaps::FCity& City : GameMaps::Cities())
 			{
-				Destinations->AddSlot().AutoHeight().Padding(0, 0, 0, 3)
+				const int32 Id = City.Id;
+				Teleports->AddSlot().Padding(0, 0, 0, 6)
 				[
-					SNew(SButton).ContentPadding(8)
-					.IsEnabled_Lambda([this]() { const UServerLink* Server = Link(); return Server && Server->CanTravel(); })
-					.OnClicked_Lambda([this, Id = Map.Id]()
+					SNew(SButton).ContentPadding(FMargin(12, 8)).IsFocusable(false)
+					.IsEnabled_Lambda([this, Id]()
+					{
+						const UServerLink* Server = Link();
+						return bShot ? GameMaps::MayTeleport(Id) : Server && Server->CanTravel() && GameMaps::MayTeleport(Id) && MobSpots::CurrentMap != Id;
+					})
+					.OnClicked_Lambda([this, Id]()
 					{
 						if (UServerLink* Server = Link(); Server && Server->TravelToMap(Id))
 						{
 							Route.Reset();
-							bDestinations = false;
+							Mode = EMode::Small;
 						}
 						return FReply::Handled();
 					})
-					[ SNew(STextBlock).Text(FText::FromString(Map.Label)) ]
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 14)).Text(FText::FromString(City.Name)) ]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 0)
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().FillWidth(1.f)
+							[ SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Regular", 11)).Text(FText::FromString(FString::Printf(TEXT("LVL %d-%d"), FMath::Max(1, City.First), City.First + 100))) ]
+							+ SHorizontalBox::Slot().AutoWidth()
+							[
+								SNew(STextBlock).Font(FCoreStyle::GetDefaultFontStyle("Bold", 11))
+								.ColorAndOpacity_Lambda([Id]()
+								{
+									return FSlateColor(Id && (MobSpots::CurrentMap == Id || GameMaps::MayTeleport(Id)) ? FLinearColor(0.5f, 0.9f, 0.55f)
+										: Id && GameMaps::TeleportLevel[Id] > 0 ? FLinearColor(1.f, 0.45f, 0.35f) : FLinearColor(0.6f, 0.65f, 0.7f));
+								})
+								.Text_Lambda([Id]()
+								{
+									const int32 Needs = Id ? GameMaps::TeleportLevel[Id] : 0;
+									return FText::FromString(Id && MobSpots::CurrentMap == Id ? FString(TEXT("You are here")) : Needs <= 0 ? FString(TEXT("Not open yet"))
+										: GameMaps::MayTeleport(Id) ? FString(TEXT("Teleport")) : FString::Printf(TEXT("From level %d"), Needs));
+								})
+							]
+						]
+					]
 				];
 			}
 			ChildSlot
 			[
 				SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
-				+ SOverlay::Slot().Padding(20.f, 20.f, 20.f + SCloseButton::Size + 12.f, 20.f) // the buttons sit in a column at the right
+				+ SOverlay::Slot()      // behind the big map nothing else shows, and no tap goes through
+				[
+					SNew(STapShield).Visibility_Lambda([this]() { return Mode == EMode::Big ? EVisibility::Visible : EVisibility::Collapsed; })
+					[ SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.012f, 0.014f, 0.018f, 1.f)) ]
+				]
+				+ SOverlay::Slot().Padding(12.f + ListWidth + 8.f, 12.f, 20.f + SModeSwitch::Width + 8.f, 12.f) // the teleport list at the left, the buttons at the right
 				[
 					SNew(SBox)
 					.Visibility_Lambda([this]()
@@ -622,18 +739,17 @@ namespace
 							]
 						]
 					]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
+				]
+				+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(12.f, 12.f, 0.f, 12.f)
+				[
+					SNew(SBox).WidthOverride(ListWidth)
+					.Visibility_Lambda([this]() { return bShot || (Mode == EMode::Big && Link()) ? EVisibility::Visible : EVisibility::Collapsed; })
 					[
-						SNew(SButton).HAlign(HAlign_Center).ContentPadding(7)
-						.Visibility_Lambda([this]() { return Link() ? EVisibility::Visible : EVisibility::Collapsed; })
-						.OnClicked_Lambda([this]() { bDestinations = !bDestinations; return FReply::Handled(); })
-						[ SNew(STextBlock).Text(FText::FromString(TEXT("Destinations"))) ]
-					]
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						SNew(SBorder).Padding(5)
-						.Visibility_Lambda([this]() { return bDestinations ? EVisibility::Visible : EVisibility::Collapsed; })
-						[ Destinations ]
+						SNew(STapShield)
+						[
+							SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.9f)).Padding(8)
+							[ Teleports ]
+						]
 					]
 				]
 				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 20.f, 20.f, 0.f)
@@ -718,7 +834,7 @@ namespace
 				return;
 			}
 			const APlayerController* Controller = Hero->GetWorld()->GetFirstPlayerController();
-			const float Yaw = Controller && Controller->PlayerCameraManager ? Controller->PlayerCameraManager->GetCameraRotation().Yaw : 0.f;
+			const float Yaw = IsPainted() ? PaintedYaw : Controller && Controller->PlayerCameraManager ? Controller->PlayerCameraManager->GetCameraRotation().Yaw : 0.f;
 			// The reverse of UMiniMap::Locate.
 			const FVector At = FRotator(0.f, Yaw, 0.f).RotateVector(FVector(FrameCorner.Y - Uv.Y * FrameSize.Y, FrameCorner.X + Uv.X * FrameSize.X, 0));
 			const FIntPoint Goal(FMath::RoundToInt32(At.X / TileCm), FMath::RoundToInt32(At.Y / TileCm));
@@ -737,7 +853,6 @@ namespace
 		TArray<FIntPoint> Route;
 		FVector2D TargetUv = FVector2D::ZeroVector;
 		EMode Mode = EMode::Small;
-		bool bDestinations = false;
 	};
 }
 
@@ -784,10 +899,21 @@ void UMiniMap::Tick(float DeltaTime)
 		ShownIn = World;
 		Age = 0.f;
 		Photos = 0;
-		Picture = UKismetRenderingLibrary::CreateRenderTarget2D(World, PictureSize, PictureSize, RTF_RGBA8_SRGB, FLinearColor::Black);
-		Brush = FSlateBrush();
-		Brush.SetResourceObject(Picture);
-		Brush.ImageSize = FVector2D(PictureSize, PictureSize);
+		FString Level = UGameplayStatics::GetCurrentLevelName(World, true);
+		Level.RemoveFromStart(TEXT("L_"));
+		if (TakePainted(Level, Brush))
+		{
+			Picture = nullptr;
+			Yaw = PaintedYaw;
+			Photos = 2;
+		}
+		else
+		{
+			Picture = UKismetRenderingLibrary::CreateRenderTarget2D(World, PictureSize, PictureSize, RTF_RGBA8_SRGB, FLinearColor::Black);
+			Brush = FSlateBrush();
+			Brush.SetResourceObject(Picture);
+			Brush.ImageSize = FVector2D(PictureSize, PictureSize);
+		}
 
 		if (Widget)
 		{
@@ -802,6 +928,13 @@ void UMiniMap::Tick(float DeltaTime)
 	{
 		static_cast<SMiniMapRoot*>(Widget.Get())->Toggle();
 	}
+	if (SMiniMapRoot* Root = static_cast<SMiniMapRoot*>(Widget.Get()); Root && Root->bOnTop != Root->IsBig())
+	{
+		Root->bOnTop = Root->IsBig();
+		GEngine->GameViewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
+		GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), Root->bOnTop ? 30 : 5);
+	}
+	if (IsPainted()) { return; }
 
 	// The camera was turned: photograph again, so that up on the map stays up on the screen (once Ctrl is let go).
 	if (const APlayerController* Controller = World->GetFirstPlayerController(); Photos >= 2 && Controller && Controller->PlayerCameraManager
@@ -852,8 +985,7 @@ void UMiniMap::Photograph(UWorld& World)
 
 bool UMiniMap::Place(const FVector& Point, FVector2D& OutUv) const
 {
-	const FVector At = FRotator(0.f, -Yaw, 0.f).RotateVector(Point);
-	OutUv = FVector2D(At.Y - FrameCorner.X, FrameCorner.Y - At.X) / FrameSize;
+	OutUv = UvOf(Point, Yaw);
 	return Photos > 0;
 }
 
@@ -867,9 +999,8 @@ bool UMiniMap::Locate(FVector2D& OutUv, FVector2D& OutForward, FString& OutLabel
 		return false;
 	}
 	const FRotator Turn(0.f, -Yaw, 0.f);
-	const FVector At = Turn.RotateVector(Hero->GetActorLocation());
 	const FVector Ahead = Turn.RotateVector(Hero->GetActorForwardVector());
-	OutUv = FVector2D(At.Y - FrameCorner.X, FrameCorner.Y - At.X) / FrameSize;
+	OutUv = UvOf(Hero->GetActorLocation(), Yaw);
 	OutForward = FVector2D(Ahead.Y, -Ahead.X).GetSafeNormal();
 
 	FString Name = UGameplayStatics::GetCurrentLevelName(World, true);
@@ -879,3 +1010,43 @@ bool UMiniMap::Locate(FVector2D& OutUv, FVector2D& OutForward, FString& OutLabel
 	OutLabel = FString::Printf(TEXT("%s   %d, %d"), *Name, FMath::RoundToInt32(Where.X / 100.0) + 128, FMath::RoundToInt32(Where.Y / 100.0) + 128);
 	return true;
 }
+
+#if !UE_BUILD_SHIPPING
+static FAutoConsoleCommand MapShot(TEXT("Atlantis.MapShot"), TEXT("Saves a picture of the big map with the teleport list: hero level, map, file"),
+	FConsoleCommandWithArgsDelegate::CreateLambda([](const TArray<FString>& Args)
+{
+	bool bPlaying = false;
+	for (const FWorldContext& Context : GEngine->GetWorldContexts()) { bPlaying |= Context.WorldType == EWorldType::PIE || Context.WorldType == EWorldType::Game; }
+	if (Args.Num() < 3 || bPlaying) { return; }     // never while a hero is in the world
+	const int32 Before = MobSpots::CurrentMap, LevelBefore = GameMaps::HeroLevel;
+	GameMaps::HeroLevel = FCString::Atoi(*Args[0]);
+	MobSpots::CurrentMap = FCString::Atoi(*Args[1]);
+	GameMaps::TeleportLevel[1] = GameMaps::TeleportLevel[2] = 70;
+	SMiniMapRoot::bShot = true;
+	FSlateBrush Painted;
+	const bool bPainted = TakePainted(TEXT("LandCity"), Painted);
+	TSharedRef<SMiniMapRoot> Root = SNew(SMiniMapRoot, nullptr, bPainted ? &Painted : nullptr);
+	Root->Toggle();
+	TSharedRef<SWindow> Window = SNew(SWindow).ClientSize(FVector2D(1280, 720)).AutoCenter(EAutoCenter::PrimaryWorkArea)
+		.ActivationPolicy(EWindowActivationPolicy::Never).CreateTitleBar(false).SizingRule(ESizingRule::FixedSize) [ Root ];
+	FSlateApplication::Get().AddWindow(Window);
+	FSlateApplication::Get().ForceRedrawWindow(Window);
+	TArray<FColor> Pixels;
+	FIntVector Size;
+	if (FSlateApplication::Get().TakeScreenshot(Window, Pixels, Size))
+	{
+		for (FColor& Pixel : Pixels) { Pixel.A = 255; }
+		TArray64<uint8> Png;
+		FImageUtils::PNGCompressImageArray(Size.X, Size.Y, TArrayView64<const FColor>(Pixels.GetData(), Pixels.Num()), Png);
+		FFileHelper::SaveArrayToFile(Png, *Args[2]);
+	}
+	Window->SetContent(SNullWidget::NullWidget);
+	Window->RequestDestroyWindow();
+	FSlateBrush Nothing;
+	TakePainted(FString(), Nothing);
+	SMiniMapRoot::bShot = false;
+	GameMaps::HeroLevel = LevelBefore;
+	MobSpots::CurrentMap = Before;
+	FMemory::Memzero(GameMaps::TeleportLevel);
+}));
+#endif

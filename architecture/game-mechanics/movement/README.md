@@ -83,7 +83,8 @@ Unreal's `CharacterMovement` and the navmesh are **not** used to move the hero. 
 
 - Walk map: `build_walkmap.py landcity`. The regions (Steppes, Cyclopean plateau, Titan Peaks, Volcano, Harpy Cliffs, Dryad Woodlands, Labyrinth, the green round the city) are polygons drawn in the picture's pixels, the river and the lava are lines, the bridges are short crossings, the octagon wall of Land City has four gates and everything inside is the safe zone. Bit 8 marks low ground (river, lava). **A rough base to refine**, same as WaterCity: check `walkmap_preview.png`.
 - Ground: `build_landground_data.py` (cleaned picture as texture, heights, trees) then `build_landterrain.py` in Blender (a smooth ground that climbs from the flat city to 5 m at the volcano, 4 m at Titan Peaks, 3.5 m at the Cyclopean plateau, 2.5 m at the Harpy Cliffs, steepest slope 0.24 m per m; mountains 3 to 9 m above it in 2 m steps, river and lava 2.5 m down, wall 3 m; about 43,000 triangles; heights are client only, the server still has none), `import_landterrain.py`, `build_level_landcity.py` (houses and stalls from `city_layout.json`, fountain, warp pillar, 180 or so trees without collision, clouds and a smoke plume at the volcano, sun, sky). Re-run them after the walk map changes.
-- Spawn tile (127, 112), the plaza south of the fountain. The water city warp pillar stands at (143, 100): it is only a picture, the warp is not built.
+- Spawn tile: see "Land City layout and portals". The water city warp pillar stands at (143, 100): it is only a picture, the warp is not built.
+- Welcome fountain on the plaza (2026-12-23): model `blender/props/welcome-fountain/`, `import_welcome_fountain.py`, `place_welcome_fountain.py`. It stands on flat ground; the walk map blocks its tiles (203-210, 55-62). The ball turns, the jets flow by the material.
 - The old level is kept as `L_LandCity_Old`.
 
 ## The client's copy of the walk map
@@ -99,11 +100,19 @@ Unreal's `CharacterMovement` and the navmesh are **not** used to move the hero. 
 
 ## Land City layout and portals
 
-- The city (safe zone) is in the south-east corner of LandCity, with gates north and west; spawn tile (207, 47). `build_walkmap.py` moves the city geometry there (`CITY_DX`, `CITY_DY`).
+- The city (safe zone) is in the south-east corner of LandCity, with gates north and west; spawn tile (209, 54), next to the welcome fountain, where the camera sees most of it (`WalkMaps.java`; the admin page gives new heroes the same tile). `build_walkmap.py` moves the city geometry there (`CITY_DX`, `CITY_DY`).
 - Portals: `World.PORTALS` (server, decides) and `PORTALS` in `build_level_landcity.py` (draws the circles) must name the same tiles. City (199, 47) <-> Cyclopean plateau (78, 170).
 - Rebuild order after a layout change: delete `sunken.txt`, `build_walkmap.py landcity`, `build_landground_data.py`, `build_landterrain.py` (Blender), `import_landterrain.py`, `build_level_landcity.py`, `trace_sunken.py`, `build_walkmap.py landcity` again.
 
 - The minimap route finding (`MiniMap.cpp`, `CanStep`) asks the walk map too, so it never plans over a tile the hero would refuse.
+
+## Painted maps
+
+The big and small map show a painted picture of the level (`/Game/UI/Maps/T_Map_<Level>`), seen from the usual camera direction (yaw 45). After a walk map or its monsters change: `python game/unreal_export/paint_maps.py <map>`, then run `import_maps.py` in the editor. The painter also writes `Content/WalkMaps/<Level>.txt`, the numbers that place the hero and the marks. A level without a painted map is photographed as before.
+
+## Teleport list (big map, `V42`)
+
+At the left of the big map: the maps with a `game_map.teleport_level`, today Land City and Water City, both 70. Free. The server checks the level (`World.mapTravel`) and sends the list with the login answer; other maps stay off the list until they get a level. The debug menu's teleport stays free of levels, for testing. Rifle and Mage start in Water City (43, 46), Warrior and Medic in Land City (209, 54): `AdminModel.HeroClass.home` and `startOf` in the admin page's `app.ts`.
 
 ## The shallow lake of Land City
 

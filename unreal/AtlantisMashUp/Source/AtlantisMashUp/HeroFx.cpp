@@ -1,5 +1,6 @@
 #include "HeroFx.h"
 
+#include "HeroGear.h"
 #include "ShotFx.h"
 
 #include "Components/SkeletalMeshComponent.h"
@@ -33,13 +34,17 @@ namespace
 	};
 	TArray<FDrop> Drops;
 
+	constexpr double StoneLies = 2.2;
+	struct FStoneDrop { TWeakObjectPtr<APawn> Hero; FVector From, Spot; bool bArmor; double Born; };
+	TArray<FStoneDrop> StoneDrops;
+
 	constexpr double NoteSeconds = 1.4;
 	struct FRising { TWeakObjectPtr<APawn> Hero; FString Text; FLinearColor Color; float Higher; double Born; };
 	TArray<FRising> Rising;
 
 	struct FSpread { int32 Kind; FVector From, To; float Radius; double Born; };
 	TArray<FSpread> Spreads;
-	double AreaSeconds(int32 Kind) { return Kind == 1 ? 2.0 : Kind == 2 ? 1.4 : 0.75; }
+	double AreaSeconds(int32 Kind) { return Kind == 1 ? 2.0 : Kind == 2 ? 1.4 : Kind == 5 ? 0.36 : 0.75; }
 
 	double DropEnd(const FDrop& Drop) { return Drop.Pick + Drop.Spots.Num() * CoinDelay + HeroFx::GoldFlySeconds + TextSeconds; }
 }
@@ -48,6 +53,7 @@ void HeroFx::Aim(APawn& Hero, bool bAim)
 {
 	const FBoolProperty* Aiming = FindFProperty<FBoolProperty>(Hero.GetClass(), TEXT("bIsAiming"));
 	UFunction* Toggle = Hero.FindFunction(FName(TEXT("ToggleAim")));
+	if (bAim && UHeroGear::Swordsman(Hero)) { return; }
 	if (Aiming && Toggle && Toggle->ParmsSize == 0 && Aiming->GetPropertyValue_InContainer(&Hero) != bAim)
 	{
 		Hero.ProcessEvent(Toggle, nullptr);
@@ -75,7 +81,7 @@ void HeroFx::Shoot(APawn& Hero, const FVector& Target, bool bRanged, bool bHeavy
 	const double Now = FPlatformTime::Seconds();
 	Kick.Started = Now;
 	Kick.AimUntil = Now + AimSeconds;
-	Kick.Push = bRanged ? -14.f : 35.f;
+	Kick.Push = bRanged ? -14.f : UHeroGear::Swordsman(Hero) ? 0.f : 35.f;     // his cuts step forward by themselves
 	Aim(Hero, true);
 	if (bRanged && bStreak)
 	{
@@ -116,6 +122,7 @@ void HeroFx::Tick()
 	Spreads.RemoveAllSwap([Now](const FSpread& One) { return Now - One.Born > AreaSeconds(One.Kind); });
 	Rising.RemoveAllSwap([Now](const FRising& One) { return !One.Hero.IsValid() || Now - One.Born > NoteSeconds; });
 	Thrown.RemoveAllSwap([Now](const FThrown& One) { return Now - One.Born > One.Seconds + BurstSeconds; });
+	StoneDrops.RemoveAllSwap([Now](const FStoneDrop& Drop) { return !Drop.Hero.IsValid() || Now - Drop.Born > LandSeconds + StoneLies + HeroFx::GoldFlySeconds; });
 	Drops.RemoveAllSwap([Now](const FDrop& Drop) { return !Drop.Hero.IsValid() || Now - Drop.Born > DropEnd(Drop); });
 }
 
@@ -135,6 +142,7 @@ void HeroFx::Clear()
 	Lines.Reset();
 	Thrown.Reset();
 	Drops.Reset();
+	StoneDrops.Reset();
 	Rising.Reset();
 	Spreads.Reset();
 }
@@ -223,6 +231,39 @@ void HeroFx::Golds(TArray<FGold>& Out)
 	}
 }
 
+void HeroFx::DropStone(APawn& Hero, const FVector& At, bool bArmor, const FString& Text)
+{
+	const double Now = FPlatformTime::Seconds();
+	const float Angle = FMath::FRandRange(0.f, UE_TWO_PI);
+	StoneDrops.Add({ &Hero, At + FVector(0, 0, 70), At + FVector(FMath::Cos(Angle) * 70.f, FMath::Sin(Angle) * 70.f, 3), bArmor, Now });
+	Rising.Add({ &Hero, Text, bArmor ? FLinearColor(0.35f, 1.f, 0.5f) : FLinearColor(1.f, 0.4f, 0.35f), 90.f, Now + LandSeconds + StoneLies + GoldFlySeconds });
+}
+
+void HeroFx::Stones(TArray<FStone>& Out)
+{
+	const double Now = FPlatformTime::Seconds();
+	for (const FStoneDrop& Drop : StoneDrops)
+	{
+		const APawn* Hero = Drop.Hero.Get();
+		const double Since = Now - Drop.Born, Lying = Since - LandSeconds;
+		if (!Hero || Lying > StoneLies + GoldFlySeconds) { continue; }
+		if (Lying < 0)
+		{
+			const float Part = float(Since / LandSeconds);
+			Out.Add({ FMath::Lerp(Drop.From, Drop.Spot, Part) + FVector(0, 0, FMath::Sin(Part * UE_PI) * 110.f), Drop.bArmor, -1.f });
+		}
+		else if (Lying < StoneLies)
+		{
+			Out.Add({ Drop.Spot, Drop.bArmor, float(Lying) });
+		}
+		else
+		{
+			const float Part = float((Lying - StoneLies) / GoldFlySeconds);
+			Out.Add({ FMath::Lerp(Drop.Spot, Hero->GetActorLocation() + FVector(0, 0, 20), Part * Part) + FVector(0, 0, FMath::Sin(Part * UE_PI) * 80.f), Drop.bArmor, -1.f });
+		}
+	}
+}
+
 void HeroFx::Note(APawn& Hero, const FString& Text, const FLinearColor& Color, float Higher)
 {
 	Rising.Add({ &Hero, Text, Color, Higher, FPlatformTime::Seconds() });
@@ -233,6 +274,7 @@ void HeroFx::Notes(TArray<FNote>& Out)
 	const double Now = FPlatformTime::Seconds();
 	for (const FRising& One : Rising)
 	{
+		if (Now < One.Born) { continue; }      // waits for its stone to arrive
 		if (const APawn* Hero = One.Hero.Get())
 		{
 			const float Age = float((Now - One.Born) / NoteSeconds);

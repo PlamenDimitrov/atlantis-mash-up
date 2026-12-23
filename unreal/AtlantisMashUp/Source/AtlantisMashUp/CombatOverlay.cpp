@@ -1,6 +1,9 @@
 #include "CombatOverlay.h"
+#include "Amount.h"
 
 #include "HeroFx.h"
+#include "StoneArt.h"
+#include "DamageArt.h"
 #include "Mobs.h"
 #include "OtherHeroes.h"
 
@@ -71,7 +74,6 @@ namespace
 			const FSlateFontInfo Tiny = FCoreStyle::GetDefaultFontStyle("Regular", 8);
 			const FSlateFontInfo Number = FCoreStyle::GetDefaultFontStyle("Bold", 14);
 			const FSlateFontInfo Title = FCoreStyle::GetDefaultFontStyle("Bold", 16);
-			const FSlateFontInfo Value = FCoreStyle::GetDefaultFontStyle("Regular", 10);
 
 			auto Circle = [&](const FVector& Feet, float Radius, float Thickness)
 			{
@@ -108,12 +110,10 @@ namespace
 
 			TArray<Mobs::FView> Seen;
 			Mobs::Visible(Seen);
-			const Mobs::FView* Target = nullptr;
 			for (const Mobs::FView& Mob : Seen)
 			{
 				// the ring lies on the ground round the monster: thin for the one under the cursor, thick for the focused one
 				const bool bTarget = Mob.Id == State->Target;
-				if (bTarget) { Target = &Mob; }
 				if (bTarget || Mob.Id == State->Hover)
 				{
 					Circle(Mob.Feet, Mob.Radius, bTarget ? 6.f : 2.f);
@@ -121,8 +121,10 @@ namespace
 				FVector2f Head;
 				if (Screen(Mob.Feet + FVector(0, 0, Mob.Height), Head))
 				{
-					Bar(Head, 56.f, 6.f, Mob.Percent / 100.f, MobRed, Layer + 1);
-					Text(Head - FVector2f(0, 11), Mob.Name, Tiny, FLinearColor(1.f, 0.9f, 0.7f), Layer + 3);
+					// a crowd of ordinary monsters stays without names: only "(Elite)" and "(Boss)" ones have theirs
+					const bool bNamed = FCString::Strchr(Mob.Name, TEXT('(')) != nullptr;
+					Bar(Head, 56.f, 6.f, Mob.Percent / 100.f, Mobs::IsFriend(Mob.Id) ? HeroGreen : MobRed, Layer + 1);
+					if (bNamed) { Text(Head - FVector2f(0, 11), Mob.Name, Tiny, FLinearColor(1.f, 0.9f, 0.7f), Layer + 3); }
 				}
 			}
 
@@ -133,15 +135,6 @@ namespace
 				{
 					Bar(Head, 70.f, 8.f, float(State->HeroHp) / State->HeroMaxHp, HeroGreen, Layer + 1);
 				}
-			}
-
-			if (Target)
-			{
-				const FVector2f Middle(float(Geometry.GetLocalSize().X) / 2, float(Geometry.GetLocalSize().Y) * 0.2f);
-				Box(Middle - FVector2f(150, 28), FVector2f(300, 58), Back, Layer + 4);
-				Text(Middle - FVector2f(0, 12), Target->Name, Title, FLinearColor(1.f, 0.9f, 0.7f), Layer + 5);
-				Bar(Middle + FVector2f(0, 14), 270.f, 14.f, Target->Percent / 100.f, MobRed, Layer + 6);
-				Text(Middle + FVector2f(0, 14), FString::Printf(TEXT("%d%%"), Target->Percent), Value, FLinearColor::White, Layer + 8);
 			}
 
 			// a filled circle on the ground, its colour fading from the middle to the rim
@@ -197,7 +190,19 @@ namespace
 				FVector2f Over;
 				if (One.Text >= 0 && Screen(One.Over + FVector(0, 0, One.Text * 70.f), Over))
 				{
-					Text(Over, FString::Printf(TEXT("+%u gold"), One.Amount), Number, FLinearColor(1.f, 0.85f, 0.2f, 1.f - One.Text * One.Text), Layer + 9);
+					Text(Over, FString::Printf(TEXT("+%s gold"), *Amount(One.Amount)), Number, FLinearColor(1.f, 0.85f, 0.2f, 1.f - One.Text * One.Text), Layer + 9);
+				}
+			}
+
+			// upgrade stones, about 1.1 m wide on the ground
+			TArray<HeroFx::FStone> Stones;
+			HeroFx::Stones(Stones);
+			for (const HeroFx::FStone& One : Stones)
+			{
+				FVector2f At, Up;
+				if (Screen(One.At, At) && Screen(One.At + FVector(0, 0, 100), Up))
+				{
+					StoneArt::Paint(HudArt::FPen{ Out, Geometry }, Layer + 4, At, FMath::Clamp((At - Up).Size() * 1.6f, 56.f, 130.f) * (One.Lying < 0 ? 0.7f : 1.f), One.bArmor, One.Lying);
 				}
 			}
 
@@ -273,6 +278,21 @@ namespace
 						Box(Drone - FVector2f(5, 5), FVector2f(10, 10), FLinearColor(0.85f, 1.f, 0.8f, Fade), Layer + 3);
 					}
 				}
+				else if (One.Kind == 5)
+				{
+					// a sword cut: a bright crescent that runs round in front of him and thins out behind the blade
+					const float Head = FMath::Clamp((One.Since - 0.10f) / 0.13f, 0.f, 1.f), Tail = FMath::Clamp((One.Since - 0.17f) / 0.17f, 0.f, 1.f);
+					if (Head > Tail)
+					{
+						const float Side = One.Radius < 0 ? -1.f : 1.f, Long = FMath::Abs(One.Radius), Left = 1.f - Tail;
+						const float Way = FMath::Atan2(One.To.Y - One.From.Y, One.To.X - One.From.X);
+						// yaw grows to his right: the first cut runs from there to his left
+						const float A = Way + Side * FMath::Lerp(1.2f, -1.2f, Tail), B = Way + Side * FMath::Lerp(1.2f, -1.2f, Head);
+						Arc(One.From, A, B, Long * 0.80f, Long, 0.f, FLinearColor(0.55f, 0.8f, 1.f, 0.35f * Left), 13.f, Layer + 2);
+						Arc(One.From, A, B, Long * 0.88f, Long, 0.f, FLinearColor(0.85f, 0.95f, 1.f, 0.6f * Left), 6.f, Layer + 3);
+						Arc(One.From, A, B, Long * 0.95f, Long, 0.f, FLinearColor(1.f, 1.f, 1.f, 0.95f * Left), 2.f, Layer + 4);
+					}
+				}
 				else if (One.Kind == 4 && One.Since < 0.25f)
 				{
 					// a boss's jet of water on its way: streaks spreading from its mouth to where they will splash
@@ -287,22 +307,6 @@ namespace
 							FSlateDrawElement::MakeLines(Out, Layer + 3, Geometry.ToPaintGeometry(), TArray<FVector2f>{ A, B },
 								ESlateDrawEffect::NoPixelSnapping, (i & 1) ? FLinearColor(0.85f, 0.97f, 1.f, 0.9f) : FLinearColor(0.1f, 0.55f, 0.95f, 0.9f), true, i == 0 ? 11.f : 6.f);
 						}
-					}
-				}
-				else if (One.Since < 0.25f)
-				{
-					// the weapon spinning from the warrior to where it strikes
-					const float Part = One.Since / 0.25f;
-					const FVector Here = FMath::Lerp(One.From, One.To, Part) + FVector(0, 0, FMath::Sin(Part * UE_PI) * 90.f + 40.f * (1.f - Part));
-					FVector2f At;
-					if (Screen(Here, At))
-					{
-						const float A = One.Since * 40.f;
-						const FVector2f Along(FMath::Cos(A), FMath::Sin(A)), Across(-Along.Y, Along.X);
-						FSlateDrawElement::MakeLines(Out, Layer + 4, Geometry.ToPaintGeometry(), TArray<FVector2f>{ At - Along * 18.f, At + Along * 18.f },
-							ESlateDrawEffect::NoPixelSnapping, FLinearColor(0.45f, 0.28f, 0.12f), true, 5.f);
-						FSlateDrawElement::MakeLines(Out, Layer + 5, Geometry.ToPaintGeometry(), TArray<FVector2f>{ At + Along * 8.f, At + Along * 16.f + Across * 13.f, At + Along * 20.f },
-							ESlateDrawEffect::NoPixelSnapping, FLinearColor(0.85f, 0.9f, 0.95f), true, 5.f);
 					}
 				}
 				else
@@ -398,20 +402,10 @@ namespace
 				}
 				const uint32 Lean = HashCombine(GetTypeHash(FMath::RoundToInt(Hit.Where.X + Hit.Where.Y)), GetTypeHash(Hit.Text));
 				At.X += (int32(Lean % 81) - 40) * FMath::Min(Hit.Age * 3.f, 1.f);
-				const bool bMissed = Hit.Text == TEXT("Miss");
-				const float Burst = FMath::Max(1.f - Hit.Age / 0.14f, 0.f);
-				FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Black", bMissed ? 16 : 2 * FMath::RoundToInt(12.f + 9.f * Burst));
-				const float Fade = FMath::Clamp(Left / 0.3f, 0.f, 1.f);
-				Font.OutlineSettings = FFontOutlineSettings(3, FLinearColor(0.08f, 0.02f, 0.f, Fade));
-				// white from the server side means a hero's hit on a monster: shown gold
-				FLinearColor Color = bMissed ? FLinearColor(0.7f, 0.72f, 0.75f) : Hit.Color.Equals(FLinearColor::White) ? FLinearColor(1.f, 0.72f, 0.06f) : Hit.Color;
-				Color = FMath::Lerp(Color, FLinearColor::White, Burst);
-				Color.A = Fade;
-				const FVector2f Size(Measure->Measure(Hit.Text, Font));
-				FSlateDrawElement::MakeText(Out, Layer + 9, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(At - Size / 2)), Hit.Text, Font,
-					ESlateDrawEffect::NoPixelSnapping, Color);
+				if (Hit.Kind == DamageArt::Pure) { At += FVector2f(46.f, -34.f); }      // beside the normal number of the same hit
+				DamageArt::Paint(HudArt::FPen{ Out, Geometry }, Layer + 9, At, Hit.Text, Hit.Kind, Hit.Age);
 			}
-			return Layer + 10;
+			return Layer + 11;
 		}
 	};
 }

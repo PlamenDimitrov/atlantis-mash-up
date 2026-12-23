@@ -29,8 +29,9 @@ public class WalkMaps {
     private final Map<Integer, Rules> byMap = new HashMap<>();
 
     WalkMaps(@Value("${game.maps-dir:../../game/maps}") String dir) {
-        load(1, dir, "landcity", 207, 47, false);   // Land City (south-east corner): the plaza south of the fountain
+        load(1, dir, "landcity", 209, 54, false);   // Land City (south-east corner): next to the welcome fountain
         load(2, dir, "watercity1", 43, 46, true);    // WaterCity1: the fountain square of Poseidonia
+        load(3, dir, "dungeon", 151, 196, false);    // The Under-Labyrinth: the Dungeon Camp (build_under_labyrinth.py)
         load(4, dir, "watercity2", 20, 17, true);    // WaterCity2: the warp from Poseidonia
     }
 

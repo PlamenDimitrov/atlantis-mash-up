@@ -368,7 +368,54 @@ def treant():
     return m, arm
 
 
-MOBS = {f.__name__: f for f in (rock_troll, stone_golem, mountain_ogre, cyclops, minotaur, bull_fighter,
+def skeleton_archer():
+    pal = Palette([("bone", (222, 214, 190), 0), ("shade", (160, 150, 128), 0), ("dark", (38, 34, 32), 0), ("cloth", (44, 92, 72), 0),
+                   ("leather", (96, 62, 40), 0), ("wood", (110, 74, 40), 0), ("iron", (130, 134, 142), 0), ("eye", (80, 255, 140), 1),
+                   ("string", (230, 226, 210), 0)])
+    arm, J = import_manny((0.95, 0.95, 0.98))
+    m = Mob("skeleton_archer", pal)
+    pel, s2, s4, s5 = J["pelvis"], J["spine_02"], J["spine_04"], J["spine_05"]
+    m.box((0, pel.y, pel.z + 0.02), (0.13, 0.08, 0.07), "shade", "pelvis")                          # hips and backbone
+    m.cone((0, pel.y + 0.02, pel.z), (0, s2.y + 0.02, s2.z), 0.035, 0.03, "bone", "pelvis", 6)
+    m.cone((0, s2.y + 0.02, s2.z), (0, s4.y + 0.04, s4.z), 0.03, 0.035, "bone", "spine_02", 6)
+    m.sphere((0, s4.y + 0.02, s4.z + 0.02), (0.11, 0.07, 0.15), "dark", "spine_04")               # the hollow of the ribs
+    for i, (z, w) in enumerate(((-0.09, 0.13), (-0.02, 0.16), (0.05, 0.17), (0.12, 0.16))):
+        for sx in (-1, 1):
+            m.cone((0, s4.y + 0.08, s4.z + z + 0.02), (sx * w, s4.y - 0.01, s4.z + z), 0.016, 0.016, "bone", "spine_04", 5)
+            m.cone((sx * w, s4.y - 0.01, s4.z + z), (sx * 0.02, s4.y - 0.1, s4.z + z - 0.02), 0.016, 0.012, "bone", "spine_04", 5)
+    m.cone((0, s4.y - 0.1, s4.z - 0.11), (0, s4.y - 0.1, s4.z + 0.14), 0.02, 0.025, "shade", "spine_04", 6)
+    m.cone((0, s5.y, s5.z), (0, J["head"].y, J["head"].z + 0.02), 0.03, 0.03, "bone", "spine_05", 6)
+    arms_and_legs(m, J, (0.04, 0.03, 0.026), (0.05, 0.036, 0.03), "bone", "bone", hand=0.05, foot=(0.05, 0.1))
+    for side in "lr":
+        for part in ("upperarm", "lowerarm", "calf"):
+            m.sphere(J[f"{part}_{side}"], (0.05, 0.05, 0.05), "shade", f"{part}_{side}")           # knobbly joints
+    h = head_at(J, 0.09)
+    m.sphere(h, (0.12, 0.13, 0.13), "bone", "head")                                                # the skull
+    m.box(h + Vector((0, -0.07, -0.11)), (0.065, 0.055, 0.03), "bone", "head")
+    for sx in (-1, 1):
+        m.sphere(h + Vector((sx * 0.047, -0.11, 0.0)), (0.035, 0.022, 0.035), "dark", "head")
+        m.sphere(h + Vector((sx * 0.047, -0.127, 0.0)), (0.016,) * 3, "eye", "head")
+    m.box(h + Vector((0, -0.125, -0.045)), (0.014, 0.01, 0.022), "dark", "head")
+    m.box(h + Vector((0, -0.12, -0.095)), (0.055, 0.008, 0.006), "dark", "head")                  # the grin
+    m.sphere(h + Vector((0, 0.025, 0.045)), (0.145, 0.14, 0.115), "cloth", "head")                # a torn green hood
+    m.cone(h + Vector((0, 0.1, 0.06)), h + Vector((0, 0.24, -0.08)), 0.07, 0.0, "cloth", "head", 6)
+    m.cone(pel + Vector((0, 0, 0.06)), pel + Vector((0, 0, -0.2)), 0.15, 0.19, "cloth", "pelvis", 8)
+    m.cone((0.14, s4.y - 0.1, s4.z + 0.18), (-0.14, pel.y - 0.1, pel.z + 0.08), 0.02, 0.02, "leather", "spine_04", 5)
+    q = Vector((-0.08, s4.y + 0.14, s4.z))                                                         # quiver and arrows
+    m.cone(q + Vector((-0.05, 0, -0.22)), q + Vector((0.08, 0, 0.18)), 0.05, 0.065, "leather", "spine_04", 8)
+    for k in (-1, 0, 1):
+        tip = q + Vector((0.13 + k * 0.035, 0.0, 0.33))
+        m.cone(q + Vector((0.08 + k * 0.02, 0, 0.18)), tip, 0.008, 0.008, "wood", "spine_04", 4)
+        m.cone(tip, tip + Vector((0.02, 0, 0.06)), 0.028, 0.0, "cloth", "spine_04", 4)
+    hl = J["hand_l"] + Vector((0.0, -0.05, -0.03))                                                 # the bow, in the left hand
+    f = lambda t: hl + Vector((0.0, -0.2 * (1 - t * t), 0.55 * t))
+    for k in range(8):
+        m.cone(f(-1 + k * 0.25), f(-1 + (k + 1) * 0.25), 0.022, 0.022, "wood", "hand_l", 5)
+    m.cone(f(1), f(-1), 0.004, 0.004, "string", "hand_l", 3)
+    return m, arm
+
+
+MOBS = {f.__name__: f for f in (skeleton_archer, rock_troll, stone_golem, mountain_ogre, cyclops, minotaur, bull_fighter,
                                 labyrinth_guard, dryad, faun, treant)}
 
 

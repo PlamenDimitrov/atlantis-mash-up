@@ -21,21 +21,21 @@ public class SkillService {
     }
 
     public record Rank(int rank, int cooldownMs, BigDecimal damageMultiplier, int castRangeCentitiles,
-            int effectRadiusCentitiles, List<String> heroes) {}
+            int effectRadiusCentitiles, int bounces, int bouncePercent, List<String> heroes) {}
 
-    public record Skill(int id, String code, String name, String heroClass, List<Rank> ranks) {}
+    public record Skill(int id, String code, String name, String heroClass, String kind, List<Rank> ranks) {}
 
     /** Every skill with its ranks, and the names of the heroes standing at each rank. */
     List<Skill> skills() {
-        return db.sql("SELECT id, code, name, hero_class FROM skill_definition ORDER BY id")
+        return db.sql("SELECT id, code, name, hero_class, kind FROM skill_definition ORDER BY id")
                 .query((rs, n) -> new Skill(rs.getInt("id"), rs.getString("code"), rs.getString("name"),
-                        rs.getString("hero_class"), ranks(rs.getInt("id")))).list();
+                        rs.getString("hero_class"), rs.getString("kind"), ranks(rs.getInt("id")))).list();
     }
 
     private List<Rank> ranks(int skillId) {
         return db.sql("SELECT * FROM skill_rank WHERE skill_id = ? ORDER BY rank").param(skillId)
                 .query((rs, n) -> new Rank(rs.getInt("rank"), rs.getInt("cooldown_ms"), rs.getBigDecimal("damage_multiplier"),
-                        rs.getInt("cast_range_centitiles"), rs.getInt("effect_radius_centitiles"),
+                        rs.getInt("cast_range_centitiles"), rs.getInt("effect_radius_centitiles"), rs.getInt("bounces"), rs.getInt("bounce_percent"),
                         db.sql("""
                                 SELECT h.name FROM hero_skill k JOIN hero h ON h.id = k.hero_id
                                 WHERE k.skill_id = ? AND k.rank = ? ORDER BY h.name""")

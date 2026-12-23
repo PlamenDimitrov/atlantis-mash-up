@@ -1,12 +1,14 @@
 # Communication (phone and server)
 
-**Status: UDP with TCP fallback is decided. A first version works on this PC only.** Details marked "proposed" are starting points to test. Server stack: [../../server/README.md](../../../server/README.md).
+**Status: TCP only is decided (2026-12-23), UDP will be removed. Today both still work, on this PC only.** Details marked "proposed" are starting points to test. Server stack: [../../server/README.md](../../../server/README.md).
 
 ## Decision
 
-- **UDP is the normal connection** for the game world.
-- **TCP is the fallback** for networks that block UDP. It runs as a secure WebSocket on port 443, the same port as login, because almost every network allows it.
-- **Game rules never know which one a player uses.**
+- **TCP is the only connection** for the game world: a secure WebSocket on port 443, the same port as login, because almost every network allows it.
+- **UDP will be dropped**, after a phone test on mobile data. Reasons, test and steps: [optimizations v2, phase 3](../../optimizations-v2/DETAILS.md#phase-3-tcp-only-joined-messages).
+- **Game rules never know which connection is used.** Keep that split.
+
+Until UDP is removed, everything below about UDP, KCP and choosing the connection describes the **old plan and today's code**. Do not build new UDP parts (KCP, encryption).
 
 ## The difference
 

@@ -6,7 +6,7 @@ import java.nio.ByteBuffer;
 /** Little-endian, fixed size per message. The first byte is the message id. */
 final class Protocol {
 
-    static final int VERSION = 19;
+    static final int VERSION = 21;
 
     static final int WRONG_VERSION = 1;
     static final int BAD_SESSION = 2;
@@ -14,7 +14,7 @@ final class Protocol {
     static final int REMOVED_BY_ADMIN = 4;
     static final int BAD_DATA = 5;
 
-    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, MapTravel, VaultRequest, SellItem, QuestRequest, EquipAll, Leave {}
+    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, MapTravel, VaultRequest, SellItem, QuestRequest, EquipAll, SkillRequest, UpgradeItem, TransferUpgrade, Leave {}
 
     record Enter(int version, long sessionKey, long heroId) implements ClientMessage {}
     record Move(int seq, int fromX, int fromY, int goalX, int goalY, int gait) implements ClientMessage {}
@@ -32,6 +32,9 @@ final class Protocol {
     record SellItem(long instanceId) implements ClientMessage {}
     record QuestRequest(int action) implements ClientMessage {}
     record EquipAll(int action) implements ClientMessage {}
+    record SkillRequest(int action, int skill) implements ClientMessage {}
+    record UpgradeItem(long instanceId, int plus, int fails) implements ClientMessage {}
+    record TransferUpgrade(long fromId, long toId) implements ClientMessage {}
     record Leave() implements ClientMessage {}
 
     /** Returns null for anything that is not exactly one well-formed client message. */
@@ -58,6 +61,9 @@ final class Protocol {
             case 15 -> in.remaining() == 4 ? new SellItem(in.getInt() & 0xFFFFFFFFL) : null;
             case 16 -> in.remaining() == 1 ? new QuestRequest(in.get() & 0xFF) : null;
             case 17 -> in.remaining() == 1 ? new EquipAll(in.get() & 0xFF) : null;
+            case 18 -> in.remaining() == 2 ? new SkillRequest(in.get() & 0xFF, in.get() & 0xFF) : null;
+            case 19 -> in.remaining() == 6 ? new UpgradeItem(in.getInt() & 0xFFFFFFFFL, in.get() & 0xFF, in.get() & 0xFF) : null;
+            case 20 -> in.remaining() == 8 ? new TransferUpgrade(in.getInt() & 0xFFFFFFFFL, in.getInt() & 0xFFFFFFFFL) : null;
             case 4 -> in.remaining() == 0 ? new Leave() : null;
             default -> null;
         };
@@ -93,8 +99,8 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] vitals(long hp, long maxHp, long mana, long maxMana, int attackRange, int attackSpeed, int dmg, int armor, long gear, long gold, int rare) {
-        ByteBuffer out = ByteBuffer.allocate(33).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] vitals(long hp, long maxHp, long mana, long maxMana, int attackRange, int attackSpeed, long dmgMin, long dmgMax, int armor, long gear, long gold, int rare) {
+        ByteBuffer out = ByteBuffer.allocate(39).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 69);
         out.putInt((int) hp);
         out.putInt((int) maxHp);
@@ -102,7 +108,8 @@ final class Protocol {
         out.putInt((int) maxMana);
         out.put((byte) attackRange);
         out.putShort((short) attackSpeed);
-        out.putShort((short) dmg);
+        out.putInt((int) dmgMin);
+        out.putInt((int) dmgMax);
         out.putShort((short) armor);
         out.putInt((int) gear);
         out.putInt((int) gold);
@@ -110,8 +117,8 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] inventoryItem(int index, int count, long instanceId, int itemId, int x, int y, int quantity, int equipped, int rare) {
-        ByteBuffer out = ByteBuffer.allocate(17).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] inventoryItem(int index, int count, long instanceId, int itemId, int x, int y, int quantity, int equipped, int rare, int plus, int fails) {
+        ByteBuffer out = ByteBuffer.allocate(19).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 70);
         out.putShort((short) index);
         out.putShort((short) count);
@@ -122,6 +129,8 @@ final class Protocol {
         out.putShort((short) quantity);
         out.put((byte) equipped);
         out.put((byte) rare);
+        out.put((byte) plus);
+        out.put((byte) fails);
         return out.array();
     }
 
@@ -139,14 +148,15 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] damage(long attackerId, long targetId, int amount, int flags, int hpPercent) {
-        ByteBuffer out = ByteBuffer.allocate(13).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] damage(long attackerId, long targetId, long amount, int flags, int hpPercent, int kind) {
+        ByteBuffer out = ByteBuffer.allocate(16).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 72);
         out.putInt((int) attackerId);
         out.putInt((int) targetId);
-        out.putShort((short) amount);
+        out.putInt((int) amount);
         out.put((byte) flags);
         out.put((byte) hpPercent);
+        out.put((byte) kind);
         return out.array();
     }
 
@@ -172,8 +182,8 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] progress(int level, long exp, long expNext, int strength, int agility, int energy, int points, long gained) {
-        ByteBuffer out = ByteBuffer.allocate(23).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] progress(int level, long exp, long expNext, int strength, int agility, int energy, int points, long gained, int doubleChance, int trueStrike, int fatal) {
+        ByteBuffer out = ByteBuffer.allocate(29).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 75);
         out.putShort((short) level);
         out.putInt((int) exp);
@@ -183,6 +193,9 @@ final class Protocol {
         out.putShort((short) energy);
         out.putShort((short) points);
         out.putInt((int) gained);
+        out.putShort((short) doubleChance);
+        out.putShort((short) trueStrike);
+        out.putShort((short) fatal);
         return out.array();
     }
 
@@ -206,8 +219,8 @@ final class Protocol {
         return out.array();
     }
 
-    static byte[] vaultItem(long requestId, int index, int count, int result, long instanceId, int itemId, int quantity, int stored, int rare) {
-        ByteBuffer out = ByteBuffer.allocate(20).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    static byte[] vaultItem(long requestId, int index, int count, int result, long instanceId, int itemId, int quantity, int stored, int rare, int plus) {
+        ByteBuffer out = ByteBuffer.allocate(21).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 78);
         out.putInt((int) requestId);
         out.putShort((short) index);
@@ -218,6 +231,7 @@ final class Protocol {
         out.putShort((short) quantity);
         out.put((byte) stored);
         out.put((byte) rare);
+        out.put((byte) plus);
         return out.array();
     }
 
@@ -255,6 +269,28 @@ final class Protocol {
         out.put((byte) status);
         out.putShort((short) progress);
         out.putShort((short) need);
+        return out.array();
+    }
+
+    static byte[] heroSkills(int level, int points, long branch1, long branch2, long branch3, int result) {
+        ByteBuffer out = ByteBuffer.allocate(18).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 81);
+        out.putShort((short) level);
+        out.putShort((short) points);
+        out.putInt((int) branch1);
+        out.putInt((int) branch2);
+        out.putInt((int) branch3);
+        out.put((byte) result);
+        return out.array();
+    }
+
+    static byte[] upgradeResult(long instanceId, int result, int plus, int fails) {
+        ByteBuffer out = ByteBuffer.allocate(8).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 82);
+        out.putInt((int) instanceId);
+        out.put((byte) result);
+        out.put((byte) plus);
+        out.put((byte) fails);
         return out.array();
     }
 

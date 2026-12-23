@@ -18,7 +18,7 @@ CUBE, CYL, SPHERE, CONE = ("/Engine/BasicShapes/" + n for n in ("Cube.Cube", "Cy
 layout = json.load(open(DIR + r"\city_layout.json"))
 decor = json.load(open(DIR + r"\landcity_decor.json"))
 rng = random.Random(5)
-SPAWN = (207, 47)
+SPAWN = (209, 54)
 WARP = (223, 35)
 FOUNTAIN = (207, 58)
 PORTALS = ((199, 47), (78, 170))      # the city and the Cyclopean plateau: the same tiles as World.PORTALS on the server
@@ -136,8 +136,7 @@ for i, it in enumerate(layout):
 
 # the fountain and the warp to Water City
 shape(CYL, world(*FOUNTAIN, 40), (7.4, 7.4, 0.8), "stone", label="LC_FountainBasin")
-shape(CYL, world(*FOUNTAIN, 82), (6.2, 6.2, 0.06), "water", label="LC_FountainWater", collide=False)
-shape(CYL, world(*FOUNTAIN, 200), (1.0, 1.0, 2.4), "stone", label="LC_FountainColumn")
+exec(open(REPO + r"\game\unreal_export\place_welcome_fountain.py", encoding="utf-8").read())     # takes the place of that basin
 shape(CONE, world(*WARP, 150), (1.6, 1.6, 3.0), "warp", label="LC_WarpWater", collide=False)
 warp_light = unreal.EditorLevelLibrary.spawn_actor_from_class(unreal.PointLight, world(*WARP, 300))
 warp_light.set_actor_label("LC_WarpLight")

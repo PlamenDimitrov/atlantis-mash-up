@@ -22,10 +22,11 @@ class HeroStore {
     record StoredHero(long id, long accountId, int slot, String name, String heroClass, int mapId, int x, int y,
             int level, long hp, long maxHp, long mana, long maxMana,
             int dmgMin, int dmgMax, int hitChance, int armor, double attackSpeed, int attackRange,
-            long gear, long gold, int rare) {}
+            long gear, long gold, int rare, int offhandPlus,
+            int doubleChance, int trueStrikeChance, int fatalChance) {}
 
     /** A kind of monster and where it spawns (the mob table). */
-    record MobType(int id, String code, String name, int level, int maxHp, int armor, int dmgMin, int dmgMax, int hitChance,
+    record MobType(int id, String code, String name, int level, int maxHp, int armor, int magicArmor, int dmgMin, int dmgMax, int hitChance,
             int attackSpeed, int attackRange, int mapId, int spawnX, int spawnY, int spawnRadius, int spawnCount, int respawnSeconds,
             int goldMax, int expReward, int tier) {}
 
@@ -48,12 +49,20 @@ class HeroStore {
     }
 
     /** x and y are 255 while the item is worn (it lies in no cell). */
-    record StoredItem(long id, int itemId, int x, int y, int quantity, boolean equipped, boolean rare) {}
+    record StoredItem(long id, int itemId, int x, int y, int quantity, boolean equipped, boolean rare, boolean secondHand, int plus, int fails) {}
 
     /** One quest of a class's line. */
     record Quest(String heroClass, int step, String title, String description, String kind, Integer mobId, int need,
             int mapId, int visitX, int visitY, int rewardGold, int rewardExp, boolean rewardRareWeapon,
             String mobName, String region, int targetX, int targetY, int minLevel) {}
+
+    /** A map on the teleport list and the level a hero needs to go there. */
+    record TeleportMap(int id, int level) {}
+
+    List<TeleportMap> teleports() {
+        return db.sql("SELECT id, teleport_level AS level FROM game_map WHERE teleport_level IS NOT NULL ORDER BY id")
+                .query(TeleportMap.class).list();
+    }
 
     /** Where a hero is in its line. */
     record QuestState(int step, boolean accepted, int progress) {}
@@ -62,29 +71,37 @@ class HeroStore {
 
     /** A skill a hero has learned, with the numbers of its rank. Ranges are hundredths of a tile. */
     record LearnedSkill(int skillId, String code, int rank, int cooldownMs, BigDecimal damageMultiplier,
-            int castRangeCentitiles, int effectRadiusCentitiles) {}
+            int castRangeCentitiles, int effectRadiusCentitiles, int bounces, int bouncePercent, boolean passive,
+            int branch, int spot, boolean starting, String effect, double effectValue) {}
 
     private static final Logger log = LoggerFactory.getLogger(HeroStore.class);
     /**
      * A hero with what its worn items and attributes add. Items: damage, armor, and the grade seen in each place (4 bits a
-     * place). Attribute points above the starting value: +1 damage for each of the class's own attribute (warrior strength,
+     * place; bit 28: the second hand holds a second weapon). Attribute points above the starting value: +1 damage for each of the class's own attribute (warrior strength,
      * rifle agility, mage and medic energy); agility also gives every hero 1 armor per 10 and 0.5 attack speed per 5.
      * No health or mana.
      */
     private static final String SELECT = """
             SELECT id, coalesce(account_id, 0) AS account_id, coalesce(slot, 0) AS slot, name, hero_class, map_id,
                    tile_x AS x, tile_y AS y, level, hp, max_hp, mana, max_mana, dmg_min + w.more_dmg + a.dmg AS dmg_min,
-                   dmg_max + w.more_dmg + a.dmg AS dmg_max, hit_chance, armor + w.more_armor + a.agility / 10 AS armor,
-                   (attack_speed + (a.agility / 5) * 0.5)::float8 AS attack_speed, attack_range, w.gear, gold, w.rare
+                   dmg_max + w.more_dmg + a.dmg AS dmg_max, hit_chance,
+                   round((armor + w.more_armor + a.agility / 10) * (100 + w.armor_percent) / 100.0)::int AS armor,
+                   (attack_speed + (a.agility / 5) * 0.5)::float8 AS attack_speed, attack_range, w.gear, gold, w.rare, w.offhand_plus,
+                   double_chance, true_strike_chance, fatal_chance
             FROM hero h CROSS JOIN LATERAL (
-                SELECT coalesce(sum(p.dmg * p.times * (100 + p.set_bonus)) / 1000, 0)::int AS more_dmg,
-                       coalesce(sum(p.armor * p.times * (100 + p.set_bonus)) / 1000, 0)::int AS more_armor,
+                SELECT coalesce(sum(p.dmg * p.times * (100 + p.set_bonus)) / 2000, 0)::int AS more_dmg,
+                       coalesce(sum(p.armor * p.times * (100 + p.set_bonus)) / 2000, 0)::int AS more_armor,
+                       -- the rare option of a shield: 3 % more of all armor
+                       CASE WHEN bool_or(p.shield AND p.rare) THEN 3 ELSE 0 END AS armor_percent,
+                       coalesce(max(p.plus) FILTER (WHERE p.slot = 'OFFHAND'), 0)::int AS offhand_plus,
                        coalesce(bit_or(p.rare::int << (array_position(
                            ARRAY['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND'], p.slot) - 1)), 0) AS rare,
                        coalesce(bit_or(p.grade::bigint << (4 * (array_position(
-                           ARRAY['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND'], p.slot) - 1))), 0) AS gear
-                FROM (SELECT n.rare, i.dmg, i.armor, i.grade, i.slot,
-                             CASE WHEN n.rare THEN 15 ELSE 10 END AS times,      -- a rare piece: half as much again
+                           ARRAY['HELM', 'ARMOR', 'GLOVES', 'PANTS', 'BOOTS', 'WEAPON', 'OFFHAND'], p.slot) - 1))), 0)
+                           | CASE WHEN bool_or(p.second_hand) THEN 1::bigint << 28 ELSE 0 END AS gear
+                FROM (SELECT n.rare, n.plus, i.dmg, i.armor, i.grade, n.second_hand, i.slot = 'OFFHAND' AND i.armor > 0 AS shield,
+                             CASE WHEN n.second_hand THEN 'OFFHAND' ELSE i.slot END AS slot,      -- the Warrior's second sword
+                             CASE WHEN n.rare THEN 30 ELSE 20 END + n.plus AS times,      -- in twentieths: a rare piece half as much again, each upgrade level 5 % of the base
                              -- a set is the pieces worn of one grade: a pair gives a bonus on all of them, more with more pieces
                              CASE count(*) OVER (PARTITION BY i.grade) WHEN 1 THEN 0 WHEN 2 THEN 30 WHEN 3 THEN 35 WHEN 4 THEN 40
                                   WHEN 5 THEN 45 WHEN 6 THEN 50 ELSE 60 END AS set_bonus
@@ -128,7 +145,9 @@ class HeroStore {
     CompletableFuture<List<LearnedSkill>> skills(long heroId) {
         return CompletableFuture.supplyAsync(() -> db.sql("""
                 SELECT s.id AS skill_id, s.code, r.rank, r.cooldown_ms, r.damage_multiplier, r.cast_range_centitiles,
-                       r.effect_radius_centitiles
+                       r.effect_radius_centitiles, r.bounces, r.bounce_percent, s.kind = 'PASSIVE' AS passive,
+                       coalesce(s.branch, 0) AS branch, coalesce(s.spot, 0) AS spot, s.starting, coalesce(s.effect, '') AS effect,
+                       r.effect_value::float8 AS effect_value
                 FROM hero_skill h
                 JOIN skill_definition s ON s.id = h.skill_id
                 JOIN skill_rank r ON r.skill_id = h.skill_id AND r.rank = h.rank
@@ -138,7 +157,7 @@ class HeroStore {
     /** What a hero carries, for the client's inventory window. */
     CompletableFuture<List<StoredItem>> inventory(long heroId) {
         return CompletableFuture.supplyAsync(() -> db.sql(
-                "SELECT id, item_id, coalesce(x, 255) AS x, coalesce(y, 255) AS y, quantity, equipped, rare FROM item_instance WHERE hero_id = ? AND NOT stored ORDER BY id")
+                "SELECT id, item_id, coalesce(x, 255) AS x, coalesce(y, 255) AS y, quantity, equipped, rare, second_hand, plus, plus_fails AS fails FROM item_instance WHERE hero_id = ? AND NOT stored ORDER BY id")
                 .param(heroId).query(StoredItem.class).list(), thread);
     }
 
@@ -179,8 +198,18 @@ class HeroStore {
     }
 
     List<MobType> mobTypes() {
-        return db.sql("SELECT id, code, name, level, max_hp, armor, dmg_min, dmg_max, hit_chance, attack_speed, attack_range, map_id, spawn_x, spawn_y, "
+        return db.sql("SELECT id, code, name, level, max_hp, armor, magic_armor, dmg_min, dmg_max, hit_chance, attack_speed, attack_range, map_id, spawn_x, spawn_y, "
                 + "spawn_radius, spawn_count, respawn_seconds, gold_max, exp_reward, tier FROM mob ORDER BY id").query(MobType.class).list();
+    }
+
+    /** One place where a kind of monster stands: the middle, how far around it, and how many at once. */
+    record MobSpot(int mobId, int x, int y, int radius, int count) {}
+
+    /** The places of every kind: its rows in mob_spot, or the one place in its own row when it has none there. */
+    List<MobSpot> mobSpots() {
+        return db.sql("SELECT mob_id, x, y, radius, count FROM mob_spot UNION ALL "
+                + "SELECT id, spawn_x, spawn_y, spawn_radius, spawn_count FROM mob m WHERE NOT EXISTS (SELECT 1 FROM mob_spot s WHERE s.mob_id = m.id) "
+                + "ORDER BY 1, 3, 2").query(MobSpot.class).list();
     }
 
     /** Puts gold in a hero's purse and returns what is in it now; null if the hero is gone. */

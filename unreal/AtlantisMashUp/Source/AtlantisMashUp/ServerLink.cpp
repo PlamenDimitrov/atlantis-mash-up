@@ -1,4 +1,5 @@
 #include "ServerLink.h"
+#include "Amount.h"
 
 #include "MobSpots.h"
 #include "QualityPreset.h"
@@ -26,6 +27,8 @@
 #include "OtherHeroes.h"
 #include "HeroFx.h"
 #include "Mobs.h"
+#include "ServerAuto.h"
+#include "SkillMenu.h"
 #include "TapShield.h"
 #include "GameFramework/PlayerController.h"
 #include "IWebSocket.h"
@@ -151,21 +154,36 @@ void UServerLink::KeepPanelOnScreen()
 			Move.Y = static_cast<uint8>(Y);
 			Send(Move.Write());
 		};
+		Hud->OnUpgrade = [this](uint32 Item, uint8 Plus, uint8 Fails)
+		{
+			GameProtocol::FUpgradeItem Ask;
+			Ask.InstanceId = Item;
+			Ask.Plus = Plus;
+			Ask.Fails = Fails;
+			Send(Ask.Write());
+		};
+		Hud->OnMoveUpgrade = [this](uint32 From, uint32 To)
+		{
+			GameProtocol::FTransferUpgrade Ask;
+			Ask.FromId = From;
+			Ask.ToId = To;
+			Send(Ask.Write());
+		};
 		Hud->OnEquipAll = [this](uint8 Action)
 		{
 			GameProtocol::FEquipAll All;
 			All.Action = Action;
 			Send(All.Write());
 		};
-		Hud->OnEquipItem = [this](uint32 Item, bool bOn)
+		Hud->OnEquipItem = [this](uint32 Item, uint8 How)
 		{
 			GameProtocol::FEquipItem Equip;
 			Equip.InstanceId = Item;
-			Equip.On = bOn ? 1 : 0;
+			Equip.On = How;
 			Send(Equip.Write());
 		};
 	}
-	if (State == EState::Online) { Hud->Attach(); } // the screen was cleared by the level change
+	if (State == EState::Online) { Hud->Attach(); SkillMenu::Close(); } // the screen was cleared by the level change
 	PanelWorld = Current;
 	RefreshQuality();
 }
@@ -324,48 +342,51 @@ void UServerLink::BuildPanel()
 			})
 		];
 
-	// Collapsed: one button. Expanded: the dropdown and the two tabs. The root lets clicks past its empty
+	// Collapsed: one small button, the state dot and a D. Expanded: the dropdown and the two tabs. The root lets clicks past its empty
 	// corners; the panel itself keeps them, so a click on it never sends the hero walking.
+	// opening the model detail list forgets the last pick: a list box ignores a tap on what it holds as chosen
+	const TSharedRef<TWeakPtr<SComboBox<TSharedPtr<FString>>>> DetailBox = MakeShared<TWeakPtr<SComboBox<TSharedPtr<FString>>>>();
 	SAssignNew(Panel, SBox)
 	.HAlign(HAlign_Left)
 	.VAlign(VAlign_Top)
-	.Padding(FMargin(10.f, 110.f, 0.f, 0.f))
+	.Padding(FMargin(10.f, 226.f, 0.f, 0.f))       // under the hero panel
 	.Visibility_Lambda([Self]() { return Self.IsValid() && !Self->IsClientScreen() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 	[
 		SNew(SDPIScaler).DPIScale(1.4f)          // the whole debug window is 1.4x bigger
 		[
 		SNew(STapShield)
 		[
-		SNew(SBox).WidthOverride(340.f)
+		SNew(SBox).WidthOverride_Lambda([Self]() { return Self.IsValid() && Self->bExpanded ? FOptionalSize(340.f) : FOptionalSize(); })
 		[
 			SNew(SBorder)
 			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-			.BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.88f))
-			.Padding(10.f)
+			.BorderBackgroundColor_Lambda([Self]() { return FSlateColor(FLinearColor(0.02f, 0.03f, 0.04f, Self.IsValid() && Self->bExpanded ? 0.88f : 0.f)); })
+			.Padding_Lambda([Self]() { return FMargin(Self.IsValid() && Self->bExpanded ? 10.f : 0.f); })
 			.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 			.OnMouseButtonUp_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(2, 0, 6, 0)
+					SNew(SButton)
+					.IsFocusable(false)
+					.ContentPadding(FMargin(4.f, 4.f))
+					.OnClicked_Lambda([Self]()
+					{
+						if (Self.IsValid()) { Self->bExpanded = !Self->bExpanded; Self->SaveSettings(); }
+						return FReply::Handled();
+					})
 					[
-						SNew(SImage).Image(Circle())
-						.ColorAndOpacity_Lambda([Self]() { return FSlateColor(Self.IsValid() && Self->State == EState::Online ? OnlineGreen : OfflineGrey); })
-					]
-					+ SHorizontalBox::Slot().FillWidth(1.f)
-					[
-						SNew(SButton)
-						.IsFocusable(false)
-						.OnClicked_Lambda([Self]()
-						{
-							if (Self.IsValid()) { Self->bExpanded = !Self->bExpanded; Self->SaveSettings(); }
-							return FReply::Handled();
-						})
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 5, 0)
+						[
+							SNew(SImage).Image(Circle())
+							.ColorAndOpacity_Lambda([Self]() { return FSlateColor(Self.IsValid() && Self->State == EState::Online ? OnlineGreen : OfflineGrey); })
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 						[
 							SNew(STextBlock).Font(Font)
-							.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->bExpanded ? TEXT("Debug menu  (collapse)") : TEXT("Debug menu")); })
+							.Text_Lambda([Self]() { return FText::FromString(Self.IsValid() && Self->bExpanded ? TEXT("Debug menu  (collapse)") : TEXT("D")); })
 						]
 					]
 				]
@@ -428,8 +449,9 @@ void UServerLink::BuildPanel()
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 2)
 						[
 							// model detail: shows the preset's own, and can be forced by hand (the next preset puts it back)
-							SNew(SComboBox<TSharedPtr<FString>>)
+							SAssignNew(*DetailBox, SComboBox<TSharedPtr<FString>>)
 							.OptionsSource(&LodChoices)
+							.OnComboBoxOpening_Lambda([DetailBox]() { if (const TSharedPtr<SComboBox<TSharedPtr<FString>>> Box = DetailBox->Pin()) { Box->ClearSelection(); } })
 							.OnGenerateWidget_Lambda([Font](TSharedPtr<FString> Item) { return SNew(STextBlock).Font(Font).Text(FText::FromString(*Item)); })
 							.OnSelectionChanged_Lambda([Self](TSharedPtr<FString> Item, ESelectInfo::Type Info)
 							{
@@ -828,6 +850,7 @@ void UServerLink::OnLogin(const FString& Body, int32 Code, uint32 Wanted)
 		{
 			const TSharedPtr<FJsonObject> Data = Value->AsObject();
 			FQuest& Quest = Quests.AddDefaulted_GetRef();
+			if (Quests.Num() <= UE_ARRAY_COUNT(GameMaps::QuestMap)) { GameMaps::QuestMap[Quests.Num() - 1] = static_cast<uint8>(Data->GetIntegerField(TEXT("mapId"))); }
 			Quest.HeroClass = Data->GetStringField(TEXT("heroClass"));
 			Quest.Step = Data->GetIntegerField(TEXT("step"));
 			Quest.Title = Data->GetStringField(TEXT("title"));
@@ -843,8 +866,17 @@ void UServerLink::OnLogin(const FString& Body, int32 Code, uint32 Wanted)
 			Quest.MinLevel = Data->GetIntegerField(TEXT("minLevel"));
 			const int32 Need = Data->GetIntegerField(TEXT("need"));
 			Quest.Reward = (Kind == TEXT("KILL") ? FString::Printf(TEXT("Kill %d.  "), Need) : Kind == TEXT("SKILL") ? FString::Printf(TEXT("Use the skill %d times.  "), Need) : FString())
-				+ FString::Printf(TEXT("Reward: %d gold, %d exp"), Data->GetIntegerField(TEXT("rewardGold")), Data->GetIntegerField(TEXT("rewardExp")))
+				+ FString::Printf(TEXT("Reward: %s gold, %s exp"), *Amount(Data->GetIntegerField(TEXT("rewardGold"))), *Amount(Data->GetIntegerField(TEXT("rewardExp"))))
 				+ (Data->GetBoolField(TEXT("rewardRareWeapon")) ? TEXT(", a rare weapon") : TEXT(""));
+		}
+	}
+	FMemory::Memzero(GameMaps::TeleportLevel);
+	if (Json->TryGetArrayField(TEXT("teleports"), Lines))
+	{
+		for (const TSharedPtr<FJsonValue>& Value : *Lines)
+		{
+			const int32 Id = Value->AsObject()->GetIntegerField(TEXT("id"));
+			if (Id > 0 && Id < UE_ARRAY_COUNT(GameMaps::TeleportLevel)) { GameMaps::TeleportLevel[Id] = Value->AsObject()->GetIntegerField(TEXT("level")); }
 		}
 	}
 	RebuildHeroList();
@@ -959,6 +991,7 @@ void UServerLink::Disconnect(const FString& Why)
 	TargetMob = TargetHero = 0;
 	bAttacking = false;
 	if (Hud) { Hud->Hide(); }
+	SkillMenu::Stop();
 	State = EState::Offline;
 	PendingPlace.Reset();
 	TravelTo.Reset();
@@ -1063,6 +1096,14 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		{
 			Hud->SetHero(HeroName, HeroClassName(Welcome.HeroClass));
 			Hud->Attach();
+			SkillMenu::Start(HeroClass, [Self = TWeakObjectPtr<UServerLink>(this)](SkillMenu::EAsk What, uint8 Skill)
+			{
+				if (!Self.IsValid()) { return; }
+				GameProtocol::FSkillRequest Ask;
+				Ask.Action = static_cast<uint8>(What);
+				Ask.Skill = Skill;
+				Self->Send(Ask.Write());
+			});
 			for (double& Ready : SkillReadyAt) { Ready = 0; }
 			Send(GameProtocol::FStatsRequest().Write());     // for the points badge, and to see a level go up
 			QuestStatus = 3;
@@ -1105,7 +1146,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	{
 		LastHeard = Now;
 		if (Hud) { Hud->SetVitals(Vitals.Hp, Vitals.MaxHp, Vitals.Mana, Vitals.MaxMana); }
-		if (Hud) { Hud->SetStats(Vitals.Dmg, Vitals.Armor); Hud->SetGold(Vitals.Gold); }
+		if (Hud) { Hud->SetStats(Vitals.DmgMin, Vitals.DmgMax, Vitals.Armor); Hud->SetGold(Vitals.Gold); }
 		if (Gear != Vitals.Gear || Rare != Vitals.Rare)
 		{
 			Gear = Vitals.Gear;
@@ -1117,6 +1158,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		Fight->HeroMaxHp = Vitals.MaxHp;
 		AttackReach = Vitals.AttackRange;
 		AttackSpeed = Vitals.AttackSpeed;
+		HeroPace::Set(Hero(), AttackSpeed);
 	}
 	else if (GameProtocol::FMobSpot Spot; Spot.Read(Data, Length))
 	{
@@ -1128,9 +1170,14 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		if (Hud)
 		{
 			FPlayerHud::FItem Item;
-			Item.InstanceId = Entry.InstanceId; Item.Id = Entry.ItemId; Item.X = Entry.X; Item.Y = Entry.Y; Item.Quantity = Entry.Quantity; Item.bEquipped = Entry.Equipped != 0; Item.bRare = Entry.Rare != 0;
+			Item.InstanceId = Entry.InstanceId; Item.Id = Entry.ItemId; Item.X = Entry.X; Item.Y = Entry.Y; Item.Quantity = Entry.Quantity; Item.bEquipped = Entry.Equipped != 0; Item.bSecondHand = Entry.Equipped == 2; Item.bRare = Entry.Rare != 0; Item.Plus = Entry.Plus; Item.Fails = Entry.Fails;
 			Hud->AddItem(Entry.Index, Entry.Count, Item);
 		}
+	}
+	else if (GameProtocol::FUpgradeResult Upgraded; Upgraded.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		if (Hud) { Hud->SetUpgradeResult(Upgraded.InstanceId, Upgraded.Result, Upgraded.Plus, Upgraded.Fails); }
 	}
 	else if (GameProtocol::FVaultItem Vault; Vault.Read(Data, Length) && State == EState::Online)
 	{
@@ -1151,14 +1198,16 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	}
 	else if (GameProtocol::FProgress Progress; Progress.Read(Data, Length) && State == EState::Online)
 	{
+		GameMaps::HeroLevel = Progress.Level;
 		LastHeard = Now;
 		if (Hud)
 		{
 			const bool bLevelUp = Progress.Gained > 0 && Hud->Level() > 0 && Progress.Level > Hud->Level();
-			Hud->SetProgress({ Progress.Level, Progress.Exp, Progress.ExpNext, { Progress.Strength, Progress.Agility, Progress.Energy }, Progress.Points });
+			Hud->SetProgress({ Progress.Level, Progress.Exp, Progress.ExpNext, { Progress.Strength, Progress.Agility, Progress.Energy }, Progress.Points,
+				{ Progress.DoubleChance, Progress.TrueStrike, Progress.Fatal } });
 			if (APawn* Own = Hero(); Own && Progress.Gained > 0)
 			{
-				HeroFx::Note(*Own, FString::Printf(TEXT("+%u exp"), Progress.Gained), FLinearColor(0.6f, 0.8f, 1.f), 0.f);
+				HeroFx::Note(*Own, FString::Printf(TEXT("+%s exp"), *Amount(Progress.Gained)), FLinearColor(0.6f, 0.8f, 1.f), 0.f);
 				if (bLevelUp) { HeroFx::Note(*Own, FString::Printf(TEXT("LEVEL UP! %d"), Progress.Level), FLinearColor(0.4f, 1.f, 0.4f), 45.f); }
 			}
 		}
@@ -1176,7 +1225,19 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	{
 		LastHeard = Now;
 		APawn* Own = Hero();
-		if (Own && Hud)
+		if (Own && Hud && Hud->IsStone(Loot.ItemId) && TravelTo.IsEmpty() && !PendingPlace)
+		{
+			FVector At((Loot.X - TileOffset) * 100.0, (Loot.Y - TileOffset) * 100.0, Own->GetActorLocation().Z);
+			FHitResult Ground;
+			FCollisionQueryParams Params;
+			Params.AddIgnoredActor(Own);
+			if (Own->GetWorld()->LineTraceSingleByChannel(Ground, At + FVector(0, 0, 3000), At - FVector(0, 0, 3000), ECC_Visibility, Params))
+			{
+				At.Z = Ground.ImpactPoint.Z;
+			}
+			HeroFx::DropStone(*Own, At, Loot.ItemId == 992, TEXT("Found: ") + Hud->ItemName(Loot.ItemId).ToString());
+		}
+		else if (Own && Hud)
 		{
 			HeroFx::Note(*Own, FString::Printf(TEXT("%s%s"), Loot.Rare ? TEXT("RARE DROP: ") : TEXT("Found: "), *Hud->ItemName(Loot.ItemId).ToString()),
 				Loot.Rare ? FLinearColor(0.3f, 0.6f, 1.f) : FLinearColor::White, 90.f);
@@ -1216,11 +1277,21 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 			}
 			const float Radius = Cast.Radius;          // hundredths of a tile are centimetres
 			const FVector From = Thrower ? Thrower->GetActorLocation() + FVector(0, 0, 40) : At + FVector(0, 0, 100);
-			if (Thrower)
+			bool bFirst = true;
+			if (Thrower && Cast.Skill == 4)            // one message for each leg of the weapon's way
 			{
-				HeroFx::Shoot(*Thrower, At, false);   // the throw: a lunge towards the target
+				UHeroGear::ThrowWeapon(*Thrower, At + FVector(0, 0, 70), Cast.FlightMs / 1000.f, bFirst);
 			}
-			if (Cast.Skill == 0)
+			if (Thrower && bFirst && Cast.Skill != 4)  // the bounce follows a normal hit, which has its own cut
+			{
+				HeroFx::Shoot(*Thrower, At, false);      // a lunge
+				UHeroGear::SpellClip(*Thrower, Cast.Skill);
+			}
+			if (Cast.Skill == 4)
+			{
+				// drawn by the weapon itself
+			}
+			else if (Cast.Skill == 0)
 			{
 				HeroFx::Throw(From, At, Cast.FlightMs / 1000.f, Radius);
 			}
@@ -1243,9 +1314,15 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 				const bool bGoOn = bAttacking;
 				TargetMob = 0;
 				bAttacking = false;
-				if (bGoOn) { AttackNext(*Own); }
+				if (bGoOn && (bAuto || AutoFight::IsOn())) { AttackNext(*Own); }
+				else if (bGoOn) { SendAttack(0); }      // manual: only the monster the player chose
 			}
 		}
+	}
+	else if (GameProtocol::FHeroSkills Skills; Skills.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		SkillMenu::SetState(Skills.Level, Skills.Points, { Skills.Branch1, Skills.Branch2, Skills.Branch3 }, Skills.Result);
 	}
 	else if (GameProtocol::FSkillCooldown Cooldown; Cooldown.Read(Data, Length) && State == EState::Online)
 	{
@@ -1263,7 +1340,12 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		if (FVector At, Muzzle; !(Hit.Flags & (6 | 8 | 16 | 128)) && Mobs::LocationOf(Hit.TargetId, At))
 		{
 			APawn* Shooter = Hit.AttackerId == HeroId ? Hero() : OtherHeroes::Find(Hit.AttackerId);
-			if (Shooter && UHeroGear::WaterMuzzle(*Shooter, At, Muzzle))
+			if (Shooter && UHeroGear::Swordsman(*Shooter))
+			{
+				HeroFx::Shoot(*Shooter, At, false);          // only turns him to the monster
+				Lands = UHeroGear::Slash(*Shooter, At);
+			}
+			else if (Shooter && UHeroGear::WaterMuzzle(*Shooter, At, Muzzle))
 			{
 				HeroFx::Shoot(*Shooter, At, true, false, false);
 				UHeroGear::WaterMuzzle(*Shooter, At, Muzzle);     // again, now that it has turned to the target
@@ -1285,20 +1367,53 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 				Lands = ShotFx::Zap(*Owner, From, At, (Hit.Flags & 1) != 0);
 			}
 		}
-		Mobs::Damage(Hero(), HeroId, Hit.AttackerId, Hit.TargetId, Hit.Amount, Hit.Flags, Hit.HpPercent, Lands);
-		// a ranged monster's shot at a hero
-		if (FVector From; (Hit.Flags & 32) && Mobs::LocationOf(Hit.AttackerId, From))
+		// the Medic's beam: from her relic to the monster, at once
+		if (FVector At, From; !(Hit.Flags & (2 | 4 | 8 | 16 | 128)) && !Mobs::IsFriend(Hit.AttackerId) && Mobs::LocationOf(Hit.TargetId, At))
+		{
+			APawn* Shooter = Hit.AttackerId == HeroId ? Hero() : OtherHeroes::Find(Hit.AttackerId);
+			if (Shooter && UHeroGear::BeamMuzzle(*Shooter, At, From))
+			{
+				HeroFx::Shoot(*Shooter, At, true, false, false);
+				UHeroGear::BeamMuzzle(*Shooter, At, From);       // again, now that she has turned to the target
+				const float Release = UHeroGear::CastSpell(*Shooter);
+				ShotFx::Beam(*Shooter, From, At, Release);
+				Lands = Release + 0.01f;                          // drawn: no other shot, the number waits for the beam
+			}
+		}
+		// its jump from the monster to a friend it heals
+		if (FVector From; (Hit.Flags & 16) && Hit.AttackerId >= 0x80000000u && Mobs::LocationOf(Hit.AttackerId, From))
+		{
+			FVector At;
+			const APawn* Friend = !(Hit.Flags & 2) ? nullptr : Hit.TargetId == HeroId ? Hero() : OtherHeroes::Find(Hit.TargetId);
+			if (APawn* Own = Hero(); Own && (Friend || Mobs::LocationOf(Hit.TargetId, At)))
+			{
+				ShotFx::Beam(*Own, From, Friend ? Friend->GetActorLocation() : At);
+			}
+		}
+		// a monster's hit on a hero or a minion: every kind has its own look, and the number waits for it
+		if (Hit.AttackerId >= 0x80000000u && !Mobs::IsFriend(Hit.AttackerId) && !(Hit.Flags & 16))
+		{
+			FVector At;
+			const APawn* Struck = !(Hit.Flags & 2) ? nullptr : Hit.TargetId == HeroId ? Hero() : OtherHeroes::Find(Hit.TargetId);
+			if (Struck) { At = Struck->GetActorLocation(); }
+			if (APawn* Own = Hero(); Own && (Struck || (!(Hit.Flags & 2) && Mobs::LocationOf(Hit.TargetId, At))))
+			{
+				Lands = Mobs::Strike(*Own, Hit.AttackerId, At, (Hit.Flags & 1) != 0);
+			}
+		}
+		// the Skeleton Archer's arrow
+		if (FVector From, At; !(Hit.Flags & (2 | 16)) && Mobs::IsFriend(Hit.AttackerId)
+			&& Mobs::LocationOf(Hit.AttackerId, From) && Mobs::LocationOf(Hit.TargetId, At))
+		{
+			HeroFx::Bolt(From, At);
+		}
+		Mobs::Damage(Hero(), HeroId, Hit.AttackerId, Hit.TargetId, Hit.Amount, Hit.Flags, Hit.HpPercent, Hit.Kind, Lands);
+		// a boss's water jet
+		if (FVector From; (Hit.Flags & 64) && Mobs::LocationOf(Hit.AttackerId, From))
 		{
 			if (const APawn* Struck = Hit.TargetId == HeroId ? Hero() : OtherHeroes::Find(Hit.TargetId))
 			{
-				if (Hit.Flags & 64)
-				{
-					HeroFx::Area(4, From, Struck->GetActorLocation() - FVector(0, 0, 80), 200.f); // a boss's water splash
-				}
-				else
-				{
-					HeroFx::Bolt(From, Struck->GetActorLocation());
-				}
+				HeroFx::Area(4, From, Struck->GetActorLocation() - FVector(0, 0, 80), 200.f);
 			}
 		}
 		// a hero's hit (not a monster's): show the shot
@@ -1391,6 +1506,7 @@ void UServerLink::Tick(float DeltaTime)
 	KeepOverlayOnScreen();
 	TickCity(Now);
 	TickAuto(Now);
+	TickFight(Now);
 	FightInput(Now);
 	bool bCameraMoved = false;
 	const UWorld* Playing = GetGameInstance() ? GetGameInstance()->GetWorld() : nullptr;
@@ -1670,16 +1786,18 @@ void UServerLink::SendAttack(uint32 Mob)
 	Send(Attack.Write());
 }
 
-/** An attack goes on by itself: after a kill, the nearest monster around is next, so a camp can be left to be farmed. */
+/** In auto (attack or quest) the nearest monster around is next after a kill. In manual the hero stops after the one he was sent at. */
 void UServerLink::AttackNext(const APawn& Own)
 {
 	TArray<Mobs::FView> Shown;
 	Mobs::Visible(Shown);           // the living ones
 	const FVector Here = Own.GetActorLocation();
 	uint32 Next = 0;
-	double Nearest = 900.0;         // nine tiles: the camp around, not the whole map
+	const bool bFarm = AutoFight::IsOn() && !bAuto;       // auto attack picks what is near its spot
+	double Nearest = bFarm ? 6000.0 : 900.0;              // else nine tiles: the camp around, not the whole map
 	for (const Mobs::FView& Mob : Shown)
 	{
+		if (Mobs::IsFriend(Mob.Id) || (bFarm && !AutoFight::Takes(Mob.Id, Mob.Feet))) { continue; }
 		uint8 Kind = 0;
 		if (bAuto && AutoPrefer && (!Mobs::TypeOf(Mob.Id, Kind) || Kind != AutoPrefer)) { continue; }
 		const double Away = FVector::Dist2D(Here, Mob.Feet);
@@ -1732,7 +1850,7 @@ uint32 UServerLink::GrenadeTarget(FVector& OutFeet, bool& bOutInRange) const
 	double Nearest = TNumericLimits<double>::Max();
 	for (const Mobs::FView& Mob : Shown)
 	{
-		if (TargetMob && Mob.Id != TargetMob) { continue; }
+		if (Mobs::IsFriend(Mob.Id) || (TargetMob && Mob.Id != TargetMob)) { continue; }
 		const double Away = FVector::Dist2D(Here, Mob.Feet);
 		if (Away < Nearest && (TargetMob || InRange(Mob.Feet)))
 		{
@@ -1747,8 +1865,8 @@ uint32 UServerLink::GrenadeTarget(FVector& OutFeet, bool& bOutInRange) const
 
 int32 UServerLink::SkillOfHero() const
 {
-	// hero class (rifle, mage, warrior, medic) to skill (grenade, nova, splash, ripple)
-	const int32 Skills[] = { 0, 1, 3, 2 };
+	// hero class (rifle, mage, warrior, medic) to the skill he presses (grenade, nova, none, ripple); the warrior's is passive
+	const int32 Skills[] = { 0, 1, -1, 2 };
 	return HeroClass < UE_ARRAY_COUNT(Skills) ? Skills[HeroClass] : -1;
 }
 
@@ -1802,7 +1920,7 @@ void UServerLink::Pad(ActionPad::EAction Action)
 	{
 		TArray<Mobs::FView> Shown;
 		Mobs::Visible(Shown);
-		for (const Mobs::FView& Mob : Shown) { Add(Mob.Id, Mob.Feet); }
+		for (const Mobs::FView& Mob : Shown) { if (!Mobs::IsFriend(Mob.Id)) { Add(Mob.Id, Mob.Feet); } }
 	}
 	Near.Sort([](const TPair<double, uint32>& A, const TPair<double, uint32>& B) { return A.Key < B.Key; });
 	const uint32 Current = bHeroes ? TargetHero : TargetMob;
@@ -1844,7 +1962,21 @@ void UServerLink::FightInput(double Now)
 	}
 	if (Hud && Controller->WasInputKeyJustPressed(EKeys::B))
 	{
+		SkillMenu::Close();
 		Hud->ToggleBag();   // B opens and closes the bag
+	}
+	if (Hud && Controller->WasInputKeyJustPressed(EKeys::V))     // V the stats
+	{
+		SkillMenu::Close();
+		Hud->ToggleStatsKey();
+	}
+	if (Controller->WasInputKeyJustPressed(EKeys::C))            // C the skills
+	{
+		SkillMenu::Toggle();
+	}
+	if (Controller->WasInputKeyJustPressed(EKeys::Z))            // Z auto attack
+	{
+		AutoFight::Toggle();
 	}
 	FHitResult Under;
 	const uint32 HoverMob = Controller->GetHitResultUnderCursor(ECC_Camera, false, Under) ? Mobs::IdOf(Under.GetActor()) : 0;
@@ -1918,9 +2050,7 @@ void UServerLink::FightInput(double Now)
 		HeroFx::Aim(*Pawn, bAttacking);
 	}
 	// Walking by hand (the joystick or WASD) ends the attack: the chase would otherwise pull the hero back.
-	const FBoolProperty* Stick = FindFProperty<FBoolProperty>(Controller->GetClass(), TEXT("bStickActive"));
-	const bool bByHand = (Stick && Stick->GetPropertyValue_InContainer(Controller)) || Controller->IsInputKeyDown(EKeys::W)
-		|| Controller->IsInputKeyDown(EKeys::A) || Controller->IsInputKeyDown(EKeys::S) || Controller->IsInputKeyDown(EKeys::D);
+	const bool bByHand = WalkedByHand(*Controller);
 	if (bAuto && bByHand) { StopAuto(TEXT("Auto stopped: you moved the hero")); }
 	if (bAttacking && bByHand)
 	{
@@ -1939,8 +2069,9 @@ void UServerLink::FightInput(double Now)
 	{
 		return;
 	}
-	// one tile closer than the full range for a ranged hero, so a monster stepping back does not leave it at once
-	const bool bInRange = Reaches(FMath::Max(1, AttackReach - 1), Goal.X - AtX, Goal.Y - AtY);
+	// one tile closer than the full range for a ranged hero, so a monster stepping back does not leave it at once;
+	// a blade (2 tiles at most) strikes from its full reach
+	const bool bInRange = Reaches(AttackReach > 2 ? AttackReach - 1 : AttackReach, Goal.X - AtX, Goal.Y - AtY);
 	const FIntPoint Wanted = bInRange ? FIntPoint(AtX, AtY) : Goal;
 	int32 GoalX = 0, GoalY = 0;
 	if (!ReadTile(TEXT("GoalX"), GoalX) || !ReadTile(TEXT("GoalY"), GoalY) || FIntPoint(GoalX, GoalY) == Wanted)

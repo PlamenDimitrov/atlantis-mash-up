@@ -1,0 +1,3 @@
+base #cf946c
+shadow #a5684a
+light #e8b88e

@@ -2,6 +2,7 @@
 
 #include "HeroGear.h"
 
+#include "Engine/SkeletalMesh.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -29,7 +30,26 @@ namespace
 
 	// Far below every level, so the copy is never seen by the player's camera.
 	const FVector Home(0.0, 0.0, -30000.0);
-	constexpr float NearZoom = 170.f, FarZoom = 430.f;   // camera distance in centimetres
+	constexpr float CameraFov = 30.f;                    // degrees, across the picture
+
+	/** Centimetres from the soles to the top of the head, or of the helm when one is worn: read from the worn models, so any hero fits. */
+	float Tallness(const ACharacter& Hero)
+	{
+		float Tall = 0.f;
+		TArray<USkeletalMeshComponent*> Meshes;
+		Hero.GetComponents(Meshes);
+		for (const USkeletalMeshComponent* Mesh : Meshes)
+		{
+			const USkeletalMesh* Model = Mesh->GetSkeletalMeshAsset();
+			if (!Model || !Mesh->IsVisible()) { continue; }
+			const FString Name = Model->GetName();
+			if (Name.Contains(TEXT("_Head")) || Name.Contains(TEXT("_Helm")))
+			{
+				Tall = FMath::Max(Tall, static_cast<float>(Model->GetImportedBounds().GetBox().Max.Z * Mesh->GetComponentScale().Z));
+			}
+		}
+		return Tall > 50.f ? Tall : 180.f;
+	}
 }
 
 FHeroPreview::~FHeroPreview()
@@ -90,7 +110,7 @@ void FHeroPreview::Open(UWorld& InWorld, const APawn& Own, uint8 HeroClass, uint
 		Capture->bCaptureEveryFrame = false;
 		Capture->bCaptureOnMovement = false;
 		Capture->bAlwaysPersistRenderingState = true;
-		Capture->FOVAngle = 30.f;
+		Capture->FOVAngle = CameraFov;
 		Capture->PrimitiveRenderMode = ESceneCapturePrimitiveRenderMode::PRM_UseShowOnlyList;
 		Capture->ShowOnlyActors.Add(Hero);
 		Capture->ShowFlags.SetAtmosphere(false);
@@ -222,8 +242,13 @@ void FHeroPreview::Aim()
 		return;
 	}
 	Hero->SetActorRotation(FRotator(0.f, Turn, 0.f));
-	const float Distance = FMath::Lerp(FarZoom, NearZoom, Zoom);
-	const FVector Centre = Home + FVector(0.0, 0.0, FMath::Lerp(-75.f, 70.f, Zoom));
+	// The whole hero with a margin at the widest zoom, the head at the closest, for a hero of any height.
+	const float Tall = Tallness(*Hero);
+	const float Close = (Zoom - 0.26f) / 0.72f;
+	const float Seen = 2.f * FMath::Tan(FMath::DegreesToRadians(CameraFov * 0.5f)) * Height / Width;   // picture height at 1 cm
+	const float Distance = FMath::Lerp(Tall * 1.2f / Seen, Tall * 0.96f, Close);
+	const double Floor = Hero->GetMesh() ? Hero->GetMesh()->GetRelativeLocation().Z : -95.0;
+	const FVector Centre = Home + FVector(0.0, 0.0, Floor + Tall * FMath::Lerp(0.49f, 0.915f, Close));
 	const float Up = FMath::DegreesToRadians(Tilt);
 	const FVector At = Centre + FVector(FMath::Cos(Up), 0.0, FMath::Sin(Up)) * Distance;
 	Shot->SetActorLocationAndRotation(At, FRotationMatrix::MakeFromX(Centre - At).Rotator());

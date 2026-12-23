@@ -146,7 +146,7 @@ private:
 	TSharedPtr<SWidget> DialogueWidget;
 	TSharedPtr<SVerticalBox> VaultBag, VaultStorage;
 	FText VaultStatus;
-	struct FVaultEntry { uint32 Id = 0; uint16 Item = 0, Quantity = 0; bool bStored = false, bRare = false; };
+	struct FVaultEntry { uint32 Id = 0; uint16 Item = 0, Quantity = 0; bool bStored = false, bRare = false; uint8 Plus = 0; };
 	TArray<FVaultEntry> VaultEntries;
 
 	/** The quest lines, as the login answer lists them, and where this hero is in its own (the Quest message). */
@@ -174,6 +174,7 @@ public:
 private:
 	void StopAuto(const TCHAR* Why);
 	void TickAuto(double Now);
+	void TickFight(double Now);      // auto attack (AutoFight in ServerAuto.h)
 	bool bAuto = false;
 	FString AutoNote;
 	double AutoNextAt = 0, AutoOrderAt = 0, AutoAskedAt = 0;
@@ -251,8 +252,8 @@ private:
 	uint32 GrenadeTarget(FVector& OutFeet, bool& bOutInRange) const;
 	/** The hero's skill (its server id), and when each may be used again, as the server said (SkillCooldown). */
 	int32 SkillOfHero() const;
-	double SkillReadyAt[4] = { 0, 0, 0, 0 };
-	float SkillCooldown[4] = { 0, 0, 0, 0 };
+	double SkillReadyAt[5] = { 0, 0, 0, 0, 0 };
+	float SkillCooldown[5] = { 0, 0, 0, 0, 0 };
 	/** True while the skill button is held: the landing area is shown. */
 	bool bAimingGrenade = false;
 	TSharedPtr<SWidget> PadWidget;

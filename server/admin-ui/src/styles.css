@@ -145,7 +145,7 @@ dd { margin: 0; }
   header { padding: 6px 12px; }
   header h1 span { display: none; }
   nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; justify-content: space-around; gap: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); }
-  nav button { flex: 1; }
+  nav button { flex: 1; min-width: 0; padding: 2px 0; font-size: 12px; }
   body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
   main { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 10px; }
   section { padding: 12px; }

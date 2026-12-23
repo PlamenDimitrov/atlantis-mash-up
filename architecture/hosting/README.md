@@ -2,6 +2,8 @@
 
 **Status: decided, not built.** There is no server code and no rented server yet. The server stack is in [../../server/README.md](../../server/README.md).
 
+> **Changed by the user on 2026-12-23: the game will use TCP only and UDP will be dropped.** So port 443 will be the only game port. The UDP lines below are the older plan. See [optimizations v2, phase 3](../optimizations-v2/DETAILS.md#phase-3-tcp-only-joined-messages).
+
 ## Decision
 
 For the first ~300 players: **one VPS running the Java server and PostgreSQL together, with database backups stored somewhere else.**

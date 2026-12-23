@@ -12,11 +12,15 @@ class APawn;
  */
 namespace Mobs
 {
+	/** A hero's minion (the Medic's Skeleton Archer): the server gives them ids from here up. Never a target. */
+	inline bool IsFriend(uint32 Id) { return Id >= 0xC0000000u; }
 	/** One report. Own is the player's hero (only for its world). State: 0 alive, 2 dead. Percent: health 0 to 100. */
 	void Seen(APawn& Own, uint32 Id, uint8 Type, FIntPoint Tile, FIntPoint Goal, uint8 Percent, uint8 State);
 	/** A hit or a miss. Flags: 1 miss, 2 the target is a hero. Own is the player's hero, OwnId its id. A shot still in
 	 * the air lands after Delay seconds: the number, the health bar and a death wait for it. */
-	void Damage(APawn* Own, uint32 OwnId, uint32 Attacker, uint32 Target, uint16 Amount, uint8 Flags, uint8 Percent, float Delay = 0);
+	void Damage(APawn* Own, uint32 OwnId, uint32 Attacker, uint32 Target, uint32 Amount, uint8 Flags, uint8 Percent, uint8 Kind, float Delay = 0);
+	/** Draws the hit of a monster (not a minion) on Target, a point in the middle of the one it strikes. Returns the seconds until it lands. */
+	float Strike(APawn& Own, uint32 Attacker, const FVector& Target, bool bMiss);
 	void Tick(float DeltaTime);
 	/** Where the monster with this id stands now; false when it is not shown. */
 	bool LocationOf(uint32 Id, FVector& Out);
@@ -24,7 +28,7 @@ namespace Mobs
 	struct FView { uint32 Id; FVector Feet; float Height; float Radius; const TCHAR* Name; uint8 Percent; };
 	void Visible(TArray<FView>& Out);
 	/** A damage number or a miss that is still rising. */
-	struct FNumber { FString Text; FVector Where; float Age; FLinearColor Color; };
+	struct FNumber { FString Text; FVector Where; float Age; uint8 Kind; };      // DamageArt::EKind
 	void Numbers(TArray<FNumber>& Out);
 	/** The server id of the monster this actor is, or 0. */
 	uint32 IdOf(const AActor* Actor);

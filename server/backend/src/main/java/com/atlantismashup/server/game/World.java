@@ -31,6 +31,9 @@ public class World {
     public record Live(long heroId, int mapId, int x, int y, String transport) {}
 
     /** What the admin page may know about a monster. */
+    /** One place where monsters stand, for the admin map: tier 0 mob, 1 elite, 2 boss. */
+    public record SpotLive(int mapId, int x, int y, int tier) {}
+
     public record MobLive(long id, int typeId, int mapId, int x, int y, int hp, int maxHp, boolean alive) {}
 
     private static final Logger log = LoggerFactory.getLogger(World.class);
@@ -61,19 +64,29 @@ public class World {
     private static final int BOSS_SPLASH_TILES = 2;
     private static final int MOB_WANDER_TILES = 2;  // camps stay tight: one place reaches the whole camp
     private static final int MOST_ATTACKERS = 3;    // normal monsters that go for one hero at the same time
+    /** Upgrade stones, in 1000 kills: a normal monster, an elite, a boss. The day's cap is ItemService.STONES_A_DAY. */
+    private static final int[] STONE_PER_MILLE = {5, 200, 1000};
     private static final int BOSS_RARE_PERCENT = 50, ELITE_RARE_PERCENT = 20;   // first numbers, tuned later
     private static final int WHITE_DROP_PERCENT = 3; // a normal monster drops a plain grade 1 piece of its killer's class
-    private static final int QUEST_KEEPER = 1;      // the Land City keeper takes and gives quests
     private static final int KILL_HEAL_PERCENT = 8; // a kill gives back this much health, so a camp can be farmed for long
     private static final int AGGRO_TILES = 8;       // a monster notices a hero this close
     private static final int LEASH_TILES = 20;      // and gives up when it is this far from where it spawned
     private static final long CORPSE_MS = 3000;     // a dead monster is still told about for this long (death animation)
     private static final long REGEN_QUIET_MS = 5000; // a hero heals when nothing hit it or was hit by it for this long
-    private static final int GRENADE = 0, NOVA = 1, RIPPLE = 2, SPLASH = 3;     // skill_definition ids
-    private static final int GRENADE_DAMAGE = 5000, GRENADE_FLIGHT_MS = 600, CAST_MS = 300, SPLASH_MS = 250;
+    private static final int GRENADE = 0, NOVA = 1, RIPPLE = 2, BOUNCE = 4;     // skill_definition ids (3 was the splash)
+    private static final int GRENADE_DAMAGE = 5000, GRENADE_FLIGHT_MS = 600, CAST_MS = 300, HOP_MS = 280;
     private static final int REVOLVER_TIMES = 2;
     // the Medic's Attack Drone (her second hand): it shoots by itself, for half her damage, with its own reach
     private static final int DRONE_EVERY_MS = 2200, DRONE_RANGE = 7;
+    // With the drone she deals less herself: the drone and the skeleton it calls make up the rest. First numbers, to be tuned.
+    private static final int BEAM_WITH_DRONE_PERCENT = 60, DRONE_PERCENT = 35;
+    // her weapon's beam: as far as the rifle, and it jumps once, half as far, from the monster to a friend and heals it
+    private static final int BEAM_RANGE = 6, BOUNCE_RANGE = BEAM_RANGE / 2, BOUNCE_HEAL_PERCENT = 40;
+    // the Skeleton Archer of the Attack Drone: the client knows it by its type and by ids from MINION_ID_BASE up
+    private static final long MINION_ID_BASE = 0xC0000000L;
+    private static final int MINION_TYPE = 15, MINION_RANGE = 6, MINION_EVERY_MS = 2800, MINION_RESPAWN_MS = 30_000;
+    private static final int MINION_HP_PERCENT = 60, MINION_DAMAGE_PERCENT = 90, MINION_ARMOR = 10, MINION_FOLLOWS = 2, MINION_LOST = 10;
+    private static final double MINION_TILES_PER_SECOND = 4.5;
     private static final int GOLD_PICK_MS = 1500, GOLD_FLY_MS = 400;     // the client flies the coins for 0.4 s
     private static final int SWING_MS = 1600;       // time between two hits at attack speed 100; 200 is twice as fast
 
@@ -98,20 +111,42 @@ public class World {
     private static final class MobInst {
         final long id;
         final HeroStore.MobType type;
+        final HeroStore.MobSpot spot;
         int x, y, goalX, goalY, hp, homeX, homeY;
         boolean alive = true;
         double progress;
         long restUntil, nextAttack, diedAt, respawnAt, targetHero;
 
-        MobInst(long id, HeroStore.MobType type) {
+        MobInst(long id, HeroStore.MobType type, HeroStore.MobSpot spot) {
             this.id = id;
             this.type = type;
+            this.spot = spot;
         }
 
         int percent() {
             return alive ? Math.max(1, (int) Math.ceil(hp * 100.0 / type.maxHp())) : 0;
         }
     }
+
+    /** A hero's summoned helper: it follows its owner, shoots, can be hit, and comes back a while after it dies. */
+    private static final class Minion {
+        final long id;
+        int mapId, x, y, goalX, goalY, hp, maxHp;
+        boolean alive = true;
+        double progress;
+        long nextAttack, diedAt, hurtAt, regenAt;
+
+        Minion(long id) {
+            this.id = id;
+        }
+
+        int percent() {
+            return alive ? Math.max(1, (int) Math.ceil(hp * 100.0 / maxHp)) : 0;
+        }
+    }
+
+    /** What a monster goes for: a hero, or a hero's minion. */
+    private record Foe(long id, int mapId, int x, int y, Session hero, Minion minion) {}
 
     /** What a player was last told about a monster. */
     private record ToldMob(int x, int y, int goalX, int goalY, int percent, int state, long at) {}
@@ -156,14 +191,21 @@ public class World {
         boolean auto;                           // the client says it is in auto mode (for the event log only)
         int level;
         long gold, sentGold;
+        final Map<String, Double> bonus = new HashMap<>();   // what the passives of the skill tree add, by effect
+        HeroStore.StoredHero stored;            // the hero as last read, before those
         boolean changingItems;                  // one move or equip at a time
         long vaultRequest;
         VaultReply vaultReply;
         Map<Integer, HeroStore.LearnedSkill> skills = Map.of();    // by skill id, read on entering
         long nextRevolver;                      // the rifle hero's second weapon has its own, slower cadence
         long nextDrone;                         // the Medic's drone shoots on its own clock
+        Minion minion;                          // her Skeleton Archer, while the drone is worn
+        long minionReadyAt;                     // after it died
         final Map<Integer, Long> skillReady = new HashMap<>();   // by skill id: when it may be used again
-        long targetMob, nextAttack, lastCombat, regenAt;
+        long targetMob, lastCombat, regenAt;
+        long nextAttack;                        // when the hero is free again: a hit, a shot and a spell each take his turn
+        Protocol.UseSkill waiting;              // a spell asked for during a turn: it goes first when he is free
+        long waitingUntil;
         boolean hpDirty;
         final Map<Long, ToldMob> toldMobs = new HashMap<>();
         boolean seqSeen, dirty, changed;
@@ -181,8 +223,10 @@ public class World {
     private final HeroStore store;
     private final EventLog events;
     private final List<HeroStore.Quest> quests;
+    private final List<HeroStore.TeleportMap> teleports;
     private final WalkMaps maps;
     private final ItemService items;
+    private final SkillTree tree;
     private final SecureRandom random = new SecureRandom();
     private final Map<Long, Ticket> tickets = new HashMap<>();
     private final Map<Long, Session> sessions = new HashMap<>(); // by session key
@@ -197,17 +241,25 @@ public class World {
     private final PriorityQueue<MobInst> respawns = new PriorityQueue<>(java.util.Comparator.comparingLong((MobInst m) -> m.respawnAt));
     private final Map<Long, MobLive> mobsNow = new ConcurrentHashMap<>(); // copy for other threads
     private long ticks;
+    private long nextMinionId = MINION_ID_BASE;
+    private final List<SpotLive> spots;
 
-    World(HeroStore store, WalkMaps maps, ItemService items, EventLog events) {
+    World(HeroStore store, WalkMaps maps, ItemService items, EventLog events, SkillTree tree) {
+        this.tree = tree;
         this.items = items;
         this.events = events;
         this.store = store;
         this.maps = maps;
         this.quests = store.quests();
+        this.teleports = store.teleports();
         long next = MOB_ID_BASE;
-        for (HeroStore.MobType type : store.mobTypes()) {
-            for (int i = 0; i < type.spawnCount(); i++) {
-                MobInst mob = new MobInst(next++, type);
+        Map<Integer, HeroStore.MobType> types = store.mobTypes().stream()
+                .collect(java.util.stream.Collectors.toMap(HeroStore.MobType::id, t -> t));
+        List<HeroStore.MobSpot> places = store.mobSpots();
+        spots = places.stream().map(p -> new SpotLive(types.get(p.mobId()).mapId(), p.x(), p.y(), types.get(p.mobId()).tier())).toList();
+        for (HeroStore.MobSpot spot : places) {
+            for (int i = 0; i < spot.count(); i++) {
+                MobInst mob = new MobInst(next++, types.get(spot.mobId()), spot);
                 place(mob);
                 mobs.put(mob.id, mob);
                 publish(mob);
@@ -215,6 +267,10 @@ public class World {
         }
         log.info("{} monsters spawned", mobs.size());
         loop.scheduleAtFixedRate(this::safeTick, TICK_MS, TICK_MS, TimeUnit.MILLISECONDS);
+    }
+
+    public List<SpotLive> spots() {
+        return spots;
     }
 
     // ---- who may share a tile: a hero and a monster may, two monsters never, two heroes only in a safe zone ----
@@ -344,16 +400,87 @@ public class World {
                 sendQuest(session);
             }
         }, loop);
-        store.skills(session.heroId).whenCompleteAsync((skills, error) -> {
+        readSkills(session, 0);
+        log.info("Hero {} is online over {} at {},{}", hero.name(), session.connection.transport(), hero.x(), hero.y());
+    }
+
+    /** Reads what the hero has learned, puts the passives into its numbers and tells the player (result: see HeroSkills). */
+    private void readSkills(Session s, int result) {
+        long heroId = s.heroId;
+        store.skills(heroId).whenCompleteAsync((skills, error) -> {
             if (error != null) {
-                log.error("Could not read the skills of hero {}", hero.id(), error);
-            } else if (sessions.get(session.key) == session && session.heroId == hero.id()) {
-                session.skills = skills.stream()
+                log.error("Could not read the skills of hero {}", heroId, error);
+            } else if (sessions.get(s.key) == s && s.heroId == heroId) {
+                s.skills = skills.stream()
                         .collect(java.util.stream.Collectors.toUnmodifiableMap(HeroStore.LearnedSkill::skillId, k -> k));
-                log.info("Hero {} knows {}", hero.name(), skills.stream().map(k -> k.code() + " " + k.rank()).toList());
+                s.bonus.clear();
+                skills.stream().filter(k -> !k.effect().isEmpty()).forEach(k -> s.bonus.merge(k.effect(), k.effectValue(), Double::sum));
+                log.info("Hero {} knows {}", heroId, skills.stream().map(k -> k.code() + " " + k.rank()).toList());
+                if (s.stored != null) {
+                    applyNumbers(s, s.stored);
+                    s.curHp = Math.min(s.curHp, s.maxHp);
+                    sendVitals(s);
+                }
+                sendSkills(s, result);
             }
         }, loop);
-        log.info("Hero {} is online over {} at {},{}", hero.name(), session.connection.transport(), hero.x(), hero.y());
+    }
+
+    private void sendSkills(Session s, int result) {
+        long[] ranks = new long[4];
+        int spent = 0;
+        for (HeroStore.LearnedSkill k : s.skills.values()) {
+            spent += k.rank() - (k.starting() ? 1 : 0);
+            if (k.branch() > 0) {
+                ranks[k.branch()] |= (long) k.rank() << (4 * (k.spot() - 1));
+            }
+        }
+        s.connection.send(Protocol.heroSkills(s.level, Math.max(0, s.level - 1 - spent), ranks[1], ranks[2], ranks[3], result));
+    }
+
+    private void skillRequest(Session s, Protocol.SkillRequest ask) {
+        if (ask.action() != 1 && ask.action() != 2) {
+            sendSkills(s, 0);
+            return;
+        }
+        if (s.changingItems) {
+            return;     // one change at a time; the player taps again
+        }
+        s.changingItems = true;
+        long heroId = s.heroId;
+        store.itemQuery(() -> ask.action() == 1 ? tree.raise(heroId, ask.skill()) : tree.reset(heroId)).whenCompleteAsync((result, error) -> {
+            s.changingItems = false;
+            if (sessions.get(s.key) != s || s.heroId != heroId) {
+                return;
+            }
+            if (error != null) {
+                log.error("Could not change the skills of hero {}", heroId, error);
+                sendSkills(s, 6);
+            } else if (result != 0) {
+                sendSkills(s, result);
+            } else {
+                store.load(heroId).whenCompleteAsync((hero, e) -> {     // the gold after a reset
+                    if (hero != null && sessions.get(s.key) == s && s.heroId == heroId) {
+                        s.gold = hero.gold();
+                        sendVitals(s);
+                    }
+                }, loop);
+                readSkills(s, 0);
+            }
+        }, loop);
+    }
+
+    private static double bonus(Session s, String effect) {
+        return s == null ? 0 : s.bonus.getOrDefault(effect, 0.0);
+    }
+
+    /** The skill as this hero uses it: stronger, wider and sooner ready by its passives. */
+    private static HeroStore.LearnedSkill raised(Session s, HeroStore.LearnedSkill k) {
+        return new HeroStore.LearnedSkill(k.skillId(), k.code(), k.rank(),
+                (int) Math.round(k.cooldownMs() * (1 - Math.min(60, bonus(s, "COOLDOWN")) / 100)),
+                k.damageMultiplier().multiply(java.math.BigDecimal.valueOf(1 + bonus(s, "SKILL") / 100)), k.castRangeCentitiles(),
+                (int) Math.round(k.effectRadiusCentitiles() * (1 + bonus(s, "RADIUS") / 100)), k.bounces(), k.bouncePercent(),
+                k.passive(), k.branch(), k.spot(), k.starting(), k.effect(), k.effectValue());
     }
 
     /** The tile itself, or the map's spawn tile when it is not walkable there. */
@@ -390,11 +517,16 @@ public class World {
                 case Protocol.MoveItem move -> changeItems(session,
                         heroId -> items.move(heroId, move.instanceId(), move.x(), move.y()));
                 case Protocol.EquipItem equip -> changeItems(session,
-                        heroId -> items.equip(heroId, equip.instanceId(), equip.on() != 0));
+                        heroId -> items.equip(heroId, equip.instanceId(), equip.on()));
                 case Protocol.EquipAll all -> changeItems(session,
                         heroId -> { if (all.action() == 0) { items.unequipAll(heroId); } else { items.equipBest(heroId); } });
                 case Protocol.UseSkill use -> useSkill(session, use);
+                case Protocol.SkillRequest ask -> skillRequest(session, ask);
                 case Protocol.SellItem sell -> sell(session, sell.instanceId());
+                case Protocol.UpgradeItem ask -> upgrade(session, ask.instanceId(),
+                        heroId -> items.upgrade(heroId, ask.instanceId(), ask.plus(), ask.fails()));
+                case Protocol.TransferUpgrade ask -> upgrade(session, ask.toId(),
+                        heroId -> items.transferUpgrade(heroId, ask.fromId(), ask.toId()));
                 case Protocol.QuestRequest quest -> questRequest(session, quest.action());
                 case Protocol.StatsRequest request -> store.progress(session.heroId)
                         .whenCompleteAsync((progress, error) -> sendProgress(session.heroId, progress, error, 0), loop);
@@ -469,13 +601,13 @@ public class World {
 
     private void sendVault(Session s, long request, VaultReply reply) {
         if (reply.items().isEmpty()) {
-            s.connection.send(Protocol.vaultItem(request, 0, 0, reply.result(), 0, 0, 0, 0, 0));
+            s.connection.send(Protocol.vaultItem(request, 0, 0, reply.result(), 0, 0, 0, 0, 0, 0));
         }
         for (int i = 0; i < reply.items().size(); i++) {
             ItemService.VaultItem item = reply.items().get(i);
             s.connection.send(Protocol.vaultItem(request, i, reply.items().size(), reply.result(),
                     item.id(), item.itemId(), item.quantity(), item.stored() ? 1 : 0,
-                    item.rare() ? 1 : 0));
+                    item.rare() ? 1 : 0, item.plus()));
         }
     }
 
@@ -484,6 +616,11 @@ public class World {
      * (unchanged when refused), and new numbers and gear when something was worn or taken off.
      */
     private void changeItems(Session s, java.util.function.LongConsumer change) {
+        changeItems(s, change, () -> {});
+    }
+
+    /** done runs on the loop when the change went through, before the inventory is sent. */
+    private void changeItems(Session s, java.util.function.LongConsumer change, Runnable done) {
         if (s.changingItems) {
             return;
         }
@@ -503,9 +640,24 @@ public class World {
                 if (body != null) {
                     bodies.put(heroId, new Body(body.heroClass, hero.gear(), hero.rare(), body.mapId, body.x, body.y));
                 }
+                done.run();
             }
             sendInventory(s);
         }, loop);
+    }
+
+    /** An upgrade attempt, or moving a level to another item: the answer says how it ended, then come the numbers and the inventory. */
+    private void upgrade(Session s, long instanceId, java.util.function.LongFunction<ItemService.Upgrade> attempt) {
+        var ended = new java.util.concurrent.atomic.AtomicReference<ItemService.Upgrade>();
+        changeItems(s, heroId -> ended.set(attempt.apply(heroId)), () -> {
+            ItemService.Upgrade up = ended.get();
+            s.connection.send(Protocol.upgradeResult(instanceId, up.result(), up.plus(), up.fails()));
+            if (up.result() == ItemService.UPGRADED || up.result() == ItemService.FAILED) {
+                ev(s, up.result() == ItemService.UPGRADED ? "UPGRADE" : "UPGRADE_FAIL", up.itemId(), up.plus(), up.fails());
+            } else if (up.result() == ItemService.MOVED) {
+                ev(s, "UPGRADE_MOVE", up.itemId(), up.plus(), 0);
+            }
+        });
     }
 
     /** The client's inventory window: one message per item, all numbered, and one empty message when there is nothing. */
@@ -516,49 +668,54 @@ public class World {
                 return;
             }
             if (items.isEmpty()) {
-                s.connection.send(Protocol.inventoryItem(0, 0, 0, 0, 255, 255, 0, 0, 0));
+                s.connection.send(Protocol.inventoryItem(0, 0, 0, 0, 255, 255, 0, 0, 0, 0, 0));
             }
             for (int i = 0; i < items.size(); i++) {
                 HeroStore.StoredItem it = items.get(i);
                 s.connection.send(Protocol.inventoryItem(i, items.size(), it.id(), it.itemId(), it.x(), it.y(), it.quantity(),
-                        it.equipped() ? 1 : 0, it.rare() ? 1 : 0));
+                        !it.equipped() ? 0 : it.secondHand() ? 2 : 1, it.rare() ? 1 : 0, it.plus(), it.fails()));
             }
         }, loop);
     }
 
     /** The numbers the admin keeps in the database. Health comes from there too, unless a fight changed it a moment ago. */
     private void applyStored(Session s, HeroStore.StoredHero h) {
-        s.maxHp = h.maxHp();
+        s.stored = h;
+        applyNumbers(s, h);
+        if (System.currentTimeMillis() - s.lastCombat > 2 * REGEN_QUIET_MS && !s.hpDirty) {
+            s.curHp = h.hp() >= h.maxHp() ? s.maxHp : h.hp();      // full stays full with the health of the skill tree
+        }
+        s.curHp = Math.min(s.curHp, s.maxHp);
+    }
+
+    private void applyNumbers(Session s, HeroStore.StoredHero h) {
+        s.maxHp = Math.round(h.maxHp() * (1 + bonus(s, "HEALTH") / 100));
         s.level = h.level();
         s.mana = h.mana();
         s.maxMana = h.maxMana();
-        s.dmgMin = h.dmgMin();
-        s.dmgMax = h.dmgMax();
-        s.hitChance = h.hitChance();
-        s.armor = h.armor();
-        s.attackSpeed = h.attackSpeed();
-        s.attackRange = h.attackRange();
+        s.dmgMax = (int) Math.round(h.dmgMax() * (1 + bonus(s, "DAMAGE") / 100));
+        s.dmgMin = (int) Math.round(s.dmgMax * LOWEST_HIT);
+        s.hitChance = (int) Math.min(100, Math.max(h.hitChance(), h.hitChance() + bonus(s, "HIT")));
+        s.armor = (int) Math.round(h.armor() * (1 + bonus(s, "ARMOR") / 100));
+        s.attackSpeed = h.attackSpeed() + bonus(s, "SPEED");
         s.gear = h.gear();
+        s.attackRange = beams(s) ? Math.max(BEAM_RANGE, h.attackRange()) : h.attackRange();
         s.rare = h.rare();
         s.gold = h.gold();
-        if (System.currentTimeMillis() - s.lastCombat > 2 * REGEN_QUIET_MS && !s.hpDirty) {
-            s.curHp = h.hp();
-        }
-        s.curHp = Math.min(s.curHp, h.maxHp());
     }
 
     /** Tells the client its health and mana when they are new or changed. */
     private void sendVitals(Session s) {
         if (s.hp == s.curHp && s.sentMaxHp == s.maxHp && s.sentMana == s.mana && s.sentMaxMana == s.maxMana
-                && s.sentRange == s.attackRange && s.sentSpeed == (int) s.attackSpeed && s.sentDmg == (s.dmgMin + s.dmgMax) / 2
+                && s.sentRange == s.attackRange && s.sentSpeed == (int) s.attackSpeed && s.sentDmg == s.dmgMax
                 && s.sentArmor == s.armor && s.sentGear == s.gear && s.sentGold == s.gold && s.sentRare == s.rare) {
             return;
         }
         s.hp = s.curHp;
         s.connection.send(Protocol.vitals(s.hp, s.maxHp, s.mana, s.maxMana, s.attackRange, (int) s.attackSpeed,
-                (s.dmgMin + s.dmgMax) / 2, s.armor, s.gear, s.gold, s.rare));
+                s.dmgMin, s.dmgMax, s.armor, s.gear, s.gold, s.rare));
         s.sentRare = s.rare;
-        s.sentDmg = (s.dmgMin + s.dmgMax) / 2;
+        s.sentDmg = s.dmgMax;
         s.sentArmor = s.armor;
         s.sentGear = s.gear;
         s.sentGold = s.gold;
@@ -584,11 +741,12 @@ public class World {
         welcome(s);
     }
 
+    /** The teleport list of the map screen: free, from the level the map asks for. */
     private void mapTravel(Session s, int mapId) {
-        if (mapId < 1 || mapId > 4 || s.curHp <= 0) {
+        if (s.curHp <= 0 || teleports.stream().noneMatch(t -> t.id() == mapId && s.level >= t.level())) {
             return;
         }
-        int[] spawn = mapId == 3 ? new int[] {128, 128} : maps.spawn(mapId);
+        int[] spawn = maps.spawn(mapId);
         if (spawn != null) {
             arrive(s, mapId, spawn);
         }
@@ -755,10 +913,11 @@ public class World {
     /** A random tile in the spawn area: open ground away from the others, or failing that any free walkable one. */
     private void place(MobInst m) {
         HeroStore.MobType t = m.type;
-        int x = t.spawnX(), y = t.spawnY();
+        HeroStore.MobSpot spot = m.spot;
+        int x = spot.x(), y = spot.y();
         for (int tries = 0; tries < 120; tries++) {
-            int tx = Math.clamp(t.spawnX() + random.nextInt(-t.spawnRadius(), t.spawnRadius() + 1), 0, 255);
-            int ty = Math.clamp(t.spawnY() + random.nextInt(-t.spawnRadius(), t.spawnRadius() + 1), 0, 255);
+            int tx = Math.clamp(spot.x() + random.nextInt(-spot.radius(), spot.radius() + 1), 0, 255);
+            int ty = Math.clamp(spot.y() + random.nextInt(-spot.radius(), spot.radius() + 1), 0, 255);
             if (maps.walkable(t.mapId(), tx, ty) && !maps.safe(t.mapId(), tx, ty) && !mobOn(m, t.mapId(), tx, ty)
                     && (tries >= 80 || open(t.mapId(), tx, ty) && roomy(m, tx, ty))) {
                 x = tx;
@@ -818,10 +977,18 @@ public class World {
             if (s.heroId == 0) {
                 continue;
             }
+            if (s.waiting != null && now >= s.nextAttack) {
+                Protocol.UseSkill use = s.waiting;
+                s.waiting = null;
+                if (now <= s.waitingUntil) {
+                    useSkill(s, use);
+                }
+            }
             if (s.targetMob != 0) {
                 heroAttack(s, now);
             }
             droneAttack(s, now);
+            minionTick(s, now);
             if (s.curHp < s.maxHp && s.curHp > 0 && now - s.lastCombat > REGEN_QUIET_MS && now >= s.regenAt) {
                 s.regenAt = now + 1000;
                 s.curHp = Math.min(s.maxHp, s.curHp + Math.max(1, s.maxHp / 50));
@@ -862,21 +1029,21 @@ public class World {
 
     /** The monster's decision: chase and strike a hero it sees, otherwise stand and wander near home. */
     private void think(MobInst m, long now) {
-        Session target = m.targetHero == 0 ? null : heroById(m.targetHero);
-        if (target != null && (target.mapId != m.type.mapId() || target.curHp <= 0 || maps.safe(target.mapId, target.x, target.y)
+        Foe target = foe(m.targetHero);
+        if (target != null && (target.mapId != m.type.mapId() || maps.safe(target.mapId, target.x, target.y)
                 || distance(m.x, m.y, target.x, target.y) > AGGRO_TILES + 4
                 || distance(m.homeX, m.homeY, target.x, target.y) > LEASH_TILES)) {
             target = null;
         }
         if (target == null) {
             m.targetHero = 0;
-            target = nearestHero(m, AGGRO_TILES);
+            target = nearestFoe(m, AGGRO_TILES);
             // a camp is many monsters: only a few of them go for a hero (one it hits fights back anyway)
-            if (target != null && m.type.tier() == 0 && attackers(target.heroId) >= MOST_ATTACKERS) {
+            if (target != null && m.type.tier() == 0 && attackers(target.id) >= MOST_ATTACKERS) {
                 target = null;
             }
             if (target != null && distance(m.homeX, m.homeY, target.x, target.y) <= LEASH_TILES) {
-                m.targetHero = target.heroId;
+                m.targetHero = target.id;
             } else {
                 target = null;
             }
@@ -887,7 +1054,11 @@ public class World {
                 m.goalY = m.y;
                 if (now >= m.nextAttack) {
                     m.nextAttack = now + swing(m.type.attackSpeed());
-                    mobStrikes(m, target, now);
+                    if (target.hero != null) {
+                        mobStrikes(m, target.hero, now);
+                    } else {
+                        mobStrikesMinion(m, target.minion, now);
+                    }
                 }
             } else {
                 m.goalX = target.x;
@@ -916,7 +1087,7 @@ public class World {
             m.progress = 0;
             return;
         }
-        Session target = m.targetHero == 0 ? null : heroById(m.targetHero);
+        Foe target = foe(m.targetHero);
         if (target != null && reaches(m.type.attackRange(), m.x, m.y, target.x, target.y)) {
             return;
         }
@@ -951,6 +1122,32 @@ public class World {
         publish(m);
     }
 
+    /** A normal hit is between this part of the most and the most: 16,700 to 20,000. */
+    private static final double LOWEST_HIT = 0.835;
+
+    private record Blow(int amount, DamageKind kind) {}
+
+    /**
+     * Whether a hero's landed normal hit becomes a fatal, a true strike or a double one, by the chances he has gained (0 at
+     * the start). s: null when he has left. Pure damage never goes through here.
+     */
+    private Blow blow(Session s, double normal) {
+        DamageKind kind = DamageKind.NORMAL;
+        if (s != null) {
+            int roll = random.nextInt(10000), fatal = s.stored.fatalChance(), strike = fatal + s.stored.trueStrikeChance();
+            kind = roll < fatal ? DamageKind.FATAL : roll < strike ? DamageKind.TRUE_STRIKE
+                    : roll < strike + s.stored.doubleChance() ? DamageKind.DOUBLE : DamageKind.NORMAL;
+        }
+        return new Blow((int) Math.min(Integer.MAX_VALUE, Math.max(1, Math.round(normal * kind.times))), kind);
+    }
+
+    private static final Blow MISSED = new Blow(0, DamageKind.NORMAL);
+
+    /** What reduces a hero's damage to a monster: armor for physical, magic armor for magic. */
+    private static int guard(int heroClass, HeroStore.MobType type) {
+        return DamageKind.School.of(heroClass) == DamageKind.School.MAGIC ? type.magicArmor() : type.armor();
+    }
+
     /** Hit chance, then damage: a roll in the range, less by armor. */
     private static int damageRoll(java.util.Random random, int min, int max, int armor) {
         int roll = min >= max ? min : random.nextInt(min, max + 1);
@@ -972,12 +1169,13 @@ public class World {
 
     private void strike(MobInst m, Session hero, int look, long now) {
         boolean hit = random.nextInt(100) < m.type.hitChance();
-        int amount = hit ? damageRoll(random, m.type.dmgMin(), m.type.dmgMax(), hero.armor) : 0;
+        int amount = hit ? (int) Math.max(1, Math.round(damageRoll(random, m.type.dmgMin(), m.type.dmgMax(), hero.armor)
+                * (1 - Math.min(60, bonus(hero, "GUARD")) / 100))) : 0;
         hero.curHp = Math.max(0, hero.curHp - amount);
         hero.lastCombat = now;
         hero.hpDirty = true;
         int percent = hero.maxHp <= 0 ? 0 : (int) (hero.curHp * 100 / hero.maxHp);
-        tellDamage(m.type.mapId(), m.x, m.y, Protocol.damage(m.id, hero.heroId, amount, 2 | (hit ? 0 : 1) | look, percent));
+        tellDamage(m.type.mapId(), m.x, m.y, Protocol.damage(m.id, hero.heroId, amount, 2 | (hit ? 0 : 1) | look, percent, 0));
         store.saveHp(hero.heroId, hero.curHp);
         hero.hpDirty = false;
         if (hero.curHp <= 0) {
@@ -1025,22 +1223,24 @@ public class World {
         if (!reaches(s.attackRange, s.x, s.y, m.x, m.y)) {
             return;     // the client walks closer
         }
-        // the rifle hero's revolver (worn as second hand, 4 bits from bit 24 of the gear): a heavy extra shot
+        if (now < s.nextAttack) {
+            return;     // one thing at a time: still busy with the last hit, shot or spell
+        }
+        // the rifle hero's revolver (worn as second hand, 4 bits from bit 24 of the gear): a heavy extra shot between two of
+        // the rifle, never together with one. Drawing it is quick, it takes half a turn.
         if (s.heroClass == 0 && ((s.gear >> 24) & 15) != 0 && now >= s.nextRevolver) {
             s.nextRevolver = now + swing(s.attackSpeed) * 5 / 2;     // 2.5 times slower than the rifle
+            s.nextAttack = now + swing(s.attackSpeed) / 2;
             strike(s, m, now, REVOLVER_TIMES, 8);
-            if (!m.alive) {
-                return;
-            }
+            return;
         }
-        if (now >= s.nextAttack) {
-            s.nextAttack = now + swing(s.attackSpeed);
-            strike(s, m, now, 1, 0);
+        s.nextAttack = now + swing(s.attackSpeed);
+        int dealt = strike(s, m, now, 1, 0);
+        if (beams(s)) {
+            bounce(s, m, dealt);
         }
-        // the warrior's splash goes with the attack whenever it is ready: it lands one tile ahead, towards the target
-        HeroStore.LearnedSkill splash = s.skills.get(SPLASH);
-        if (splash != null && now >= s.skillReady.getOrDefault(SPLASH, 0L)) {
-            cast(s, splash, s.x + Integer.signum(m.x - s.x), s.y + Integer.signum(m.y - s.y), SPLASH_MS, now);
+        if (dealt > 0) {
+            hurl(s, m);
         }
     }
 
@@ -1057,7 +1257,7 @@ public class World {
         if (target == null || !droneReaches(s, target)) {
             target = null;
             for (MobInst m : mobs.values()) {
-                if (m.targetHero == s.heroId && droneReaches(s, m)) {
+                if ((m.targetHero == s.heroId || s.minion != null && m.targetHero == s.minion.id) && droneReaches(s, m)) {
                     target = m;
                     break;
                 }
@@ -1069,7 +1269,9 @@ public class World {
         s.nextDrone = now + DRONE_EVERY_MS;
         s.lastCombat = now;
         boolean hit = random.nextInt(100) < s.hitChance;
-        int amount = hit ? Math.max(1, damageRoll(random, s.dmgMin, s.dmgMax, target.type.armor()) / 2) : 0;
+        Blow blow = !hit ? MISSED : blow(s, damageRoll(random, s.dmgMin, s.dmgMax, guard(s.heroClass, target.type)) * DRONE_PERCENT / 100.0
+                * (20 + s.stored.offhandPlus()) / 20 * (100 + bonus(s, "SUMMON")) / 100);
+        int amount = blow.amount;
         target.hp = Math.max(0, target.hp - amount);
         if (target.targetHero == 0) {
             target.targetHero = s.heroId;
@@ -1078,7 +1280,7 @@ public class World {
             die(target, s.heroId, now);
         }
         tellDamage(target.type.mapId(), target.x, target.y,
-                Protocol.damage(s.heroId, target.id, amount, 128 | (hit ? 0 : 1), target.percent()));
+                Protocol.damage(s.heroId, target.id, amount, 128 | (hit ? 0 : 1), target.percent(), blow.kind.ordinal()));
         publish(target);
     }
 
@@ -1087,10 +1289,13 @@ public class World {
     }
 
     /** One shot or swing at a monster: may miss; damage is the hero's roll, times the weapon's factor. */
-    private void strike(Session s, MobInst m, long now, int times, int flags) {
+    private int strike(Session s, MobInst m, long now, int times, int flags) {
         s.lastCombat = now;
         boolean hit = random.nextInt(100) < s.hitChance;
-        int amount = hit ? times * damageRoll(random, s.dmgMin, s.dmgMax, m.type.armor()) : 0;
+        boolean drone = s.heroClass == 3 && ((s.gear >> 24) & 15) != 0;
+        Blow blow = !hit ? MISSED : blow(s, (double) times * damageRoll(random, s.dmgMin, s.dmgMax, guard(s.heroClass, m.type))
+                * (drone ? BEAM_WITH_DRONE_PERCENT : 100) / 100);
+        int amount = blow.amount;
         m.hp = Math.max(0, m.hp - amount);
         if (m.targetHero == 0) {
             m.targetHero = s.heroId;
@@ -1098,8 +1303,235 @@ public class World {
         if (m.hp <= 0) {
             die(m, s.heroId, now);
         }
-        tellDamage(m.type.mapId(), m.x, m.y, Protocol.damage(s.heroId, m.id, amount, flags | (hit ? 0 : 1), m.percent()));
+        tellDamage(m.type.mapId(), m.x, m.y, Protocol.damage(s.heroId, m.id, amount, flags | (hit ? 0 : 1), m.percent(), blow.kind.ordinal()));
         publish(m);
+        return amount;
+    }
+
+    /** The Medic with a weapon worn fights with its beam. */
+    private static boolean beams(Session s) {
+        return s.heroClass == 3 && ((s.gear >> 20) & 15) != 0;
+    }
+
+    /** The beam jumps from the monster it hit to the friend near it that is hurt most: her minion, or another hero or its. */
+    private void bounce(Session s, MobInst from, int dealt) {
+        if (dealt <= 0) {
+            return;
+        }
+        Session hero = null;
+        Minion minion = null;
+        double worst = 2;
+        for (Session v : sessions.values()) {
+            if (v.heroId == 0 || v.mapId != s.mapId) {
+                continue;
+            }
+            if (v != s && v.curHp > 0 && reaches(BOUNCE_RANGE, from.x, from.y, v.x, v.y)) {
+                double left = v.curHp / (double) Math.max(1, v.maxHp);
+                if (left < worst) {
+                    worst = left;
+                    hero = v;
+                    minion = null;
+                }
+            }
+            Minion n = v.minion;
+            if (n != null && n.alive && n.mapId == s.mapId && reaches(BOUNCE_RANGE, from.x, from.y, n.x, n.y)) {
+                double left = n.hp / (double) n.maxHp;
+                if (left < worst) {
+                    worst = left;
+                    minion = n;
+                    hero = null;
+                }
+            }
+        }
+        int heal = Math.max(1, (int) (dealt * BOUNCE_HEAL_PERCENT * (1 + bonus(s, "HEAL") / 100) / 100));
+        if (hero != null) {
+            int given = (int) Math.max(0, Math.min(heal, hero.maxHp - hero.curHp));
+            if (given > 0) {
+                hero.curHp += given;
+                hero.hpDirty = true;
+                sendVitals(hero);
+            }
+            int percent = (int) Math.max(1, hero.curHp * 100 / Math.max(1, hero.maxHp));
+            tellDamage(s.mapId, hero.x, hero.y, Protocol.damage(from.id, hero.heroId, given, 2 | 16, percent, 0));
+        } else if (minion != null) {
+            int given = Math.max(0, Math.min(heal, minion.maxHp - minion.hp));
+            minion.hp += given;
+            tellDamage(s.mapId, minion.x, minion.y, Protocol.damage(from.id, minion.id, given, 16, minion.percent(), 0));
+        }
+    }
+
+    // ---- minions ----
+
+    /** The hero or the living minion with this id; null when there is none (any more). */
+    private Foe foe(long id) {
+        if (id == 0) {
+            return null;
+        }
+        for (Session s : sessions.values()) {
+            if (s.heroId == id) {
+                return s.curHp > 0 ? new Foe(id, s.mapId, s.x, s.y, s, null) : null;
+            }
+            Minion n = s.minion;
+            if (n != null && n.id == id) {
+                return n.alive ? new Foe(id, n.mapId, n.x, n.y, null, n) : null;
+            }
+        }
+        return null;
+    }
+
+    /** The nearest hero or minion out of town that the monster notices. */
+    private Foe nearestFoe(MobInst m, int within) {
+        Session hero = nearestHero(m, within);
+        Foe best = hero == null ? null : new Foe(hero.heroId, hero.mapId, hero.x, hero.y, hero, null);
+        int nearest = best == null ? within + 1 : distance(m.x, m.y, best.x, best.y);
+        for (Session s : sessions.values()) {
+            Minion n = s.minion;
+            if (n != null && n.alive && n.mapId == m.type.mapId() && !maps.safe(n.mapId, n.x, n.y)
+                    && distance(m.x, m.y, n.x, n.y) < nearest) {
+                nearest = distance(m.x, m.y, n.x, n.y);
+                best = new Foe(n.id, n.mapId, n.x, n.y, null, n);
+            }
+        }
+        return best;
+    }
+
+    private void mobStrikesMinion(MobInst m, Minion n, long now) {
+        boolean hit = random.nextInt(100) < m.type.hitChance();
+        int amount = hit ? damageRoll(random, m.type.dmgMin(), m.type.dmgMax(), MINION_ARMOR) : 0;
+        n.hp = Math.max(0, n.hp - amount);
+        n.hurtAt = now;
+        if (n.hp <= 0) {
+            n.alive = false;
+            n.diedAt = now;
+            for (MobInst other : mobs.values()) {
+                if (other.targetHero == n.id) {
+                    other.targetHero = 0;
+                }
+            }
+            sessions.values().stream().filter(s -> s.minion == n).forEach(s -> s.minionReadyAt = now + MINION_RESPAWN_MS);
+        }
+        int look = m.type.attackRange() > 1 ? 32 : 0;
+        tellDamage(n.mapId, n.x, n.y, Protocol.damage(m.id, n.id, amount, look | (hit ? 0 : 1), n.percent(), 0));
+    }
+
+    /** The Skeleton Archer: there while the Medic wears the drone; it stays with her and shoots what she fights. */
+    private void minionTick(Session s, long now) {
+        if (s.heroClass != 3 || ((s.gear >> 24) & 15) == 0 || s.curHp <= 0) {
+            s.minion = null;
+            return;
+        }
+        Minion n = s.minion;
+        if (n != null && !n.alive) {
+            if (now - n.diedAt > CORPSE_MS) {
+                s.minion = null;
+            }
+            return;
+        }
+        if (n == null) {
+            if (now < s.minionReadyAt) {
+                return;
+            }
+            n = s.minion = new Minion(nextMinionId++);
+            n.maxHp = n.hp = (int) Math.max(1, s.maxHp * MINION_HP_PERCENT / 100);
+            besideOwner(n, s);
+        }
+        n.maxHp = (int) Math.max(1, s.maxHp * MINION_HP_PERCENT / 100);
+        n.hp = Math.min(n.hp, n.maxHp);
+        if (n.mapId != s.mapId || distance(n.x, n.y, s.x, s.y) > MINION_LOST) {
+            besideOwner(n, s);
+        }
+        if (n.hp < n.maxHp && now - n.hurtAt > REGEN_QUIET_MS && now >= n.regenAt) {
+            n.regenAt = now + 1000;
+            n.hp = Math.min(n.maxHp, n.hp + Math.max(1, n.maxHp / 50));
+        }
+        MobInst chased = mobs.get(s.targetMob);
+        if (chased != null && (!chased.alive || chased.type.mapId() != n.mapId)) {
+            chased = null;
+        }
+        MobInst target = chased != null && reaches(MINION_RANGE, n.x, n.y, chased.x, chased.y) ? chased : null;
+        if (target == null) {
+            for (MobInst m : mobs.values()) {
+                if (m.alive && m.type.mapId() == n.mapId && (m.targetHero == n.id || m.targetHero == s.heroId)
+                        && reaches(MINION_RANGE, n.x, n.y, m.x, m.y)) {
+                    target = m;
+                    break;
+                }
+            }
+        }
+        if (target != null && !maps.safe(n.mapId, n.x, n.y) && !maps.safe(s.mapId, s.x, s.y)) {
+            n.goalX = n.x;
+            n.goalY = n.y;
+            n.progress = 0;
+            if (now >= n.nextAttack) {
+                n.nextAttack = now + MINION_EVERY_MS;
+                boolean hit = random.nextInt(100) < s.hitChance;
+                Blow blow = !hit ? MISSED : blow(s, damageRoll(random, s.dmgMin, s.dmgMax, guard(s.heroClass, target.type))
+                        * MINION_DAMAGE_PERCENT / 100.0 * (100 + bonus(s, "SUMMON")) / 100);
+                int amount = blow.amount;
+                s.lastCombat = now;
+                target.hp = Math.max(0, target.hp - amount);
+                if (target.targetHero == 0) {
+                    target.targetHero = n.id;
+                }
+                if (target.hp <= 0) {
+                    die(target, s.heroId, now);
+                }
+                tellDamage(n.mapId, target.x, target.y,
+                        Protocol.damage(n.id, target.id, amount, hit ? 0 : 1, target.percent(), blow.kind.ordinal()));
+                publish(target);
+            }
+            return;
+        }
+        if (chased != null && distance(n.x, n.y, s.x, s.y) < MINION_RANGE) {
+            n.goalX = chased.x;
+            n.goalY = chased.y;
+        } else if (distance(n.x, n.y, s.x, s.y) > MINION_FOLLOWS) {
+            n.goalX = s.x;
+            n.goalY = s.y;
+        } else {
+            n.goalX = n.x;
+            n.goalY = n.y;
+        }
+        walkMinion(n);
+    }
+
+    private void besideOwner(Minion n, Session s) {
+        n.mapId = s.mapId;
+        n.x = s.x;
+        n.y = s.y;
+        for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            if (maps.walkable(s.mapId, s.x + d[0], s.y + d[1])) {
+                n.x = s.x + d[0];
+                n.y = s.y + d[1];
+                break;
+            }
+        }
+        n.goalX = n.x;
+        n.goalY = n.y;
+        n.progress = 0;
+    }
+
+    private void walkMinion(Minion n) {
+        if (n.x == n.goalX && n.y == n.goalY) {
+            n.progress = 0;
+            return;
+        }
+        n.progress = Math.min(2, n.progress + MINION_TILES_PER_SECOND * TICK_MS / 1000);
+        int dx = Integer.signum(n.goalX - n.x), dy = Integer.signum(n.goalY - n.y);
+        int[][] tries = dx != 0 && dy != 0 ? new int[][] {{dx, dy}, {dx, 0}, {0, dy}}
+                : dx != 0 ? new int[][] {{dx, 0}, {dx, 1}, {dx, -1}} : new int[][] {{0, dy}, {1, dy}, {-1, dy}};
+        for (int[] t : tries) {
+            double cost = t[0] != 0 && t[1] != 0 ? DIAGONAL : 1;
+            if (maps.step(n.mapId, n.x, n.y, n.x + t[0], n.y + t[1])) {
+                if (n.progress >= cost) {
+                    n.progress -= cost;
+                    n.x += t[0];
+                    n.y += t[1];
+                }
+                return;
+            }
+        }
+        n.progress = 0;     // shut in: wait, and be fetched when the owner is far
     }
 
     private void ev(Session s, String kind, int a, int b, int c) {
@@ -1114,13 +1546,14 @@ public class World {
         respawns.add(m);
         dropGold(m, killer);
         dropRare(m, killer);
+        dropStone(m, killer);
         Session slayer = heroById(killer);
         if (slayer != null) {
             questEvent(slayer, "KILL", m.type.id());
             ev(slayer, "KILL", m.type.id(), m.type.expReward(), slayer.maxHp <= 0 ? 0 : (int) (slayer.curHp * 100 / slayer.maxHp));
         }
         if (slayer != null && slayer.curHp > 0 && slayer.curHp < slayer.maxHp) {
-            slayer.curHp = Math.min(slayer.maxHp, slayer.curHp + Math.max(1, slayer.maxHp * KILL_HEAL_PERCENT / 100));
+            slayer.curHp = Math.min(slayer.maxHp, slayer.curHp + Math.max(1, (long) (slayer.maxHp * (KILL_HEAL_PERCENT + bonus(slayer, "KILL_HEAL")) / 100)));
             slayer.hpDirty = true;
             sendVitals(slayer);
         }
@@ -1142,10 +1575,38 @@ public class World {
         giveRare(killer, false, rare, m.x, m.y);
     }
 
+    /** Any monster may drop an upgrade stone, weapon or armor by chance, up to so many a day for each hero. */
+    private void dropStone(MobInst m, long killer) {
+        if (heroById(killer) == null || random.nextInt(1000) >= STONE_PER_MILLE[Math.clamp(m.type.tier(), 0, 2)]) {
+            return;
+        }
+        boolean weapon = random.nextBoolean();
+        store.itemQuery(() -> items.giveStone(killer, weapon)).whenCompleteAsync((itemId, error) -> {
+            if (error != null) {
+                log.warn("Stone drop for hero {} was lost: {}", killer, error.toString());
+                return;
+            }
+            Session s = heroById(killer);
+            if (itemId > 0 && s != null) {
+                ev(s, "STONE", itemId, 0, 0);
+                s.connection.send(Protocol.itemDrop(m.x, m.y, itemId, 0));
+                sendInventory(s);
+            }
+        }, loop);
+    }
+
     private void giveRare(long heroId, boolean weaponOnly, boolean rare, int x, int y) {
         store.itemQuery(() -> items.giveGear(heroId, weaponOnly, rare)).whenCompleteAsync((itemId, error) -> {
             if (error != null || itemId == 0) {
                 log.warn("Gear drop for hero {} was lost: {}", heroId, error != null ? error.toString() : "no such item");
+                return;
+            }
+            if (itemId < -1) { // no room for the piece, but for its stone
+                Session s = heroById(heroId);
+                if (s != null) {
+                    s.connection.send(Protocol.itemDrop(x, y, -itemId, 0));
+                    sendInventory(s);
+                }
                 return;
             }
             if (itemId < 0) { // no room: it is recycled on the spot, so an hour of farming never fills the bag
@@ -1180,6 +1641,10 @@ public class World {
 
     List<HeroStore.Quest> quests() {
         return quests;
+    }
+
+    List<HeroStore.TeleportMap> teleports() {
+        return teleports;
     }
 
     private static String className(int heroClass) {
@@ -1238,7 +1703,7 @@ public class World {
             }
             return;
         }
-        if (action != 1 || state == null || state.step() > line.size() || !atKeeper(s, QUEST_KEEPER)) {
+        if (action != 1 || state == null || state.step() > line.size() || !atKeeper(s, line.get(state.step() - 1).mapId())) { // the keeper of its city: keeper ids are the map ids
             sendQuest(s);
             return;
         }
@@ -1277,10 +1742,15 @@ public class World {
                 if (s.level != 0 && p.level() > s.level) {
                     ev(s, "LEVEL", p.level(), 0, 0);
                 }
+                boolean up = s.level != p.level();
                 s.level = p.level();
+                if (up) {
+                    sendSkills(s, 0);     // a new point
+                }
                 long next = p.level() >= HeroStore.Progress.MAX_LEVEL ? 0 : HeroStore.Progress.needed(p.level());
                 s.connection.send(Protocol.progress(p.level(), p.exp(), next, p.strength(),
-                        p.agility(), p.energy(), p.points(), gained));
+                        p.agility(), p.energy(), p.points(), gained,
+                        s.stored.doubleChance(), s.stored.trueStrikeChance(), s.stored.fatalChance()));
             }
         }
     }
@@ -1290,7 +1760,8 @@ public class World {
      * fell, and the gold is added once it has been picked up and has flown to the hero.
      */
     private void dropGold(MobInst m, long killer) {
-        int amount = m.type.goldMax() > 0 ? random.nextInt(m.type.goldMax() + 1) : 0;
+        int amount = m.type.goldMax() > 0
+                ? (int) Math.round(random.nextInt(m.type.goldMax() + 1) * (1 + bonus(heroById(killer), "GOLD") / 100)) : 0;
         if (amount == 0) {
             return;
         }
@@ -1317,12 +1788,18 @@ public class World {
      * A pressed skill (grenade, riptide nova, drone ripple): aimed at the chosen monster, or the nearest one, within the
      * hero's range; it lands after its flight over the tiles around that place. The ripple also heals, so with no monster
      * in reach it goes off around the medic. Nothing ticks for the cooldown: the time it ends is kept and looked at here.
+     * A hero does one thing at a time: during a hit or another spell it waits for the end of that turn.
      */
     private void useSkill(Session s, Protocol.UseSkill use) {
         long now = System.currentTimeMillis();
         HeroStore.LearnedSkill skill = s.skills.get(use.skill());
-        if (skill == null || use.skill() == SPLASH || s.curHp <= 0 || maps.safe(s.mapId, s.x, s.y)
+        if (skill == null || skill.passive() || s.curHp <= 0 || maps.safe(s.mapId, s.x, s.y)
                 || now < s.skillReady.getOrDefault(use.skill(), 0L)) {
+            return;
+        }
+        if (now < s.nextAttack) {
+            s.waiting = use;
+            s.waitingUntil = s.nextAttack + 500;
             return;
         }
         MobInst target = use.targetId() != 0 ? mobs.get(use.targetId())
@@ -1336,9 +1813,11 @@ public class World {
             return;
         }
         s.lastCombat = now;
+        s.nextAttack = now + swing(s.attackSpeed);
         questEvent(s, "SKILL", 0);
-        cast(s, skill, target != null ? target.x : s.x, target != null ? target.y : s.y,
-                use.skill() == GRENADE ? GRENADE_FLIGHT_MS : CAST_MS, now);
+        cast(s, raised(s, skill), target != null ? target.x : s.x, target != null ? target.y : s.y,
+                use.skill() == GRENADE ? GRENADE_FLIGHT_MS     // a throw flies as fast as it flies, a cast is as fast as the hero
+                        : (int) Math.clamp(CAST_MS * swing(s.attackSpeed) / SWING_MS, 80, 2 * CAST_MS), now);
     }
 
     /** Starts the cooldown, shows the skill to everyone near, and lets it land after flightMs. */
@@ -1346,34 +1825,89 @@ public class World {
         s.skillReady.put(skill.skillId(), now + skill.cooldownMs());
         s.connection.send(Protocol.skillCooldown(skill.skillId(), skill.cooldownMs()));
         long heroId = s.heroId;
-        int mapId = s.mapId, dmgMin = s.dmgMin, dmgMax = s.dmgMax;
+        int mapId = s.mapId, dmgMin = s.dmgMin, dmgMax = s.dmgMax, heroClass = s.heroClass;
         tellDamage(mapId, x, y, Protocol.skillCast(heroId, skill.skillId(), x, y, skill.effectRadiusCentitiles(), flightMs));
-        loop.schedule(() -> land(heroId, skill, mapId, x, y, dmgMin, dmgMax), flightMs, TimeUnit.MILLISECONDS);
+        loop.schedule(() -> land(heroId, heroClass, skill, mapId, x, y, dmgMin, dmgMax), flightMs, TimeUnit.MILLISECONDS);
     }
 
-    private void land(long heroId, HeroStore.LearnedSkill skill, int mapId, int x, int y, int dmgMin, int dmgMax) {
+    /** The Warrior's weapon on its way through the monsters, and those it has hit. */
+    private record Hurl(long heroId, HeroStore.LearnedSkill skill, int mapId, int dmgMin, int dmgMax, int hopMs, java.util.Set<Long> struck) {}
+
+    /** The Warrior's passive: a normal hit that landed sends his weapon on to the monsters near the one he struck. */
+    private void hurl(Session s, MobInst struck) {
+        HeroStore.LearnedSkill skill = s.skills.get(BOUNCE);
+        if (skill == null) {
+            return;
+        }
+        // back in his hand before the next swing, however many bounces and however fast he strikes
+        int hopMs = (int) Math.clamp(swing(s.attackSpeed) * 8 / 10 / (skill.bounces() + 1), 80, HOP_MS);
+        hop(new Hurl(s.heroId, raised(s, skill), s.mapId, s.dmgMin, s.dmgMax, hopMs, new java.util.HashSet<>(java.util.Set.of(struck.id))), struck);
+    }
+
+    /**
+     * The weapon flies on to the nearest monster it has not hit yet, as often as the rank allows. At most "bounces" hits,
+     * each one search through the monsters, so its cost has a fixed limit.
+     */
+    private void hop(Hurl hurl, MobInst from) {
+        if (hurl.struck.size() > hurl.skill.bounces()) {
+            return;
+        }
+        MobInst next = null;
+        for (MobInst m : mobs.values()) {
+            if (m.alive && m.type.mapId() == hurl.mapId && !hurl.struck.contains(m.id)
+                    && inside(hurl.skill.effectRadiusCentitiles(), from.x, from.y, m.x, m.y)
+                    && (next == null || distance(from.x, from.y, m.x, m.y) < distance(from.x, from.y, next.x, next.y))) {
+                next = m;
+            }
+        }
+        if (next == null) {
+            return;
+        }
+        MobInst target = next;
+        hurl.struck.add(target.id);
+        tellDamage(hurl.mapId, target.x, target.y,
+                Protocol.skillCast(hurl.heroId, BOUNCE, target.x, target.y, hurl.skill.effectRadiusCentitiles(), hurl.hopMs));
+        loop.schedule(() -> {
+            try {
+                if (target.alive) {
+                    double times = hurl.skill.damageMultiplier().doubleValue() * hurl.skill.bouncePercent() / 100;
+                    skillHit(hurl.heroId, hurl.mapId, target,
+                            blow(heroById(hurl.heroId), times * damageRoll(random, hurl.dmgMin, hurl.dmgMax, target.type.armor())));
+                }
+                hop(hurl, target);
+            } catch (RuntimeException e) {
+                log.error("The thrown weapon of hero {} failed", hurl.heroId, e);
+            }
+        }, hurl.hopMs, TimeUnit.MILLISECONDS);
+    }
+
+    /** A skill hurts a monster: its health, whom it goes after, its death, and the players near it told. */
+    private void skillHit(long heroId, int mapId, MobInst m, Blow blow) {
+        m.hp = Math.max(0, m.hp - blow.amount);
+        if (m.targetHero == 0) {
+            m.targetHero = heroId;
+        }
+        if (m.hp <= 0) {
+            die(m, heroId, System.currentTimeMillis());
+        }
+        tellDamage(mapId, m.x, m.y, Protocol.damage(heroId, m.id, blow.amount, 4, m.percent(), blow.kind.ordinal()));
+        publish(m);
+    }
+
+    private void land(long heroId, int heroClass, HeroStore.LearnedSkill skill, int mapId, int x, int y, int dmgMin, int dmgMax) {
         try {
-            long now = System.currentTimeMillis();
             double times = skill.damageMultiplier().doubleValue();
             int radius = skill.effectRadiusCentitiles();
             for (MobInst m : mobs.values()) {
                 if (!m.alive || m.type.mapId() != mapId || !inside(radius, x, y, m.x, m.y)) {
                     continue;
                 }
-                int amount = skill.skillId() == GRENADE ? GRENADE_DAMAGE
-                        : (int) Math.min(65535, Math.round(times * damageRoll(random, dmgMin, dmgMax, m.type.armor())));
-                m.hp = Math.max(0, m.hp - amount);
-                if (m.targetHero == 0) {
-                    m.targetHero = heroId;
-                }
-                if (m.hp <= 0) {
-                    die(m, heroId, now);
-                }
-                tellDamage(mapId, m.x, m.y, Protocol.damage(heroId, m.id, amount, 4, m.percent()));
-                publish(m);
+                skillHit(heroId, mapId, m, blow(heroById(heroId), skill.skillId() == GRENADE ? GRENADE_DAMAGE * times / 3    // rank 1 is 3 times
+                        : times * damageRoll(random, dmgMin, dmgMax, guard(heroClass, m.type))));
             }
             if (skill.skillId() == RIPPLE) {
-                heal(heroId, mapId, x, y, radius, (int) Math.min(65535, Math.round(times * damageRoll(random, dmgMin, dmgMax, 0))));
+                heal(heroId, mapId, x, y, radius, (int) Math.min(65535,
+                        Math.round(times * damageRoll(random, dmgMin, dmgMax, 0) * (1 + bonus(heroById(heroId), "HEAL") / 100))));
             }
         } catch (RuntimeException e) {
             log.error("A skill of hero {} failed", heroId, e);
@@ -1394,7 +1928,7 @@ public class World {
             v.hpDirty = true;
             sendVitals(v);
             int percent = (int) Math.max(1, v.curHp * 100 / Math.max(1, v.maxHp));
-            tellDamage(mapId, v.x, v.y, Protocol.damage(casterId, v.heroId, given, 2 | 16, percent));
+            tellDamage(mapId, v.x, v.y, Protocol.damage(casterId, v.heroId, given, 2 | 16, percent, 0));
         }
     }
 
@@ -1426,7 +1960,23 @@ public class World {
                     near.add(m);
                 }
             }
-            viewer.toldMobs.keySet().retainAll(near.stream().map(m -> m.id).toList());
+            List<Minion> helpers = sessions.values().stream().map(s -> s.minion)
+                    .filter(n -> n != null && (n.alive || now - n.diedAt <= CORPSE_MS) && n.mapId == viewer.mapId
+                            && distance(n.x, n.y, viewer.x, viewer.y) <= VIEW_TILES).toList();
+            java.util.Set<Long> shown = new java.util.HashSet<>();
+            near.forEach(m -> shown.add(m.id));
+            helpers.forEach(n -> shown.add(n.id));
+            viewer.toldMobs.keySet().retainAll(shown);
+            for (Minion n : helpers) {
+                int state = n.alive ? 0 : 2;
+                ToldMob last = viewer.toldMobs.get(n.id);
+                if (last != null && last.x == n.x && last.y == n.y && last.goalX == n.goalX && last.goalY == n.goalY
+                        && last.percent == n.percent() && last.state == state && now - last.at < REPEAT_MS) {
+                    continue;
+                }
+                viewer.toldMobs.put(n.id, new ToldMob(n.x, n.y, n.goalX, n.goalY, n.percent(), state, now));
+                viewer.connection.send(Protocol.mobActor(n.id, MINION_TYPE, n.x, n.y, n.goalX, n.goalY, n.percent(), state));
+            }
             near.sort(java.util.Comparator.comparingInt((MobInst m) -> distance(m.x, m.y, viewer.x, viewer.y)).thenComparingLong(m -> m.id));
             for (MobInst m : near.subList(0, Math.min(MOST_SHOWN, near.size()))) {
                 int state = m.alive ? 0 : 2;
@@ -1556,12 +2106,12 @@ public class World {
 
     /** One message for each place where monsters were made on this map: the level range and the highest tier there. */
     private java.util.List<byte[]> mobSpots(int mapId) {
-        return mobs.values().stream().map(m -> m.type).distinct().filter(t -> t.mapId() == mapId)
-                .collect(java.util.stream.Collectors.groupingBy(t -> t.spawnY() * 256 + t.spawnX()))
-                .values().stream().map(here -> Protocol.mobSpot(mapId, here.get(0).spawnX(), here.get(0).spawnY(),
-                        here.stream().mapToInt(HeroStore.MobType::tier).max().orElse(0),
-                        here.stream().mapToInt(HeroStore.MobType::level).min().orElse(1),
-                        here.stream().mapToInt(HeroStore.MobType::level).max().orElse(1)))
+        return mobs.values().stream().filter(m -> m.type.mapId() == mapId)
+                .collect(java.util.stream.Collectors.groupingBy(m -> m.spot.y() * 256 + m.spot.x()))
+                .values().stream().map(here -> Protocol.mobSpot(mapId, here.get(0).spot.x(), here.get(0).spot.y(),
+                        here.stream().mapToInt(m -> m.type.tier()).max().orElse(0),
+                        here.stream().mapToInt(m -> m.type.level()).min().orElse(1),
+                        here.stream().mapToInt(m -> m.type.level()).max().orElse(1)))
                 .toList();
     }
 

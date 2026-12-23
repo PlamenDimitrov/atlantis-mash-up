@@ -1,5 +1,5 @@
 <header>
-  <h1>Atlantis MashUp <span>Admin</span></h1>
+  <h1>AtlantiX Online</h1>
   <nav aria-label="Sections">
     <button type="button" [class.active]="tab() === 'users'" (click)="show('users')"><b aria-hidden="true">&#9786;</b>Users</button>
     <button type="button" [class.active]="tab() === 'bots'" (click)="show('bots')"><b aria-hidden="true">&#9881;</b>Bots</button>
@@ -8,6 +8,7 @@
     <button type="button" [class.active]="tab() === 'skills'" (click)="show('skills')"><b aria-hidden="true">&#10038;</b>Skills</button>
     <button type="button" [class.active]="tab() === 'map'" (click)="show('map')"><b aria-hidden="true">&#9737;</b>Map</button>
     <button type="button" [class.active]="tab() === 'network'" (click)="show('network')"><b aria-hidden="true">&#8644;</b>Network</button>
+    <button type="button" [class.active]="tab() === 'about'" (click)="show('about')"><b aria-hidden="true">&#9782;</b>About</button>
   </nav>
   <button type="button" class="refresh" [disabled]="busy()" (click)="refresh()">Refresh</button>
 </header>
@@ -15,7 +16,9 @@
   <p role="status" class="toast" [class.error]="m.error">{{ m.text }}</p>
 }
 
-@if (tab() === 'users') {
+@if (tab() === 'about') {
+  <app-about />
+} @else if (tab() === 'users') {
 <main [class.has-detail]="selected()" [class.single]="true">
   @if (!selected()) {
     <section class="users">
@@ -93,7 +96,7 @@
         <select name="map" [(ngModel)]="botMap">
           <option [ngValue]="null">Any map</option>
           @for (map of meta().maps; track map.id) {
-            <option [ngValue]="map.id">{{ map.name }}</option>
+            <option [ngValue]="map.id" [disabled]="!map.land">{{ map.name }}{{ map.land ? '' : ' (no land yet)' }}</option>
           }
         </select>
       </label>
@@ -144,7 +147,7 @@
     <section class="editor">
       <button type="button" class="back show" (click)="edit(null)">&#8249; All items</button>
       <div class="title">
-        <h2>{{ item.name }} <small>{{ title(item.heroClass) }} · {{ item.slot.toLowerCase() }} · grade {{ item.grade }}</small></h2>
+        <h2>{{ item.name }} <small>{{ title(item.heroClass) }} · {{ slotName(item.slot) }} · grade {{ item.grade }}</small></h2>
       </div>
       <div class="edit-view">
         <figure class="big">
@@ -172,7 +175,7 @@
           </label>
           <dl>
             <dt>Class</dt><dd>{{ title(item.heroClass) }}</dd>
-            <dt>Slot</dt><dd>{{ item.slot.toLowerCase() }}</dd>
+            <dt>Slot</dt><dd>{{ slotName(item.slot) }}</dd>
             <dt>Grade</dt><dd>{{ item.grade }}</dd>
             <dt>Inventory size</dt><dd><span class="cells" [style.--w]="item.width" [style.--h]="item.height"></span> {{ item.width }} wide × {{ item.height }} high</dd>
             <dt>Can be equipped</dt><dd>{{ item.equippable ? 'yes' : 'no: grade 0 is the basic clothes under the gear' }}</dd>
@@ -200,7 +203,7 @@
         <select aria-label="Slot" [ngModel]="itemSlot()" (ngModelChange)="itemSlot.set($event)">
           <option value="">All slots</option>
           @for (s of slots; track s) {
-            <option [value]="s">{{ title(s) }}</option>
+            <option [value]="s">{{ slotName(s) }}</option>
           }
         </select>
         <select aria-label="Grade" [ngModel]="itemGrade()" (ngModelChange)="itemGrade.set($event)">
@@ -218,7 +221,7 @@
               <span class="thumb nopic">no picture</span>
             }
             <strong>{{ item.name }}</strong>
-            <small>{{ item.heroClass ? title(item.heroClass) : 'all' }} · {{ item.slot.toLowerCase() }} · {{ item.width }}×{{ item.height }}</small>
+            <small>{{ item.heroClass ? title(item.heroClass) : 'all' }} · {{ slotName(item.slot) }} · {{ item.width }}×{{ item.height }}</small>
             <span class="grade" [class.g0]="item.grade === 0">grade {{ item.grade }}{{ item.grade === 0 ? ' · base' : '' }}</span>
           </button>
         } @empty {
@@ -260,7 +263,7 @@
               </label>
               <div class="fields two">
                 <label>Class
-                  <select name="heroClass" [(ngModel)]="newHero.heroClass">
+                  <select name="heroClass" [ngModel]="newHero.heroClass" (ngModelChange)="newHero = { ...newHero, heroClass: $event, ...startOf($event) }">
                     @for (c of meta().heroClasses; track c) {
                       <option [ngValue]="c">{{ title(c) }}</option>
                     }
@@ -269,7 +272,7 @@
                 <label>Map
                   <select name="mapId" [(ngModel)]="newHero.mapId">
                     @for (map of meta().maps; track map.id) {
-                      <option [ngValue]="map.id">{{ map.name }}</option>
+                      <option [ngValue]="map.id" [disabled]="!map.land">{{ map.name }}{{ map.land ? '' : ' (no land yet)' }}</option>
                     }
                   </select>
                 </label>
@@ -298,7 +301,7 @@
                 <label>Map
                   <select [(ngModel)]="h.mapId">
                     @for (map of meta().maps; track map.id) {
-                      <option [ngValue]="map.id">{{ map.name }}</option>
+                      <option [ngValue]="map.id" [disabled]="!map.land">{{ map.name }}{{ map.land ? '' : ' (no land yet)' }}</option>
                     }
                   </select>
                 </label>
@@ -306,11 +309,19 @@
                 <label>Y <input type="number" inputmode="numeric" min="0" max="255" [(ngModel)]="h.tileY" /></label>
               </div>
 
+              <h3>Daily drops <small>{{ h.stonesToday }} of {{ h.stonesADay }} upgrade stones from monsters today</small></h3>
+              <div class="buttons">
+                <button [disabled]="busy()" (click)="resetStones(h)">Reset daily drops</button>
+              </div>
+
               <h3>Stats <small>{{ freePoints(h) }} free points</small></h3>
               <div class="fields two">
                 <label>Strength <input type="number" inputmode="numeric" min="0" max="65000" [(ngModel)]="h.strength" /></label>
                 <label>Agility <input type="number" inputmode="numeric" min="0" max="65000" [(ngModel)]="h.agility" /></label>
                 <label>Energy <input type="number" inputmode="numeric" min="0" max="65000" [(ngModel)]="h.energy" /></label>
+                <label>Double damage chance (%) <input type="number" inputmode="decimal" min="0" max="100" step="0.01" [(ngModel)]="h.doubleChance" /></label>
+                <label>True Strike chance (%) <input type="number" inputmode="decimal" min="0" max="100" step="0.01" [(ngModel)]="h.trueStrikeChance" /></label>
+                <label>Fatal damage chance (%) <input type="number" inputmode="decimal" min="0" max="100" step="0.01" [(ngModel)]="h.fatalChance" /></label>
               </div>
 
               <div class="invlayout">
@@ -325,7 +336,7 @@
                         @if (w) {
                           <img [src]="thumb(w.item)" [alt]="" loading="lazy" onerror="this.style.display='none'" />
                         }
-                        <span>{{ d.label }}</span>
+                        <span>{{ d.label }}{{ w && w.plus ? ' +' + w.plus : '' }}</span>
                       </button>
                     }
                   </div>
@@ -336,13 +347,13 @@
                   <div class="packbar">
                     @if (pickedEntry(); as e) {
                       <div class="what">
-                        <strong>{{ e.item.name }}{{ e.quantity > 1 ? ' ×' + e.quantity : '' }}</strong>
+                        <strong>{{ e.rare ? 'Rare ' : '' }}{{ e.item.name }}{{ e.plus ? ' +' + e.plus : '' }}{{ e.quantity > 1 ? ' ×' + e.quantity : '' }}</strong>
                         <small>
                           <span class="cells" [style.--w]="e.item.width" [style.--h]="e.item.height"></span>
                           {{ e.item.width }}×{{ e.item.height }} · id {{ e.id }}{{ e.equipped ? ' · worn' : ' · tap a cell to move it' }}
                         </small>
                       </div>
-                      @if (e.item.slot !== 'POTION') {
+                      @if (!stacks(e.item.slot)) {
                         <button [disabled]="busy()" (click)="equip(h, e.id, !e.equipped)">{{ e.equipped ? 'Take off' : 'Equip' }}</button>
                       }
                       <button class="danger" [disabled]="busy()" (click)="take(h, e.id)">{{ e.quantity > 1 ? 'Remove one' : 'Remove' }}</button>
@@ -358,7 +369,7 @@
                           [style.width.%]="(100 * e.item.width) / meta().inventoryWidth" [style.height.%]="(100 * e.item.height) / meta().inventoryHeight"
                           [attr.aria-label]="e.item.name" [title]="e.item.name" (click)="pick(e.id, $event)">
                           <img [src]="thumb(e.item)" [alt]="" loading="lazy" onerror="this.style.display='none'" />
-                          <span>{{ e.item.name }}</span>
+                          <span>{{ e.item.name }}{{ e.plus ? ' +' + e.plus : '' }}</span>
                           @if (e.quantity > 1) { <b>×{{ e.quantity }}</b> }
                         </button>
                       }
@@ -370,11 +381,14 @@
                 <select aria-label="Item to give" [(ngModel)]="giveId">
                   <option [ngValue]="null">Give an item…</option>
                   @for (item of giveable(h); track item.id) {
-                    <option [ngValue]="item.id">{{ item.name }} ({{ item.width }}×{{ item.height }}, {{ item.slot.toLowerCase() }}{{ item.slot === 'POTION' ? '' : ', grade ' + item.grade }})</option>
+                    <option [ngValue]="item.id">{{ item.name }} ({{ item.width }}×{{ item.height }}, {{ slotName(item.slot) }}{{ stacks(item.slot) ? '' : ', grade ' + item.grade }})</option>
                   }
                 </select>
+                @if (giveStacks()) {
+                  <input type="number" inputmode="numeric" min="1" max="999" aria-label="How many" [(ngModel)]="giveCount" />
+                }
                 <button class="primary" [disabled]="busy() || giveId == null" (click)="give(h)">Give</button>
-                <button class="primary" [disabled]="busy() || giveId == null" (click)="give(h, true)" title="Twice the damage and armor; grade 1 only">Give rare</button>
+                <button class="primary" [disabled]="busy() || giveId == null || giveStacks()" (click)="give(h, true)" title="Half as much again damage and armor; grade 1 only">Give rare</button>
               </div>
               <p class="hint">Every item is its own thing with its own id. Grade 0 (basic clothes) is never given: every hero always wears it. Worn items leave the backpack. Items change at once; Save is for the status above.</p>
 

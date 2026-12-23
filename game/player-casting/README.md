@@ -4,13 +4,13 @@ The player chooses the target, moves, and decides when to use defensive abilitie
 
 ## Rifle (built)
 
-The equipped Ranger Revolver stays holstered at the belt between shots. It fires an extra shot at the current target every 2.5 rifle shot intervals while attacking. The client shows Rifle drawing it, firing, and returning it to the holster.
+The equipped Ranger Revolver stays holstered at the belt between shots. It fires an extra shot at the current target every 2.5 rifle shot intervals while attacking, between two rifle shots. The client shows Rifle drawing it, firing, and returning it to the holster.
 
-For animation polish, give the revolver draw-and-fire animation priority when both weapons fire together. Use a muzzle flash or tracer to show the rifle shot during the same moment.
+The two weapons never fire together: a hero does one thing at a time.
 
 ## Mage and manual abilities (planned)
 
-Mage's designated instant offensive spells each have their own cooldown. If two are ready against the same target, both can resolve together. Show one cast gesture and both spell effects. Define a server-side cast time for any spell whose windup affects gameplay.
+Mage's designated instant offensive spells each have their own cooldown. If two are ready, they go one after the other, each taking a turn as long as the attack speed says. Define a server-side cast time for any spell whose windup affects gameplay.
 
 The player triggers shields, emergency heals, and dashes manually so they can react when the timing matters.
 

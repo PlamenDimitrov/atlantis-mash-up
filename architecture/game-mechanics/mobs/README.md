@@ -23,10 +23,24 @@ Elite loot starts with roughly **30% of the boss loot pool by item type**. Each 
 | Minotaur Labyrinth (SW) | Minotaur, Bull Fighter, Labyrinth Guard | Manny |
 | Dryad Woodlands (S) | Dryad, Faun, Treant | Manny |
 
-All names come from public-domain mythology. 10 are two-legged (Manny's skeleton, `SK_Mannequin`); only the Chimera and the
-Nemean Hound are four-legged (`SK_Quadruped`, one shared rig, the Chimera is scaled 1.35 in the game).
+All names come from public-domain mythology. 10 are two-legged (Manny's skeleton, `SK_Mannequin`); the Chimera, the Nemean Hound,
+the Elder Chimera (elite) and Cetus (boss) are four-legged (`SK_Quadruped`, one shared rig).
 
-## Pipeline (scripts in `game/unreal_export/`, output in `game/characters/mobs/`)
+## Painted models, sizes and hits (2026-12-22, the current look)
+
+- **Models:** `blender/mobs/<name>/` (build script, painted texture, glow picture, full and far model), 1,500 to 2,600 triangles, LOD2 at most 250.
+  `import_painted_mobs.py` (editor open, Play stopped) imports them over the old ones; LOD1 is reduced to 75 % by Unreal. Do not run
+  the old `import_mobs.py` again: it would bring the old models back.
+- **Sizes:** `Breeds` in `Mobs.cpp`. Camp monsters are 1.0 to 2.0 m tall, so a camp does not hide the fight; the Elder Chimera 2.4 m and
+  Cetus 4.4 m stay big. The tap area does not shrink with the model.
+- **Hits:** `ShotFx::Strike`, one style a kind, also in `Breeds`. The clip strikes 0.41 s after the server's message (`StrikeAfter`); the effect and the
+  damage number wait for that moment, and for the flight of a thrown one. Looks only. Low and Flat draw about half the pieces.
+  From near: Faun dagger, Bull Fighter sword, Minotaur axe, Elder Chimera claws, Nemean Hound fire bite, Rock Troll and Mountain Ogre
+  ground pound, Treant roots. Thrown: Dryad leaves, Labyrinth Guard spear, Stone Golem boulder, Cyclops lava boulder, Chimera fire breath.
+  Cetus: the water jet with a splash.
+- `Atlantis.Strike` (console, editor level, not in Play) shows one hit standing still, for pictures.
+
+## Pipeline of the first, plain models and of the clips (scripts in `game/unreal_export/`, output in `game/characters/mobs/`)
 
 1. `build_mobs.py` (10 two-legged) and `build_beasts.py` (2 four-legged) build mesh, rig, 3 LODs, one palette texture. Shared helpers: `mobs_common.py`. Do not hand-edit the FBX.
 2. `mob_clips.py` + `build_mob_anims.py`: animation clips as pure functions, baked to FBX. Two-legged: `AN_Mob_Attack/Hit/Death` (idle, walk, run come from Manny's own clips). Four-legged: `AN_Beast_Idle/Walk/Run/Attack/Hit/Death`.
@@ -48,7 +62,7 @@ Everything is decided on the server; the client only shows it. Protocol version 
 (a monster in view, sent on change and once a second) and `Damage` (a hit or a miss, with the target's health percent).
 
 **Hero stats (columns of `hero`, per hero):** 1500 health (`V10`), damage range 30 to 40, hit chance 85 %, armor 20, attack speed 45. One attack takes
-`2000 / (1 + speed / 100)` ms (45 gives about 1380 ms). Attack range in tiles by class: rifle 7, mage 7, medic 5, warrior 2.
+`2000 / (1 + speed / 100)` ms (45 gives about 1380 ms). Attack range in tiles by class: rifle 7, mage 4, medic 4 (6 with her beam), warrior 2 (`V37`, was 1).
 **Damage** = a roll in the range x `100 / (100 + armor of the target)`, at least 1. A miss deals nothing.
 
 **Mobs (table `mob`, one spawn area each):** level, health, armor, damage range, hit chance, attack interval, map, centre tile,
@@ -68,13 +82,15 @@ spawn point with full health. A hero out of combat for 5 s heals 2 % of its maxi
 
 **Client:** `Mobs.cpp` spawns an actor per reported monster (capsule for clicks, skeletal mesh, idle, walk, attack, death clips).
 Clicking a monster sends `Attack`; the hero walks into range and the server swings. Clicking the ground cancels. Damage numbers and
-names are drawn by `CombatOverlay.cpp`: a tiny name over a health bar on each monster, a green ring under the cursor (thicker on the focused one), the focused monster's name and health near the top of the screen, the hero's health bar and damage numbers.
+names are drawn by `CombatOverlay.cpp`: a health bar on each monster (elites and bosses also a tiny name), a green ring under the cursor (thicker on the focused one), the hero's health bar and damage numbers.
 
 **Admin page:** Mobs (thumbnail, name, level, spawn, health, armor, damage, alive count) and Map (walk-map ground, heroes,
 bots, monsters live; pick an online hero and click to teleport it). The server reads the `mob` table once at start, so edit the table
 and restart the server to change mobs.
 
-**Attack pad (`ActionPad.cpp`, bottom right, Mobile Legends layout; inventory button above it, health bar bottom middle, joystick bottom left; walking by hand ends an attack):** tap the sword to attack the focused monster (the nearest when none is focused); swipe up or the person button focuses the next hero; swipe down or the skull button the next monster. Focusing a hero only marks it.
+**Attack pad (`ActionPad.cpp`, bottom right, after `game/inspiring images/game menu controls design.webp`: a large sword, three skill places in an arc, the learned passives in a row, the bag, skills and stats buttons above; face, health, mana, experience, damage, armor, gold and settings top left in `PlayerHud.cpp`; joystick bottom left in `BP_AimHUD`; pictures from `build_hud_art.py` and `import_hud.py`; `Atlantis.BagShot hud <class> <file>` saves a picture of it; walking by hand ends an attack):** tap the sword to attack the focused monster (the nearest when none is focused); swipe up or the person button focuses the next hero; swipe down or the skull button the next monster. Focusing a hero only marks it.
+Since 2026-12-22 the HERO button sits up right of the sword and the MOB button down left; the sword slides between them, across its blade: up
+or up right takes the next hero, down or down left the next monster, and a tap on a button does the same. The hero panel has no portrait, only the bars.
 
 **Range and attack speed (`V12`):** tiles are discrete (an integer grid). Reach is a round area, `dx² + dy² <= r(r+1)`, so range 1 is the eight tiles around. `hero.attack_range`: rifle 7 (`V26`), mage and medic 4, warrior 1; monsters `mob.attack_range` 1. `attack_speed` 100 hits every 1.6 s, 200 every 0.8 s. A tap selects, the sword starts the attack. The attack look is `HeroFx.cpp` (aim pose, kick, shot line) until there are attack clips.
 
@@ -90,11 +106,11 @@ A kill gives `mob.exp_reward` (first guess `level * 5`) to the killer. Level 1 n
 
 ## Tiers and spots (`V20`)
 
-`mob.tier`: 0 mob (the lowest, all twelve today), 1 elite, 2 boss. The server sends one `MobSpot` per place on the hero's map after `Welcome` (position, level range, highest tier); the minimap and the big map draw a skull there: red mob, purple and gold elite, large black and red boss. Monsters are made and wander only on open ground (every tile within two steps walkable) and are made at least four tiles apart where the area allows.
+`mob.tier`: 0 mob (the lowest, all twelve today), 1 elite, 2 boss. The server sends one `MobSpot` per place on the hero's map after `Welcome` (position, level range, highest tier); the minimap and the big map draw the user's marks there: mob an aqua target, elite crossed swords, boss a crown (1.2 times as large). Pictures in `game/ui/map-marks/`, imported by `import_map_marks.py`; the admin map has copies in `admin-ui/public/map/`. Monsters are made and wander only on open ground (every tile within two steps walkable) and are made at least four tiles apart where the area allows.
 
 ## Ranged kinds and spot levels (`V21`)
 
-Ranged (attack range 5): Stone Golem, Chimera, Cyclops, Labyrinth Guard, Dryad, one at each spot; their hits carry damage flag 32 and the client draws a purple bolt. Spot levels: 1+ Dryad Woodlands, 15+ Labyrinth, 25+ Cyclopean, 35+ both volcano grounds; the maps show `N+ LVL`. Health and damage were scaled by `(new level + 4) / (old + 4)`, ranged damage a further 0.8. Placeholders: the workbench has no monster data.
+Ranged (attack range 5): Stone Golem, Chimera, Cyclops, Labyrinth Guard, Dryad, one at each spot; their hits carry damage flag 32 and the client draws what that kind throws (see above). Spot levels: 1+ Dryad Woodlands, 15+ Labyrinth, 25+ Cyclopean, 35+ both volcano grounds; the maps show `N+ LVL`. Health and damage were scaled by `(new level + 4) / (old + 4)`, ranged damage a further 0.8. Placeholders: the workbench has no monster data.
 
 ## Bosses (`V22`)
 
@@ -108,7 +124,24 @@ This replaces the spot levels, spawn counts, respawn times and rewards written a
 
 - Each of the twelve normal monsters has its **own camp of 11** (`V32`) (radius 3 tiles, wandering 2), **back after 2 seconds** (`V32`). Camps are at least 12 tiles apart, so a hero standing in one can farm it for hours.
 - At most **3 normal monsters go for one hero** at the same time (one that is hit fights back anyway), and a kill **heals 8 %** of the hero's health.
-- **Attacking goes on by itself:** when the focused monster dies, the client takes the nearest living one within 9 tiles. Walking by hand or tapping the ground stops it. This needs the game open; nothing farms for a hero that is logged out.
+- **Attacking goes on by itself only in AUTO** (the button beside the bag, see `../skills/README.md`): when the focused monster dies, the client takes the nearest living one near the farm spot. In MANUAL the hero stops after the monster he was sent at. This needs the game open; nothing farms for a hero that is logged out.
 - Camp levels 1, 3, 6 (Woodlands), 10, 14, 18 (Labyrinth), 23, 28 (Cyclopean), 33, 38, 43, 46 (volcano). Experience per kill is a thirtieth of the level's need, so about 30 kills are a level on arrival at a camp. Health is about four hits.
-- **One elite:** Elder Chimera (id 14, tier 1, level 40, 5000 health) at tile 236, 204, east of the volcano; back after 15 s. **One boss:** Cetus, back after 30 s. Everything else is tier 0.
-- Land City only. All numbers are first guesses to be tuned in play; Cetus is still far too strong for a low hero.
+- **One elite:** Elder Chimera (id 14, tier 1, level 40, 5000 health, reaches 2 tiles since `V41`) at tile 236, 204, east of the volcano; back after 15 s. **One boss:** Cetus, back after 30 s. Everything else is tier 0.
+- Water City (`V42`) copies these numbers, see below. All numbers are first guesses to be tuned in play; Cetus is still far too strong for a low hero.
+
+## Water City monsters (`V42`)
+
+Ids 16 to 29, each with the level, strength and rewards of the Land City monster of the same step, so both starting cities are equally hard. The levels 50 to 115 on the drawings are not used.
+
+- Camps: Reef Piranha 1, Spikeback Puffer 3 (Shallow Reefs); Razor Barracuda 6, Lancer Swordfish 10 (Triton Corridors); Venom Lionfish 14, Thornback Ray 18, Trench Moray 23, Ironshell Crab 28 (Hippokampos Grove); Hammerhead 33, Storm Eel 38 (Eastern Rise); Abyss Angler 43, Magma Gulper 46 (Gorgon Depths). Elite: Old Ironjaw 40. Boss: Kraken 50.
+- Models in `blender/mobs/`, clips by `build_water_mob_clips.py`, import by `import_water_mobs.py`. Each has its own skeleton and its own four clips (`bOwnClips` in `Mobs.cpp`).
+
+## Under-Labyrinth (map 3, `V44`)
+
+The user's rule: far more elites than on other maps, like the dungeon of MU Immortal.
+
+- **24 spots** of 6 or 7 mobs (back after 2 s), **32 elites** (8 kinds, 4 of each, back after 30 s), **4 bosses** (back after 5 min). Ids 30 to 35 mobs, 36 to 43 elites, 44 to 47 bosses. Levels 105 to 200 as on the drawings; health, damage and rewards are first guesses, not balanced.
+- `game/unreal_export/build_under_labyrinth.py` makes the walk map and `game/maps/dungeon/places.json`. One room per place; six districts from the camp to Talos, who stands before the way out. After a change, move the places in `mob_spot` with a new migration.
+- **One kind can stand in several places:** table `mob_spot`. A kind without rows there uses the one place in its own `mob` row.
+- Not built: the 3D level, the monsters in the client (`Breeds` in `Mobs.cpp` ends at id 29) and portals to and from the map.
+- Models are in `/Game/Characters/Mobs/`. The two scarabs, Cerberon and the Gear Gorgon have their own skeleton and clips (`import_water_mobs.py`), the Gear Hound is on `SK_Quadruped`, the others on Manny (`import_painted_mobs.py`).

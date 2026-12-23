@@ -229,7 +229,7 @@ bool UServerLink::CanTravel() const
 
 bool UServerLink::TravelToMap(uint8 MapId)
 {
-	if (!CanTravel() || !GameMaps::Find(MapId)) { return false; }
+	if (!CanTravel() || !GameMaps::Find(MapId) || !GameMaps::MayTeleport(MapId)) { return false; }
 	Focus(0, 0, false);
 	RequestedMap = MapId;
 	MapRequestedAt = FPlatformTime::Seconds();

@@ -20,9 +20,17 @@ class GameItemsController {
     record ItemInfo(int id, String name, String slot, String heroClass, int grade, int width, int height, long picture, int dmg, int armor) {}
 
     private final JdbcClient db;
+    private final com.atlantismashup.server.admin.ItemService items;
 
-    GameItemsController(JdbcClient db) {
+    GameItemsController(JdbcClient db, com.atlantismashup.server.admin.ItemService items) {
         this.db = db;
+        this.items = items;
+    }
+
+    /** What each upgrade level costs and its chance, for the upgrade window. */
+    @GetMapping("/game/api/upgrades")
+    List<com.atlantismashup.server.admin.ItemService.UpgradeStep> upgrades() {
+        return items.upgradeSteps();
     }
 
     @GetMapping("/game/api/items")

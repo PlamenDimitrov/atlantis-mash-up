@@ -27,7 +27,7 @@ namespace
 		{ 2, 46, 47, TEXT("L_WaterCity1"), TEXT("Vault Keeper"), TEXT("Your vault follows this character between city keepers."),
 			TEXT("/Game/Characters/NPC/SM_VaultKeeper.SM_VaultKeeper") },
 		{ 0, 205, 46, TEXT("L_LandCity"), TEXT("Commander Kaelen"),
-			TEXT("Welcome to Atlantis. Train outside the city to earn experience. The vault keeper can hold spare gear, and the destinations below your minimap will take you to another region."),
+			TEXT("Welcome to Atlantis. Train outside the city to earn experience. The vault keeper can hold spare gear, and from level 70 the list beside the big map takes you to another city."),
 			TEXT("/Game/Characters/NPC/SM_CommanderKaelen.SM_CommanderKaelen") },
 	};
 }

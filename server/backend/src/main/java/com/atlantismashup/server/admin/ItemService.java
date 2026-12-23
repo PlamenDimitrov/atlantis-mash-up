@@ -91,13 +91,18 @@ public class ItemService {
 
     /** One item instance a hero owns, with the size and slot of its item type. */
     private record Row(long id, int itemId, boolean equipped, int quantity, Integer x, Integer y, int width, int height,
-            Slot slot, boolean rare) {}
+            Slot slot, boolean rare, boolean secondHand, int plus) {
+        /** The place it is worn in: a second sword is in the second hand. */
+        Slot place() {
+            return secondHand ? Slot.OFFHAND : slot;
+        }
+    }
 
-    public record VaultItem(long id, int itemId, int quantity, boolean stored, boolean rare) {}
+    public record VaultItem(long id, int itemId, int quantity, boolean stored, boolean rare, int plus) {}
 
     public List<VaultItem> vault(long heroId) {
         return db.sql("""
-                SELECT id, item_id, quantity, stored, rare FROM item_instance
+                SELECT id, item_id, quantity, stored, rare, plus FROM item_instance
                 WHERE hero_id = ? AND NOT equipped ORDER BY id""")
                 .param(heroId).query(VaultItem.class).list();
     }
@@ -141,11 +146,12 @@ public class ItemService {
 
     private List<Row> rows(long heroId) {
         return db.sql("""
-                SELECT n.id, n.item_id, n.equipped, n.quantity, n.x, n.y, i.width, i.height, i.slot, n.rare
+                SELECT n.id, n.item_id, n.equipped, n.quantity, n.x, n.y, i.width, i.height, i.slot, n.rare, n.second_hand, n.plus
                 FROM item_instance n JOIN item i ON i.id = n.item_id WHERE n.hero_id = ? AND NOT n.stored ORDER BY n.id""")
                 .param(heroId).query((rs, k) -> new Row(rs.getLong("id"), rs.getInt("item_id"), rs.getBoolean("equipped"),
                         rs.getInt("quantity"), (Integer) rs.getObject("x"), (Integer) rs.getObject("y"),
-                        rs.getInt("width"), rs.getInt("height"), Slot.valueOf(rs.getString("slot")), rs.getBoolean("rare"))).list();
+                        rs.getInt("width"), rs.getInt("height"), Slot.valueOf(rs.getString("slot")), rs.getBoolean("rare"),
+                        rs.getBoolean("second_hand"), rs.getInt("plus"))).list();
     }
 
     /**
@@ -222,18 +228,36 @@ public class ItemService {
     public List<Carried> carried(long heroId) {
         heroClass(heroId);
         return rows(heroId).stream()
-                .map(r -> new Carried(r.id(), r.itemId(), r.equipped(), r.quantity(), r.x(), r.y(), r.rare())).toList();
+                .map(r -> new Carried(r.id(), r.itemId(), r.equipped(), r.quantity(), r.x(), r.y(), r.rare(), r.secondHand(), r.plus())).toList();
     }
 
     /** A new instance of the item type in the hero's first free spot (potions join the stack they already have). */
     @Transactional
     public void give(long heroId, int itemId) {
-        give(heroId, itemId, false);
+        give(heroId, itemId, false, 1);
     }
 
-    /** The same, as a rare copy when asked for one (grade 1 gear only). */
+    /** Potions and stones lie in stacks. */
+    private static boolean stacks(Slot slot) {
+        return slot == Slot.POTION || slot == Slot.UPGRADE;
+    }
+
+    /** Adds a number of one stacking item: to a stack with room for all of them, or as a new stack. False when there is no room. */
+    private boolean addStack(long heroId, int itemId, int count) {
+        if (db.sql("""
+                UPDATE item_instance SET quantity = quantity + ? WHERE id = (SELECT id FROM item_instance
+                    WHERE hero_id = ? AND item_id = ? AND NOT stored AND quantity + ? <= 999 ORDER BY id LIMIT 1)""")
+                .params(count, heroId, itemId, count).update() > 0) {
+            return true;
+        }
+        int[] spot = freeSpot(rows(heroId), 0, 1, 1);
+        return spot != null && db.sql("INSERT INTO item_instance (item_id, hero_id, x, y, quantity) VALUES (?, ?, ?, ?, ?)")
+                .params(itemId, heroId, spot[0], spot[1], count).update() == 1;
+    }
+
+    /** The same, as a rare copy when asked for one (grade 1 gear only). Count: only for what stacks. */
     @Transactional
-    public void give(long heroId, int itemId, boolean rare) {
+    public void give(long heroId, int itemId, boolean rare, int count) {
         lockInventory(heroId);
         Item item = fits(heroId, itemId);
         if (item.grade() == 0) {
@@ -241,12 +265,11 @@ public class ItemService {
                     + " is grade 0: the basic clothes every hero always wears. They are not items a hero owns.");
         }
         List<Row> rows = rows(heroId);
-        if (item.slot() == Slot.POTION) { // potions stack
-            Row stack = rows.stream().filter(r -> r.itemId() == itemId).findFirst().orElse(null);
-            if (stack != null) {
-                db.sql("UPDATE item_instance SET quantity = LEAST(quantity + 1, 999) WHERE id = ?").param(stack.id()).update();
-                return;
+        if (stacks(item.slot())) {
+            if (!addStack(heroId, itemId, count)) {
+                throw new ResponseStatusException(CONFLICT, "The inventory has no room for " + item.name());
             }
+            return;
         }
         int[] spot = freeSpot(rows, 0, item.width(), item.height());
         if (spot == null) {
@@ -254,17 +277,18 @@ public class ItemService {
                     + item.name() + " (" + item.width() + "x" + item.height() + ")");
         }
         db.sql("INSERT INTO item_instance (item_id, hero_id, x, y, rare) VALUES (?, ?, ?, ?, ?)")
-                .params(itemId, heroId, spot[0], spot[1], rare && item.grade() == 1 && item.slot() != Slot.POTION).update();
+                .params(itemId, heroId, spot[0], spot[1], rare && item.grade() == 1).update();
     }
 
     /**
      * A piece of grade 1 gear of the hero's own class (any, or only the weapon; a rare copy or a plain one), put in the
-     * inventory. Returns its item id, 0 when there is none, or -1 when the inventory has no room for it.
+     * inventory. Returns its item id, 0 when there is none, or -1 when the inventory has no room for it. A rare one without
+     * room becomes its upgrade stone when that still fits: then the answer is minus the stone's item id.
      */
     @Transactional
     public int giveGear(long heroId, boolean weaponOnly, boolean rare) {
         lockInventory(heroId);
-        List<Integer> ids = db.sql("SELECT id FROM item WHERE hero_class = ? AND grade = 1 AND slot <> 'POTION'"
+        List<Integer> ids = db.sql("SELECT id FROM item WHERE hero_class = ? AND grade = 1 AND slot NOT IN ('POTION', 'UPGRADE')"
                         + (weaponOnly ? " AND slot = 'WEAPON'" : ""))
                 .param(heroClass(heroId).name()).query(Integer.class).list();
         if (ids.isEmpty()) {
@@ -273,28 +297,168 @@ public class ItemService {
         int id = ids.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(ids.size()));
         Item item = item(id);
         if (freeSpot(rows(heroId), 0, item.width(), item.height()) == null) {
-            return -1;
+            int stone = stoneFor(id);
+            return rare && addStack(heroId, stone, 1) ? -stone : -1;
         }
-        give(heroId, id, rare);
+        give(heroId, id, rare, 1);
         return id;
     }
 
-    public static final int RECYCLE_WHITE = 50, RECYCLE_RARE = 500;
+    /** Gold for a plain piece, for a rare one that finds no room even as a stone, and for a stone. */
+    public static final int RECYCLE_WHITE = 50, RECYCLE_RARE = 500, STONE_GOLD = 200;
+    private static final int WEAPON_STONE = 991, ARMOR_STONE = 992;
+    /** A grade g item can be upgraded to 15 * g, and every third level is safe. */
+    private static final int LEVELS_PER_GRADE = 15, SAFE_EVERY = 3;
 
-    /** Recycles a piece of gear of the grid for gold (a rare one pays ten times a plain one); worn, stored and potions stay. */
+    /** The stone that upgrades an item, and that a rare one becomes: armor for what protects, weapon for the rest (the drone too). */
+    private int stoneFor(int itemId) {
+        return db.sql("SELECT armor > 0 FROM item WHERE id = ?").param(itemId).query(Boolean.class).single() ? ARMOR_STONE : WEAPON_STONE;
+    }
+
+    /**
+     * Recycles something of the grid: a plain piece gives gold, a rare one its upgrade stone, and one stone is sold for gold.
+     * Worn, stored and potions stay, and so does an upgraded piece: its level has to be moved to another one first.
+     */
     @Transactional
     public boolean recycle(long heroId, long instanceId) {
         lockInventory(heroId);
-        Boolean rare = db.sql("""
-                SELECT n.rare FROM item_instance n JOIN item i ON i.id = n.item_id
-                WHERE n.id = ? AND n.hero_id = ? AND NOT n.equipped AND NOT n.stored AND i.grade > 0 AND i.slot <> 'POTION'""")
-                .params(instanceId, heroId).query(Boolean.class).optional().orElse(null);
-        if (rare == null || db.sql("DELETE FROM item_instance WHERE id = ?").param(instanceId).update() != 1) {
-            return false;
+        Gear gear = gear(heroId, instanceId);
+        int gold = RECYCLE_WHITE;
+        if (gear == null) {
+            if (db.sql("SELECT count(*) FROM item_instance WHERE id = ? AND hero_id = ? AND NOT stored AND item_id IN (?, ?)")
+                    .params(instanceId, heroId, WEAPON_STONE, ARMOR_STONE).query(Integer.class).single() == 0) {
+                return false;
+            }
+            take(heroId, instanceId);
+            gold = STONE_GOLD;
+        } else {
+            if (gear.equipped() || gear.plus() > 0) {
+                return false;
+            }
+            db.sql("DELETE FROM item_instance WHERE id = ?").param(instanceId).update();
+            if (gear.rare()) {
+                gold = addStack(heroId, stoneFor(gear.itemId()), 1) ? 0 : RECYCLE_RARE;
+            }
         }
-        int gold = rare ? RECYCLE_RARE : RECYCLE_WHITE;
         db.sql("UPDATE hero SET gold = least(gold + ?, 4000000000) WHERE id = ?").params(gold, heroId).update();
         return true;
+    }
+
+    /** The most stones monsters give one hero in a day (UTC). Recycled rares do not count. */
+    public static final int STONES_A_DAY = 30;
+
+    /** A stone from a monster. Returns its item id, or 0 when the hero had them all for today or has no room for it. */
+    @Transactional
+    public int giveStone(long heroId, boolean weapon) {
+        lockInventory(heroId);
+        String today = "(now() AT TIME ZONE 'UTC')::date";
+        if (db.sql("SELECT count(*) FROM hero WHERE id = ? AND (stone_day <> " + today + " OR stone_count < ?)")
+                .params(heroId, STONES_A_DAY).query(Integer.class).single() == 0) {
+            return 0;
+        }
+        int stone = weapon ? WEAPON_STONE : ARMOR_STONE;
+        if (!addStack(heroId, stone, 1)) {
+            return 0;
+        }
+        db.sql("UPDATE hero SET stone_count = CASE WHEN stone_day = " + today + " THEN stone_count + 1 ELSE 1 END, stone_day = " + today
+                + " WHERE id = ?").param(heroId).update();
+        return stone;
+    }
+
+    /** A piece of gear outside the storage, with its upgrade. */
+    private record Gear(long id, int itemId, String heroClass, String slot, int grade, boolean rare, boolean equipped, int plus, int fails) {
+        int cap() {
+            return Math.min(LEVELS_PER_GRADE * grade, 200);
+        }
+    }
+
+    private Gear gear(long heroId, long instanceId) {
+        return db.sql("""
+                SELECT n.id, n.item_id, i.hero_class, i.slot, i.grade, n.rare, n.equipped, n.plus, n.plus_fails AS fails
+                FROM item_instance n JOIN item i ON i.id = n.item_id
+                WHERE n.id = ? AND n.hero_id = ? AND NOT n.stored AND i.grade > 0 AND i.slot NOT IN ('POTION', 'UPGRADE')""")
+                .params(instanceId, heroId).query(Gear.class).optional().orElse(null);
+    }
+
+    public record UpgradeStep(int level, int stones, int gold, int chance, int sureAfter) {}
+
+    /** What every level costs and its chance, from level 1 up. */
+    public List<UpgradeStep> upgradeSteps() {
+        return db.sql("SELECT level, stones, gold, chance, sure_after FROM upgrade_step ORDER BY level").query(UpgradeStep.class).list();
+    }
+
+    public static final int UPGRADED = 0, FAILED = 1, NO_STONES = 2, NO_GOLD = 3, AT_CAP = 4, REFUSED = 5, MOVED = 6;
+
+    /** How an attempt ended, and the item's level and failures after it. */
+    public record Upgrade(int result, int itemId, int plus, int fails) {}
+
+    /**
+     * One attempt to upgrade an item by one level. Stones and gold are spent whether it succeeds or not. A failure takes the
+     * item back to its last safe level (every third one); after enough failures in that range the upgrades succeed until the
+     * next safe level. plus and fails: what the player saw when asking, so that a repeated request does nothing.
+     */
+    @Transactional
+    public Upgrade upgrade(long heroId, long instanceId, int plus, int fails) {
+        lockInventory(heroId);
+        Gear gear = gear(heroId, instanceId);
+        if (gear == null || gear.plus() != plus || gear.fails() != fails) {
+            return new Upgrade(REFUSED, 0, gear == null ? 0 : gear.plus(), gear == null ? 0 : gear.fails());
+        }
+        UpgradeStep step = upgradeSteps().stream().filter(s -> s.level() == plus + 1).findFirst().orElse(null);
+        if (step == null || plus >= gear.cap()) {
+            return new Upgrade(AT_CAP, gear.itemId(), plus, fails);
+        }
+        int stone = stoneFor(gear.itemId());
+        int have = db.sql("SELECT coalesce(sum(quantity), 0)::int FROM item_instance WHERE hero_id = ? AND item_id = ? AND NOT stored")
+                .params(heroId, stone).query(Integer.class).single();
+        if (have < step.stones()) {
+            return new Upgrade(NO_STONES, gear.itemId(), plus, fails);
+        }
+        if (db.sql("UPDATE hero SET gold = gold - ? WHERE id = ? AND gold >= ?").params(step.gold(), heroId, step.gold()).update() != 1) {
+            return new Upgrade(NO_GOLD, gear.itemId(), plus, fails);
+        }
+        spend(heroId, stone, step.stones());
+        boolean success = fails >= step.sureAfter() || java.util.concurrent.ThreadLocalRandom.current().nextInt(100) < step.chance();
+        int now = success ? plus + 1 : plus - plus % SAFE_EVERY;
+        int failsNow = !success ? Math.min(fails + 1, 250) : now % SAFE_EVERY == 0 ? 0 : fails;
+        db.sql("UPDATE item_instance SET plus = ?, plus_fails = ? WHERE id = ?").params(now, failsNow, instanceId).update();
+        return new Upgrade(success ? UPGRADED : FAILED, gear.itemId(), now, failsNow);
+    }
+
+    /** Takes stones from the smallest stacks first. The caller has checked that there are enough. */
+    private void spend(long heroId, int stone, int count) {
+        List<long[]> stacks = db.sql("SELECT id, quantity FROM item_instance WHERE hero_id = ? AND item_id = ? AND NOT stored ORDER BY quantity, id")
+                .params(heroId, stone).query((rs, k) -> new long[] {rs.getLong(1), rs.getLong(2)}).list();
+        for (long[] stack : stacks) {
+            if (stack[1] <= count) {
+                db.sql("DELETE FROM item_instance WHERE id = ?").param(stack[0]).update();
+                count -= (int) stack[1];
+            } else if (count > 0) {
+                db.sql("UPDATE item_instance SET quantity = quantity - ? WHERE id = ?").params(count, stack[0]).update();
+                count = 0;
+            }
+        }
+    }
+
+    /**
+     * Moves the upgrade level to another piece of the same class and slot, free of charge. The target takes no more than its
+     * cap, the rest stays; a lower level the target had goes back to the source.
+     */
+    @Transactional
+    public Upgrade transferUpgrade(long heroId, long fromId, long toId) {
+        lockInventory(heroId);
+        Gear from = gear(heroId, fromId), to = gear(heroId, toId);
+        if (from == null || to == null || fromId == toId || !java.util.Objects.equals(from.heroClass(), to.heroClass())
+                || !from.slot().equals(to.slot()) || Math.min(from.plus(), to.cap()) <= to.plus()) {
+            return new Upgrade(REFUSED, 0, to == null ? 0 : to.plus(), to == null ? 0 : to.fails());
+        }
+        boolean whole = from.plus() <= to.cap();
+        int moved = Math.min(from.plus(), to.cap()), fails = whole ? from.fails() : 0;
+        boolean back = to.plus() >= from.plus() - moved && to.plus() <= from.cap();
+        db.sql("UPDATE item_instance SET plus = ?, plus_fails = ? WHERE id = ?").params(moved, fails, toId).update();
+        db.sql("UPDATE item_instance SET plus = ?, plus_fails = ? WHERE id = ?")
+                .params(back ? to.plus() : from.plus() - moved, back ? to.fails() : 0, fromId).update();
+        return new Upgrade(MOVED, to.itemId(), moved, fails);
     }
 
     @Transactional
@@ -306,6 +470,7 @@ public class ItemService {
         }
         require(db.sql("DELETE FROM item_instance WHERE id = ? AND hero_id = ? AND NOT stored").params(instanceId, heroId).update(),
                 "The hero does not have that item");
+        noLoneSecondSword(heroId);
     }
 
     private Row row(List<Row> rows, long instanceId) {
@@ -331,29 +496,59 @@ public class ItemService {
         db.sql("UPDATE item_instance SET x = ?, y = ? WHERE id = ?").params(x, y, instanceId).update();
     }
 
-    /** Equipping puts the item on (it leaves the grid) and the item worn in its slot goes back to the grid. */
+    public static final int OFF = 0, ON = 1, ON_SECOND_HAND = 2;
+
     @Transactional
     public void equip(long heroId, long instanceId, boolean on) {
+        equip(heroId, instanceId, on ? ON : OFF);
+    }
+
+    /**
+     * Equipping puts the item on (it leaves the grid) and the item worn in its place goes back to the grid. Only the Warrior
+     * may wear a second weapon: asked for with ON_SECOND_HAND (a shield there makes room), or on its own when he holds a
+     * weapon and his second hand is empty. The first hand is never empty while the second holds a sword.
+     */
+    @Transactional
+    public void equip(long heroId, long instanceId, int how) {
+        boolean on = how != OFF;
         lockInventory(heroId);
         List<Row> rows = rows(heroId);
         Row row = row(rows, instanceId);
         Item item = item(row.itemId());
-        if (on && item.slot() == Slot.POTION) {
+        if (on && stacks(item.slot())) {
             throw new ResponseStatusException(BAD_REQUEST, item.name() + " is used, not worn");
         }
         if (on == row.equipped()) {
             return;
         }
         if (on) {
-            db.sql("UPDATE item_instance SET equipped = true, x = NULL, y = NULL WHERE id = ?").param(instanceId).update();
+            boolean second = item.slot() == Slot.WEAPON && item.heroClass() == HeroClass.WARRIOR && worn(rows, Slot.WEAPON)
+                    && (how == ON_SECOND_HAND || !worn(rows, Slot.OFFHAND));
+            Slot place = second ? Slot.OFFHAND : item.slot();
+            db.sql("UPDATE item_instance SET equipped = true, second_hand = ?, x = NULL, y = NULL WHERE id = ?")
+                    .params(second, instanceId).update();
             for (Row old : rows) {
-                if (old.equipped() && old.slot() == row.slot() && old.id() != instanceId) {
+                if (old.equipped() && old.place() == place && old.id() != instanceId) {
                     putBack(heroId, old.id());
                 }
             }
         } else {
             putBack(heroId, instanceId);
+            noLoneSecondSword(heroId);
         }
+    }
+
+    private static boolean worn(List<Row> rows, Slot place) {
+        return rows.stream().anyMatch(r -> r.equipped() && r.place() == place);
+    }
+
+    /** When the first sword is gone, the second one moves to the first hand. */
+    private void noLoneSecondSword(long heroId) {
+        db.sql("""
+                UPDATE item_instance SET second_hand = false WHERE hero_id = ? AND second_hand AND NOT EXISTS (
+                    SELECT 1 FROM item_instance n JOIN item i ON i.id = n.item_id
+                    WHERE n.hero_id = ? AND n.equipped AND NOT n.second_hand AND i.slot = 'WEAPON')""")
+                .params(heroId, heroId).update();
     }
 
     /** Takes every worn item off at once (test helper). Each goes to the first free spot; one that finds none stays on. */
@@ -367,34 +562,54 @@ public class ItemService {
             List<Row> rows = rows(heroId);
             int[] spot = freeSpot(rows, worn.id(), worn.width(), worn.height());
             if (spot != null) {
-                db.sql("UPDATE item_instance SET equipped = false, x = ?, y = ? WHERE id = ?")
+                db.sql("UPDATE item_instance SET equipped = false, second_hand = false, x = ?, y = ? WHERE id = ?")
                         .params(spot[0], spot[1], worn.id()).update();
             }
         }
+        noLoneSecondSword(heroId);
     }
 
-    private record Candidate(long id, boolean equipped, boolean rare, Slot slot, int grade, int power) {}
+    private record Candidate(long id, boolean equipped, boolean rare, Slot slot, int grade, int power, int plus) {}
 
     /**
      * Puts the best item of every place on at once (test helper): the highest grade, then the most damage plus armor
-     * (a rare counts one and a half times). What is worn stays on a tie. Only items of the hero's class.
+     * (a rare counts one and a half times, each upgrade level 5 % more). What is worn stays on a tie. Only items of the hero's class.
+     * The Warrior keeps the way he fights: with a shield on he gets his best shield, without one his two best swords.
      */
     @Transactional
     public void equipBest(long heroId) {
         lockInventory(heroId);
         String cls = heroClass(heroId).name();
         List<Candidate> all = db.sql("""
-                SELECT n.id, n.equipped, n.rare, i.slot, i.grade, i.dmg + i.armor AS power
+                SELECT n.id, n.equipped, n.rare, i.slot, i.grade, i.dmg + i.armor AS power, n.plus
                 FROM item_instance n JOIN item i ON i.id = n.item_id
-                WHERE n.hero_id = ? AND NOT n.stored AND i.grade > 0 AND i.slot <> 'POTION'
+                WHERE n.hero_id = ? AND NOT n.stored AND i.grade > 0 AND i.slot NOT IN ('POTION', 'UPGRADE')
                   AND (i.hero_class IS NULL OR i.hero_class = ?)""")
                 .params(heroId, cls).query((rs, k) -> new Candidate(rs.getLong("id"), rs.getBoolean("equipped"),
-                        rs.getBoolean("rare"), Slot.valueOf(rs.getString("slot")), rs.getInt("grade"), rs.getInt("power"))).list();
+                        rs.getBoolean("rare"), Slot.valueOf(rs.getString("slot")), rs.getInt("grade"), rs.getInt("power"),
+                        rs.getInt("plus"))).list();
         java.util.Map<Slot, Candidate> best = new java.util.EnumMap<>(Slot.class);
         for (Candidate c : all) {
             Candidate now = best.get(c.slot());
             if (now == null || better(c, now)) {
                 best.put(c.slot(), c);
+            }
+        }
+        if (cls.equals(HeroClass.WARRIOR.name()) && all.stream().noneMatch(c -> c.equipped() && c.slot() == Slot.OFFHAND)) {
+            Candidate first = best.get(Slot.WEAPON), second = null;
+            for (Candidate c : all) {
+                if (c.slot() == Slot.WEAPON && c != first && (second == null || better(c, second))) {
+                    second = c;
+                }
+            }
+            Candidate shield = best.get(Slot.OFFHAND);
+            if (second != null && (shield == null || better(second, shield))) {
+                best.put(Slot.OFFHAND, second);
+            }
+            for (Candidate c : all) {        // other swords leave the hands first, so the picks find their places free
+                if (c.slot() == Slot.WEAPON && c.equipped() && !best.containsValue(c)) {
+                    equip(heroId, c.id(), false);
+                }
             }
         }
         for (Candidate pick : best.values()) {
@@ -405,7 +620,7 @@ public class ItemService {
     }
 
     private static boolean better(Candidate a, Candidate b) {
-        int pa = a.power() * (a.rare() ? 3 : 2), pb = b.power() * (b.rare() ? 3 : 2);
+        int pa = Math.max(1, a.power()) * ((a.rare() ? 30 : 20) + a.plus()), pb = Math.max(1, b.power()) * ((b.rare() ? 30 : 20) + b.plus());
         if (a.grade() != b.grade()) {
             return a.grade() > b.grade();
         }
@@ -423,7 +638,7 @@ public class ItemService {
         if (spot == null) {
             throw new ResponseStatusException(CONFLICT, "No room in the inventory to take it off");
         }
-        db.sql("UPDATE item_instance SET equipped = false, x = ?, y = ? WHERE id = ?")
+        db.sql("UPDATE item_instance SET equipped = false, second_hand = false, x = ?, y = ? WHERE id = ?")
                 .params(spot[0], spot[1], instanceId).update();
     }
 
@@ -478,6 +693,6 @@ public class ItemService {
         String cls = rs.getString("hero_class");
         return new Item(rs.getInt("id"), rs.getString("code"), rs.getString("name"), rs.getString("description"),
                 cls == null ? null : HeroClass.valueOf(cls), slot, grade, rs.getInt("width"), rs.getInt("height"),
-                grade > 0 && slot != Slot.POTION, rs.getLong("version"));
+                grade > 0 && !stacks(slot), rs.getLong("version"));
     }
 }

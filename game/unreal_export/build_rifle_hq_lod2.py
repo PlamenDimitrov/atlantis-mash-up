@@ -135,7 +135,7 @@ def build(joints):
             hem = .615 if grade else .77
             for back,y in ((False,-.169),(True,.175)):
                 panel([(sign*x,y,z) for x,z in [(.008,.935),(.17,.935),(.222 if grade else .18,hem+.05),(.105,hem),(.025,hem+.027)]],
-                      "teal_dark" if grade else ("leather" if back else "eye_white"),back)
+                      "teal_dark" if grade else "leather",back)
             if grade:
                 panel([(sign*.145,-.14,.935),(sign*.173,.11,.935),(sign*.265,.091,.65),(sign*.25,-.11,.69)],"teal")
         if grade:

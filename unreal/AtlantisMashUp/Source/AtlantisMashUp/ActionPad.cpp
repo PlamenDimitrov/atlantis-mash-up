@@ -1,5 +1,7 @@
 #include "ActionPad.h"
 
+#include "HudArt.h"
+#include "SkillMenu.h"
 #include "TapShield.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -12,14 +14,19 @@
 
 namespace
 {
-	// The layout of Mobile Legends, in the bottom right corner: the sword in the corner, three skills in an arc
-	// round it, the two target buttons beside it and a row of small ones along the bottom. Skills and the row are empty
-	// places for now.
-	const FVector2f PadSize(430.f, 332.f);
-	const FVector2f SwordAt(338.f, 232.f), HeroAt(382.f, 122.f), MobAt(244.f, 298.f);
-	const FVector2f SkillAt[] = { { 202.f, 214.f }, { 236.f, 140.f }, { 308.f, 96.f } };
-	const FVector2f SmallAt[] = { { 162.f, 302.f }, { 100.f, 302.f }, { 38.f, 302.f } };
-	constexpr float SwordRadius = 70.f, SmallRadius = 29.f, SkillRadius = 41.f, RowRadius = 26.f, SwipeBeyond = 34.f;
+	// After game/inspiring images/game menu controls design.webp, in the bottom right corner: the sword, large, for the thumb;
+	// three skills in an arc round it; HERO up right of the sword and MOB down left, at the ends of the way it slides; the learned passives along the bottom.
+	// Functions, not constants: Live Coding keeps the old value of a constant.
+	FVector2f PadArea() { return FVector2f(858.f, 522.f); }
+	FVector2f SwordPlace() { return FVector2f(680.f, 348.f); }
+	FVector2f Round(float Degrees, float Away) { return SwordPlace() + FVector2f(FMath::Cos(FMath::DegreesToRadians(Degrees)), -FMath::Sin(FMath::DegreesToRadians(Degrees))) * Away; }
+	constexpr int32 SkillPlaces = 3;
+	FVector2f SkillPlace(int32 i) { return Round(178.f - 34.f * i, 234.f); }
+	FVector2f HeroPlace() { return Round(45.f, 178.f); }
+	FVector2f MobPlace() { return Round(225.f, 178.f); }
+	constexpr float SwordRadius = 144.f, TargetRadius = 48.f, SkillRadius = 59.f, RowRadius = 33.f, SwipeBeyond = 60.f;
+	constexpr int32 RowPlaces = 6;
+	FVector2f RowAt(int32 i) { return FVector2f(456.f - 74.f * i, 482.f); }      // from the MOB button leftwards
 
 	class SActionPad : public SLeafWidget
 	{
@@ -31,80 +38,32 @@ namespace
 		TFunction<ActionPad::FSkill()> Skill;
 
 		void Construct(const FArguments&) {}
-		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(PadSize); }
+		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(PadArea()); }
 
 		virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Culling, FSlateWindowElementList& Out,
 			int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override
 		{
-			// near-black discs with bright rims, so the icons stand out on light ground (sand) as well as on dark water
-			const FLinearColor Dark(0.008f, 0.012f, 0.022f, 0.94f), Gold(1.f, 0.66f, 0.18f, 1.f), Blue(0.1f, 0.6f, 1.f, 1.f);
-			static const FSlateRoundedBoxBrush Big(Dark, SwordRadius, Gold, 6.f);
-			static const FSlateRoundedBoxBrush Small(Dark, SmallRadius, Gold, 3.5f);
-			static const FSlateRoundedBoxBrush Lit(FLinearColor(0.06f, 0.16f, 0.24f, 0.97f), SwordRadius, FLinearColor(1.f, 0.92f, 0.55f, 1.f), 6.f);
+			using HudArt::EPart;
+			const HudArt::FPen Pen{ Out, Geometry };
+			const FVector2f Sword = SwordPlace() + FVector2f(-Drag, Drag) * 0.6f;       // it slides across its blade: up right to HERO, down left to MOB
+			Pen.Picture(Layer, Sword, (bDown ? 0.95f : 1.f) * SwordRadius * 1.1f, EPart::Sword, FLinearColor(1.f, 1.f, 1.f, bDown ? 0.65f : 0.8f));
 
-			static const FSlateRoundedBoxBrush Place(Dark, SkillRadius, Blue, 4.f);
-			static const FSlateRoundedBoxBrush Row(FLinearColor(0.008f, 0.012f, 0.022f, 0.8f), RowRadius, FLinearColor(0.1f, 0.6f, 1.f, 0.8f), 2.5f);
-
-			auto Circle = [&](FVector2f Centre, float Radius, const FSlateBrush& Brush)
-			{
-				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(Radius * 2, Radius * 2), FSlateLayoutTransform(Centre - FVector2f(Radius, Radius))), &Brush,
-					ESlateDrawEffect::None, Brush.TintColor.GetSpecifiedColor());
-			};
-			const FLinearColor Ink(1.f, 0.97f, 0.9f, 1.f);
-			auto Line = [&](std::initializer_list<FVector2f> Points, FVector2f Centre, float Thickness)
-			{
-				TArray<FVector2f> Moved;
-				for (const FVector2f& P : Points) { Moved.Add(Centre + P); }
-				FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), Moved, ESlateDrawEffect::None, Ink, true, Thickness);
-			};
-
-			const FVector2f Sword = SwordAt + FVector2f(0.f, Drag);       // the sword follows the finger a little
-			Circle(Sword, SwordRadius, bDown ? Lit : Big);
-			Line({ {-30, 30}, {24, -24}, {34, -34}, {30, -18}, {-24, 36} }, Sword, 4.f);          // blade with its point
-			Line({ {-36, 8}, {-8, 36} }, Sword, 7.f);                                             // cross guard
-			Line({ {-28, 28}, {-38, 38} }, Sword, 9.f);                                           // grip
-			Line({ {-8, -48}, {0, -55}, {8, -48} }, SwordAt, 2.5f);                               // swipe hints
-			Line({ {-8, 48}, {0, 55}, {8, 48} }, SwordAt, 2.5f);
-
-			for (const FVector2f& At : SkillAt) { Circle(At, SkillRadius, Place); }               // empty places
+			const FLinearColor Dim(1.f, 1.f, 1.f, 0.55f);
 			const ActionPad::FSkill Now = Skill ? Skill() : ActionPad::FSkill();
-			if (Now.Id >= 0)
+			for (int32 Place = 0; Place < SkillPlaces; ++Place)
 			{
-				const FVector2f At = SkillAt[0];
-				if (bAiming) { Circle(At, SkillRadius, Lit); }
-				if (Now.Id == 0)
+				const FVector2f At = SkillPlace(Place);
+				if (Place > 0 || Now.Id < 0)       // a place for a spell the game does not have yet
 				{
-					Line({ {-13, 6}, {-9, -6}, {0, -10}, {9, -6}, {13, 6}, {9, 17}, {0, 21}, {-9, 17}, {-13, 6} }, At, 4.f);   // the grenade
-					Line({ {-4, -10}, {-4, -17}, {6, -17}, {6, -10} }, At, 3.f);                                         // its cap
-					Line({ {6, -17}, {15, -12}, {17, -3} }, At, 2.5f);                                                   // the lever
-					Line({ {0, 0}, {-4, 7}, {0, 11}, {4, 7}, {0, 0} }, At, 3.f);                                         // a drop
+					Pen.Picture(Layer, At, SkillRadius, EPart::Button, Dim);
+					Pen.Picture(Layer + 1, At, SkillRadius * 0.45f, EPart::Lock, Dim);
+					continue;
 				}
-				else if (Now.Id == 1)
-				{
-					for (int32 Arm = 0; Arm < 3; ++Arm)      // a whirl of water
-					{
-						TArray<FVector2f> Points;
-						for (int32 i = 0; i <= 10; ++i)
-						{
-							const float A = Arm * UE_TWO_PI / 3 + i * 0.28f, R = 4.f + i * 2.1f;
-							Points.Add(At + FVector2f(FMath::Cos(A), FMath::Sin(A)) * R);
-						}
-						FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None, Ink, true, 4.f);
-					}
-				}
-				else if (Now.Id == 2)
-				{
-					Line({ {-4, -10}, {4, -10}, {4, -4}, {10, -4}, {10, 4}, {4, 4}, {4, 10}, {-4, 10}, {-4, 4}, {-10, 4}, {-10, -4}, {-4, -4}, {-4, -10} }, At, 3.f);   // a cross
-					Line({ {-22, -8}, {-25, 0}, {-22, 8} }, At, 3.f);      // waves going out
-					Line({ {22, -8}, {25, 0}, {22, 8} }, At, 3.f);
-				}
-				else
-				{
-					Line({ {-4, 20}, {4, -14} }, At, 5.f);                                    // an axe
-					Line({ {4, -14}, {18, -18}, {20, -2}, {2, -4} }, At, 4.f);
-					Line({ {-22, 12}, {-14, 20} }, At, 3.f);                                  // and its splash
-					Line({ {14, 14}, {22, 20} }, At, 3.f);
-				}
+				const SkillMenu::FBadge Own = SkillMenu::Pressed();
+				Pen.Picture(Layer, At, SkillRadius, EPart::Button);
+				if (Own.Icon) { Pen.Picture(Layer + 1, At, SkillRadius * 1.22f, Own.Icon); }      // the painted round fills 3/4 of its cell
+				Pen.Picture(Layer + 4, At, SkillRadius * (bAiming ? 1.22f : 1.1f), EPart::Skill, bAiming ? FLinearColor(1.f, 0.85f, 0.4f, 1.f) : FLinearColor::White);
+				if (Own.Rank > 0) { Pen.Badge(Layer + 5, At + FVector2f(SkillRadius * 0.7f, SkillRadius * 0.7f), Own.Rank, false); }
 				if (Now.Left > 0 && Now.Total > 0)
 				{
 					// the dark part is what is still to wait: it shrinks clockwise from the top
@@ -125,21 +84,30 @@ namespace
 					FSlateDrawElement::MakeCustomVerts(Out, Layer + 2, FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush")),
 						Verts, Indices, nullptr, 0, 0);
 					const FString Seconds = Now.Left >= 1.f ? FString::Printf(TEXT("%d"), FMath::CeilToInt(Now.Left)) : FString::Printf(TEXT("%.1f"), Now.Left);
-					FSlateDrawElement::MakeText(Out, Layer + 3, Geometry.ToPaintGeometry(FVector2f(50, 30), FSlateLayoutTransform(At - FVector2f(Seconds.Len() * 8.f, 14.f))),
-						Seconds, FCoreStyle::GetDefaultFontStyle("Bold", 20), ESlateDrawEffect::None, FLinearColor::White);
+					Pen.Text(Layer + 5, At, 0.5f, Seconds, 26);
 				}
 			}
-			for (const FVector2f& At : SmallAt) { Circle(At, RowRadius, Row); }
-
-			Circle(HeroAt, SmallRadius, Small);                                                   // a person
-			Line({ {-6, -10}, {-2, -17}, {6, -15}, {8, -7}, {2, -1}, {-6, -3}, {-6, -10} }, HeroAt, 2.5f);
-			Line({ {-17, 18}, {-13, 6}, {0, 2}, {13, 6}, {17, 18} }, HeroAt, 2.5f);
-			Circle(MobAt, SmallRadius, Small);                                                    // a skull
-			Line({ {-9, 8}, {-16, -2}, {-12, -14}, {0, -19}, {12, -14}, {16, -2}, {9, 8}, {8, 17}, {-8, 17}, {-9, 8} }, MobAt, 2.5f);
-			Line({ {-8, -4}, {-4, -4} }, MobAt, 5.f);
-			Line({ {4, -4}, {8, -4} }, MobAt, 5.f);
-			Line({ {0, 10}, {0, 17} }, MobAt, 2.f);
-			return Layer + 4;
+			TArray<SkillMenu::FBadge> Learned;
+			SkillMenu::Passives(Learned, RowPlaces);
+			for (int32 i = 0; i < RowPlaces; ++i)
+			{
+				const bool bHas = Learned.IsValidIndex(i);
+				Pen.Picture(Layer, RowAt(i), RowRadius, EPart::Button, bHas ? FLinearColor::White : FLinearColor(1.f, 1.f, 1.f, 0.4f));
+				if (!bHas) { continue; }
+				if (Learned[i].Icon) { Pen.Picture(Layer + 1, RowAt(i), RowRadius * 1.2f, Learned[i].Icon); }
+				Pen.Badge(Layer + 2, RowAt(i) + FVector2f(RowRadius * 0.7f, RowRadius * 0.62f), Learned[i].Rank, false);
+			}
+			// whom the sword goes for; the one a swipe has reached grows
+			auto Target = [&](const FVector2f& At, EPart Face, const TCHAR* Name, bool bReached)
+			{
+				static const FSlateRoundedBoxBrush Plate(FLinearColor(0.01f, 0.02f, 0.03f, 0.92f), 11.f, FLinearColor(0.75f, 0.55f, 0.28f, 1.f), 1.5f);
+				Pen.Picture(Layer + 4, At, TargetRadius * (bReached ? 1.25f : 1.f), Face);
+				Pen.Box(Layer + 5, At + FVector2f(-31.f, 27.f), FVector2f(62.f, 23.f), Plate);
+				Pen.Text(Layer + 6, At + FVector2f(0.f, 38.f), 0.5f, Name, 12);
+			};
+			Target(HeroPlace(), EPart::Hero, TEXT("HERO"), Drag <= -SwipeBeyond);
+			Target(MobPlace(), EPart::Mob, TEXT("MOB"), Drag >= SwipeBeyond);
+			return Layer + 7;
 		}
 
 		BLOCK_MAP_TAPS()
@@ -147,29 +115,29 @@ namespace
 		virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override
 		{
 			const FVector2f P(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()));
-			if (FVector2f::Distance(P, SwordAt) <= SwordRadius)
+			if (FVector2f::Distance(P, HeroPlace()) <= TargetRadius) { Fire(ActionPad::EAction::NextHero); return FReply::Handled(); }
+			if (FVector2f::Distance(P, MobPlace()) <= TargetRadius) { Fire(ActionPad::EAction::NextMob); return FReply::Handled(); }
+			if (FVector2f::Distance(P, SwordPlace()) <= SwordRadius)
 			{
 				bDown = true;
-				StartY = P.Y;
+				Start = P;
 				Drag = 0;
 				return FReply::Handled().CaptureMouse(SharedThis(this));
 			}
-			if (FVector2f::Distance(P, HeroAt) <= SmallRadius) { Fire(ActionPad::EAction::NextHero); return FReply::Handled(); }
-			if (FVector2f::Distance(P, MobAt) <= SmallRadius) { Fire(ActionPad::EAction::NextMob); return FReply::Handled(); }
 			const ActionPad::FSkill Now = Skill ? Skill() : ActionPad::FSkill();
-			if (Now.Id >= 0 && Now.Id != 3 && Now.Left <= 0 && FVector2f::Distance(P, SkillAt[0]) <= SkillRadius)
+			if (Now.Id >= 0 && Now.Left <= 0 && FVector2f::Distance(P, SkillPlace(0)) <= SkillRadius)
 			{
 				bAiming = true;
 				Fire(ActionPad::EAction::AimGrenade);
 				return FReply::Handled().CaptureMouse(SharedThis(this));
 			}
-			for (const FVector2f& At : SkillAt)    // an empty place still takes the tap: the hero must not walk under it
+			for (int32 i = 0; i < SkillPlaces; ++i)    // an empty place still takes the tap: the hero must not walk under it
 			{
-				if (FVector2f::Distance(P, At) <= SkillRadius) { return FReply::Handled(); }
+				if (FVector2f::Distance(P, SkillPlace(i)) <= SkillRadius) { return FReply::Handled(); }
 			}
-			for (const FVector2f& At : SmallAt)
+			for (int32 i = 0; i < RowPlaces; ++i)      // a passive has nothing to press: it opens the skill menu
 			{
-				if (FVector2f::Distance(P, At) <= RowRadius) { return FReply::Handled(); }
+				if (FVector2f::Distance(P, RowAt(i)) <= RowRadius) { SkillMenu::Toggle(); return FReply::Handled(); }
 			}
 			return FReply::Unhandled();       // the gaps between the buttons are the game's
 		}
@@ -180,7 +148,7 @@ namespace
 			{
 				return FReply::Unhandled();
 			}
-			Drag = FMath::Clamp(float(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()).Y) - StartY, -SwipeBeyond, SwipeBeyond);
+			Drag = FMath::Clamp(Swiped(Geometry, Event), -SwipeBeyond, SwipeBeyond);
 			return FReply::Handled();
 		}
 
@@ -190,14 +158,14 @@ namespace
 			{
 				bAiming = false;
 				const FVector2f P(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()));
-				Fire(FVector2f::Distance(P, SkillAt[0]) <= SkillRadius ? ActionPad::EAction::ThrowGrenade : ActionPad::EAction::DropGrenade);
+				Fire(FVector2f::Distance(P, SkillPlace(0)) <= SkillRadius ? ActionPad::EAction::ThrowGrenade : ActionPad::EAction::DropGrenade);
 				return FReply::Handled().ReleaseMouseCapture();
 			}
 			if (!bDown)
 			{
 				return FReply::Unhandled();
 			}
-			const float Moved = float(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition()).Y) - StartY;
+			const float Moved = Swiped(Geometry, Event);
 			bDown = false;
 			Drag = 0;
 			Fire(Moved <= -SwipeBeyond ? ActionPad::EAction::NextHero : Moved >= SwipeBeyond ? ActionPad::EAction::NextMob : ActionPad::EAction::Attack);
@@ -216,10 +184,18 @@ namespace
 		}
 
 	private:
+		/** How far the finger went: up or to the upper right (HERO) is below 0, down or to the lower left (MOB) is above it. */
+		float Swiped(const FGeometry& Geometry, const FPointerEvent& Event) const
+		{
+			const FVector2f Way = FVector2f(Geometry.AbsoluteToLocal(Event.GetScreenSpacePosition())) - Start;
+			const float Along = (Way.Y - Way.X) * UE_INV_SQRT_2;
+			return FMath::Abs(Along) > FMath::Abs(Way.Y) ? Along : Way.Y;
+		}
 		void Fire(ActionPad::EAction Action) const { if (Pressed) { Pressed(Action); } }
 
 		bool bDown = false, bAiming = false;
-		float StartY = 0, Drag = 0;
+		FVector2f Start = FVector2f::ZeroVector;      // where the finger went down
+		float Drag = 0;
 	};
 }
 

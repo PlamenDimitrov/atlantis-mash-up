@@ -103,6 +103,8 @@ def main():
     off[low] = -2.5
     off[(att & 16) != 0] = -0.35                              # shallow: a step down, water to the ankles
     off[wall] = 3.0
+    ys, xs = np.mgrid[0:256, 0:256]
+    off[np.hypot(xs - 207, ys - 58) < 6] = 0                  # the fountain is a model on flat ground, not a rock
     np.save(os.path.join(DIR, "landcity_off.npy"), off)
 
     # the smooth ground: it climbs towards the mountains. The volcano is the highest point (5 m), then Titan Peaks (4 m),

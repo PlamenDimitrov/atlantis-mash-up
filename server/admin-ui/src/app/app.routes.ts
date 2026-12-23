@@ -13,6 +13,7 @@ import { Routes } from '@angular/router';
  *   /mobs                               the monsters
  *   /skills                             hero skills and their ranks
  *   /map                                heroes and monsters on a map, teleport
+ *   /about/:page                        the documentation: story and maps
  *   /items                              the catalogue
  *   /items/:itemId                      one item in the editor
  */
@@ -32,6 +33,7 @@ export const routes: Routes = [
   { path: 'mobs', children: [] },
   { path: 'skills', children: [] },
   { path: 'network', children: [] },
+  { path: 'about', children: [{ path: ':page', children: [] }] },
   { path: 'map', children: [] },
   { path: 'items', children: [{ path: ':itemId', children: [] }] },
   { path: '**', redirectTo: 'users' },

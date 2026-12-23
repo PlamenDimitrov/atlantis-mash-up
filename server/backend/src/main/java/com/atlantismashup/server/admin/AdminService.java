@@ -44,8 +44,8 @@ class AdminService {
     }
 
     List<GameMap> maps() {
-        return db.sql("SELECT id, name FROM game_map ORDER BY id")
-                .query((rs, n) -> new GameMap(rs.getInt("id"), rs.getString("name"))).list();
+        return db.sql("SELECT id, name, first_level FROM game_map ORDER BY first_level, id")
+                .query((rs, n) -> new GameMap(rs.getInt("id"), rs.getString("name"), rs.getInt("first_level"), world.spawnOf(rs.getInt("id")) != null)).list();
     }
 
     @Transactional(readOnly = true)
@@ -135,10 +135,17 @@ class AdminService {
             throw new ResponseStatusException(BAD_REQUEST, "Health and mana cannot be above their maximum");
         }
         require(db.sql("UPDATE hero SET level = coalesce(?, level), max_hp = ?, hp = ?, max_mana = ?, mana = ?, "
-                        + "strength = coalesce(?, strength), agility = coalesce(?, agility), energy = coalesce(?, energy) WHERE id = ?")
+                        + "strength = coalesce(?, strength), agility = coalesce(?, agility), energy = coalesce(?, energy), "
+                        + "double_chance = coalesce(?, double_chance), true_strike_chance = coalesce(?, true_strike_chance), "
+                        + "fatal_chance = coalesce(?, fatal_chance) WHERE id = ?")
                 .params(stats.level(), stats.maxHp(), stats.hp(), stats.maxMana(), stats.mana(),
-                        stats.strength(), stats.agility(), stats.energy(), id).update(), "Character");
+                        stats.strength(), stats.agility(), stats.energy(),
+                        hundredths(stats.doubleChance()), hundredths(stats.trueStrikeChance()), hundredths(stats.fatalChance()), id).update(), "Character");
         world.reloadHero(id);
+    }
+
+    private static Integer hundredths(Double percent) {
+        return percent == null ? null : (int) Math.round(percent * 100);
     }
 
     List<AdminModel.Mob> mobs() {
@@ -148,7 +155,7 @@ class AdminService {
                 rs.getString("name"), rs.getString("region"), rs.getInt("level"), rs.getInt("max_hp"), rs.getInt("armor"),
                 rs.getInt("dmg_min"), rs.getInt("dmg_max"), rs.getInt("hit_chance"), rs.getInt("attack_speed"), rs.getInt("attack_range"), rs.getInt("map_id"),
                 rs.getInt("spawn_x"), rs.getInt("spawn_y"), rs.getInt("spawn_radius"), rs.getInt("spawn_count"),
-                rs.getInt("respawn_seconds"), rs.getInt("gold_max"), rs.getInt("exp_reward"), alive.getOrDefault(rs.getInt("id"), 0L).intValue())).list();
+                rs.getInt("respawn_seconds"), rs.getInt("gold_max"), rs.getInt("exp_reward"), rs.getInt("tier"), alive.getOrDefault(rs.getInt("id"), 0L).intValue())).list();
     }
 
     /** Everything standing on the maps right now: players, bots, other heroes where they were left, and monsters. */
@@ -167,7 +174,7 @@ class AdminService {
         }).filter(f -> onlyMap == null || f.mapId() == onlyMap || !"BOT".equals(f.kind())).toList();   // players from every map
         List<AdminModel.MobFigure> mobs = world.mobs().stream().filter(m -> onlyMap == null || m.mapId() == onlyMap).map(m -> new AdminModel.MobFigure(m.id(), m.typeId(), m.mapId(),
                 m.x(), m.y(), m.hp(), m.maxHp(), m.alive())).toList();
-        return new AdminModel.WorldView(heroes, mobs);
+        return new AdminModel.WorldView(heroes, mobs, world.spots().stream().filter(p -> onlyMap == null || p.mapId() == onlyMap).toList());
     }
 
     private record Row(long id, String name, HeroClass heroClass, int mapId, int x, int y) {}
@@ -188,30 +195,39 @@ class AdminService {
 
     /**
      * Makes the hero as new: level 1, no experience, starting attributes, health and mana, no gold, no items (all
-     * instances, worn and stored), the class's first skill, the quest line from the start, back at Land City's spawn.
+     * instances, worn and stored), the class's first skill, the quest line from the start, back at the spawn of
+     * its starting city.
      */
     @Transactional
     void resetHero(long id) {
         db.sql("SELECT id FROM hero WHERE id = ? FOR UPDATE").param(id).query(Long.class).optional()
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Character not found"));
-        int[] spawn = world.spawnOf(1);
+        String heroClass = db.sql("SELECT hero_class FROM hero WHERE id = ?").param(id).query(String.class).single();
+        int home = AdminModel.HeroClass.valueOf(heroClass).home();
+        int[] spawn = world.spawnOf(home);
         db.sql("""
                 UPDATE hero SET level = 1, exp = 0, gold = 0, max_hp = 1500, hp = 1500, max_mana = 300, mana = 300,
+                    double_chance = 0, true_strike_chance = 0, fatal_chance = 0,
                     strength = CASE hero_class WHEN 'WARRIOR' THEN 70 ELSE 50 END,
                     agility = CASE hero_class WHEN 'RIFLE' THEN 70 ELSE 50 END,
                     energy = CASE WHEN hero_class IN ('MAGE', 'MEDIC') THEN 70 ELSE 50 END,
-                    map_id = 1, tile_x = ?, tile_y = ? WHERE id = ?""")
-                .params(spawn == null ? 100 : spawn[0], spawn == null ? 100 : spawn[1], id).update();
+                    map_id = ?, tile_x = ?, tile_y = ? WHERE id = ?""")
+                .params(home, spawn == null ? 100 : spawn[0], spawn == null ? 100 : spawn[1], id).update();
         db.sql("DELETE FROM item_instance WHERE hero_id = ?").param(id).update();
         db.sql("DELETE FROM hero_quest WHERE hero_id = ?").param(id).update();
         db.sql("DELETE FROM hero_skill WHERE hero_id = ?").param(id).update();
         db.sql("""
                 INSERT INTO hero_skill (hero_id, skill_id, rank)
-                SELECT id, CASE hero_class WHEN 'RIFLE' THEN 0 WHEN 'MAGE' THEN 1 WHEN 'MEDIC' THEN 2 ELSE 3 END, 1
+                SELECT id, CASE hero_class WHEN 'RIFLE' THEN 0 WHEN 'MAGE' THEN 1 WHEN 'MEDIC' THEN 2 ELSE 4 END, 1
                 FROM hero WHERE id = ?""").param(id).update();
         // A hero in the world is let go, so it comes back with the new state (and the new quest line) at its next login.
         world.kickHero(id);
         rowCacheAt = 0;
+    }
+
+    /** The stones monsters gave today are forgotten: the hero can get the full number again. */
+    void resetStones(long id) {
+        require(db.sql("UPDATE hero SET stone_count = 0 WHERE id = ?").param(id).update(), "Character");
     }
 
     void deleteHero(long id) {
@@ -226,7 +242,8 @@ class AdminService {
                     World.Live at = world.bots().get(h.id());
                     return at == null ? h : new Hero(h.id(), 0, 0, h.name(), h.heroClass(), at.mapId(), at.x(), at.y(),
                             h.level(), h.hp(), h.maxHp(), h.mana(), h.maxMana(),
-                            h.strength(), h.agility(), h.energy(), null);
+                            h.strength(), h.agility(), h.energy(), null, h.stonesToday(), h.stonesADay(),
+                            h.doubleChance(), h.trueStrikeChance(), h.fatalChance());
                 }).toList();
     }
 
@@ -262,8 +279,10 @@ class AdminService {
     }
 
     private void requireMap(int mapId) {
-        if (maps().stream().noneMatch(m -> m.id() == mapId)) {
-            throw new ResponseStatusException(BAD_REQUEST, "Unknown map " + mapId);
+        GameMap map = maps().stream().filter(m -> m.id() == mapId).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(BAD_REQUEST, "Unknown map " + mapId));
+        if (!map.land()) {
+            throw new ResponseStatusException(BAD_REQUEST, map.name() + " has no land yet");
         }
     }
 
@@ -278,7 +297,10 @@ class AdminService {
                 HeroClass.valueOf(rs.getString("hero_class")),
                 rs.getInt("map_id"), rs.getInt("tile_x"), rs.getInt("tile_y"), rs.getInt("level"),
                 rs.getInt("hp"), rs.getInt("max_hp"), rs.getInt("mana"), rs.getInt("max_mana"),
-                rs.getInt("strength"), rs.getInt("agility"), rs.getInt("energy"), null);
+                rs.getInt("strength"), rs.getInt("agility"), rs.getInt("energy"), null,
+                rs.getObject("stone_day", java.time.LocalDate.class).equals(java.time.LocalDate.now(java.time.ZoneOffset.UTC)) ? rs.getInt("stone_count") : 0,
+                ItemService.STONES_A_DAY, rs.getInt("double_chance") / 100.0, rs.getInt("true_strike_chance") / 100.0,
+                rs.getInt("fatal_chance") / 100.0);
     }
 
     /** A hero in the world is newer in memory than in the database. */
@@ -286,6 +308,7 @@ class AdminService {
         World.Live live = world.online().get(h.id());
         return live == null ? h : new Hero(h.id(), h.accountId(), h.slot(), h.name(), h.heroClass(),
                 live.mapId(), live.x(), live.y(), h.level(), h.hp(), h.maxHp(), h.mana(), h.maxMana(),
-                h.strength(), h.agility(), h.energy(), live.transport());
+                h.strength(), h.agility(), h.energy(), live.transport(), h.stonesToday(), h.stonesADay(),
+                            h.doubleChance(), h.trueStrikeChance(), h.fatalChance());
     }
 }

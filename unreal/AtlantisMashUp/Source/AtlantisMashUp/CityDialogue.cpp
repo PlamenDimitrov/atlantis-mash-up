@@ -5,6 +5,7 @@
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "GameMaps.h"
 #include "GameProtocol.h"
 #include "PlayerHud.h"
 #include "Styling/CoreStyle.h"
@@ -84,7 +85,8 @@ void UServerLink::InteractWith(ACityNpc& Npc)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 12)
 		[ SNew(STextBlock).Font(Font).Text(Npc.Dialogue).AutoWrapText(true) ];
 
-	if (Npc.KeeperId == 1)          // the Land City keeper gives the quests
+	const FQuest* Task = QuestStatus < 3 ? CurrentQuest() : nullptr;
+	if (Npc.KeeperId != 0 && (!Task || Npc.KeeperId == GameMaps::QuestMap[FMath::Min<int32>(Task - Quests.GetData(), UE_ARRAY_COUNT(GameMaps::QuestMap) - 1)]))      // the keeper of the city its line is in
 	{
 		AskQuest(0);
 		Body->AddSlot().AutoHeight().Padding(0, 0, 0, 10) [ BuildQuestBox() ];
@@ -266,7 +268,7 @@ void UServerLink::ReceiveVault(const GameProtocol::FVaultItem& Entry)
 			VaultReceived.Init(false, Entry.Count);
 		}
 		if (VaultEntries.Num() != Entry.Count) { return; }
-		VaultEntries[Entry.Index] = { Entry.InstanceId, Entry.ItemId, Entry.Quantity, Entry.Stored != 0, Entry.Rare != 0 };
+		VaultEntries[Entry.Index] = { Entry.InstanceId, Entry.ItemId, Entry.Quantity, Entry.Stored != 0, Entry.Rare != 0, Entry.Plus };
 		VaultReceived[Entry.Index] = true;
 		if (VaultReceived.Contains(false)) { return; }
 	}
@@ -310,17 +312,18 @@ void UServerLink::PopulateVault()
 				.Text_Lambda([Self, Item]()
 				{
 					if (!Self.IsValid() || !Self->Hud) { return FText(); }
-					return FText::Format(FText::FromString(Item.bStored ? TEXT("Withdraw {2}{0} ×{1}") : TEXT("Deposit {2}{0} ×{1}")),
-						Self->Hud->ItemName(Item.Item), Item.Quantity, FText::FromString(Item.bRare ? TEXT("rare ") : TEXT("")));
+					return FText::Format(FText::FromString(Item.bStored ? TEXT("Withdraw {2}{0}{3} ×{1}") : TEXT("Deposit {2}{0}{3} ×{1}")),
+						Self->Hud->ItemName(Item.Item), Item.Quantity, FText::FromString(Item.bRare ? TEXT("rare ") : TEXT("")),
+						FText::FromString(Item.Plus ? FString::Printf(TEXT(" +%d"), Item.Plus) : FString()));
 				})
 			]
 		];
-		if (!Item.bStored && Hud && Hud->IsGear(Item.Item))
+		if (!Item.bStored && Hud && (Hud->IsGear(Item.Item) || Hud->IsStone(Item.Item)))
 		{
 			List->AddSlot().AutoHeight().Padding(0, 0, 0, 6)
 			[
 				SNew(SButton).ContentPadding(5).HAlign(HAlign_Center)
-				.IsEnabled_Lambda([Self]() { return Self.IsValid() && Self->VaultPacket.IsEmpty(); })
+				.IsEnabled_Lambda([Self, Item]() { return Self.IsValid() && Self->VaultPacket.IsEmpty() && Item.Plus == 0; })
 				.OnClicked_Lambda([Self, Item]()
 				{
 					if (Self.IsValid())
@@ -332,7 +335,8 @@ void UServerLink::PopulateVault()
 					}
 					return FReply::Handled();
 				})
-				[ SNew(STextBlock).Text(FText::FromString(Item.bRare ? TEXT("Recycle for 500 gold") : TEXT("Recycle for 50 gold"))) ]
+				[ SNew(STextBlock).Text(FText::FromString(Item.Plus ? TEXT("Upgraded: move its level to another piece first")
+					: Hud->IsStone(Item.Item) ? TEXT("Sell one for 200 gold") : Item.bRare ? TEXT("Recycle for an upgrade stone") : TEXT("Recycle for 50 gold"))) ]
 			];
 		}
 	}

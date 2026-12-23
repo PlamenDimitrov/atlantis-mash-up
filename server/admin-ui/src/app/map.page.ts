@@ -2,7 +2,7 @@ import { Component, ElementRef, OnDestroy, computed, effect, inject, signal, vie
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { RefreshRate } from './refresh-rate';
-import { AdminApi, Figure, GameMap, Mob, MobFigure } from './admin-api';
+import { AdminApi, Figure, GameMap, Mob, MobFigure, MobSpot } from './admin-api';
 
 const COLORS: Record<string, string> = { RIFLE: '#ffb74d', MAGE: '#ba68c8', WARRIOR: '#ef5350', MEDIC: '#66bb6a' };
 
@@ -20,10 +20,14 @@ const COLORS: Record<string, string> = { RIFLE: '#ffb74d', MAGE: '#ba68c8', WARR
         <div class="title">
           <h2>Map <small>{{ onMap().length }} heroes · {{ mobsOnMap().filter(m => m.alive).length }} mobs</small></h2>
         </div>
+        <div class="cities" role="group" aria-label="Map">
+          @for (m of maps(); track m.id) {
+            <button type="button" [attr.aria-pressed]="m.id === mapId()" [class.active]="m.id === mapId()" (click)="mapId.set(m.id)">
+              <i [class.land]="m.land"></i> {{ m.name }} <small>{{ m.firstLevel }}–{{ m.firstLevel + 100 }}{{ m.land ? '' : ' · no land yet' }}</small>
+            </button>
+          }
+        </div>
         <div class="filters mapbar">
-          <select aria-label="Map" [ngModel]="mapId()" (ngModelChange)="mapId.set(+$event)">
-            @for (m of maps(); track m.id) { <option [ngValue]="m.id">{{ m.name }}</option> }
-          </select>
           <label class="rate">Update
             <select aria-label="Update rate" [ngModel]="rate.ms()" (ngModelChange)="rate.set(+$event)">
               @for (o of rate.options; track o.ms) { <option [ngValue]="o.ms">{{ o.label }}</option> }
@@ -49,14 +53,28 @@ const COLORS: Record<string, string> = { RIFLE: '#ffb74d', MAGE: '#ba68c8', WARR
           }
         </div>
         <div class="legend">
+          <span><i class="sq" style="background:#3a5c4a"></i> path</span>
+          <span><i class="sq" style="background:#968c5a"></i> safe zone</span>
+          <span><i class="sq" style="background:#1c2226"></i> blocked</span>
+          <span><i class="sq" style="background:#285a96"></i> river or lava</span>
           <span><i style="background:#fff;outline:2px solid #1a7f37"></i> online hero (selected: yellow ring)</span>
           <span><i style="background:#8aa"></i> bot</span>
           <span><i style="background:#c9a96a"></i> offline hero</span>
-          <span><i class="sq" style="background:#e53935"></i> mob</span>
-          <span><i class="sq" style="background:#666"></i> dead mob (hidden)</span>
+          <span><img src="map/mob.png" alt="" width="22" height="22" /> mob spot</span>
+          <span><img src="map/elite.png" alt="" width="22" height="22" /> elite</span>
+          <span><img src="map/boss.png" alt="" width="26" height="26" /> boss</span>
         </div>
       </section>
     </main>
+  `,
+  styles: `
+    .cities { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 12px 0; }
+    .cities button { display: flex; align-items: center; gap: 8px; text-align: left; }
+    .cities button.active { border-color: var(--accent); color: var(--accent); }
+    .cities small { margin-left: auto; white-space: nowrap; }
+    .cities i { flex: none; width: 14px; height: 14px; border: 1px solid var(--line); border-radius: 3px; background: #000; }
+    .cities i.land { background: rgb(58 92 74); }
+    .mapbar { grid-template-columns: 1fr auto auto; }
   `,
 })
 export class MapPage implements OnDestroy {
@@ -72,12 +90,21 @@ export class MapPage implements OnDestroy {
   readonly showMobs = signal(true);
   readonly heroes = signal<Figure[]>([]);
   readonly mobs = signal<MobFigure[]>([]);
+  readonly spots = signal<MobSpot[]>([]);
   readonly mobTypes = signal<Mob[]>([]);
   readonly status = signal('Drag a hero onto the map, or pick one and click the target tile.');
   readonly cursor = signal('');
   private readonly ground = signal<Uint8Array | null>(null);
+  private readonly hasLand = computed(() => this.maps().find((m) => m.id === this.mapId())?.land ?? true);
   private groundOf = 0;
   private picture: ImageData | null = null;
+  /** The marks of a spot of mobs, an elite and a boss (game/ui/map-marks); the game's map has the same. */
+  private readonly marks = ['mob', 'elite', 'boss'].map((name) => {
+    const image = new Image();
+    image.onload = () => this.draw();
+    image.src = `map/${name}.png`;
+    return image;
+  });
   private pictureOf: Uint8Array | null | undefined = undefined;
 
   /** The heroes that can be moved: players' own, online first. Bots walk on their own. */
@@ -100,11 +127,13 @@ export class MapPage implements OnDestroy {
     effect(() => {
       this.heroes();
       this.mobs();
+      this.mobTypes();
       this.ground();
       this.showBots();
       this.showMobs();
       this.heroId();
       this.drag();
+      this.hasLand();
       this.draw();
     });
   }
@@ -117,18 +146,20 @@ export class MapPage implements OnDestroy {
     const w = await firstValueFrom(this.api.world(this.mapId()));
     this.heroes.set(w.heroes);
     this.mobs.set(w.mobs);
+    this.spots.set(w.spots);
     const sel = this.heroId();
     if (sel !== null && !w.heroes.some((h) => h.id === sel && h.kind !== 'BOT')) this.heroId.set(null);
   }
 
   private async loadGround(id: number): Promise<void> {
     this.picture = null;
+    this.ground.set(null);
     this.groundOf = id;
     try {
       const bytes = new Uint8Array(await firstValueFrom(this.api.walkmap(id)));
       if (this.groundOf === id) this.ground.set(bytes);
     } catch {
-      if (this.groundOf === id) this.ground.set(null);   // a map without a walk map: every tile is walkable
+      if (this.groundOf === id) this.ground.set(null);   // no land made yet: drawn black
     }
   }
 
@@ -179,7 +210,7 @@ export class MapPage implements OnDestroy {
     const t = this.tileAt(at);
     const bits = this.bitsAt(t);
     const what = [bits & 1 ? 'safe zone' : '', bits & 4 ? 'blocked' : '', bits & 8 ? 'low ground' : ''].filter(Boolean).join(', ');
-    this.cursor.set(`tile ${t.x}, ${t.y}${what ? ' · ' + what : ''}`);
+    this.cursor.set(!this.hasLand() ? 'no land yet' : `tile ${t.x}, ${t.y}${what ? ' · ' + what : ''}`);
   }
 
   up(e: PointerEvent): void {
@@ -210,6 +241,10 @@ export class MapPage implements OnDestroy {
   private async send(id: number, t: { x: number; y: number }): Promise<void> {
     const hero = this.heroes().find((h) => h.id === id);
     const name = hero?.name ?? 'Hero';
+    if (!this.hasLand()) {
+      this.status.set(`${name} was not moved: ${this.mapName(this.mapId())} has no land yet.`);
+      return;
+    }
     if (this.bitsAt(t) & 4) {
       this.status.set(`${name} was not moved: ${t.x}, ${t.y} is blocked.`);
       return;
@@ -235,11 +270,11 @@ export class MapPage implements OnDestroy {
       for (let y = 0; y < 256; y++) {
         for (let x = 0; x < 256; x++) {
           const b = g ? g[y * 256 + x] : 0;
-          let col = [58, 92, 74];                        // walkable
+          let col = g ? [58, 92, 74] : [0, 0, 0];        // walkable; black: no land yet
           if (b & 8) col = [40, 90, 150];                // low ground: river, lava
           if (b & 16) col = [52, 120, 130];             // the shallow lake
           if (b & 1) col = [150, 140, 90];               // safe zone
-          if (b & 4) col = [28, 34, 38];                 // blocked
+          if (b & 4 && !(b & 8)) col = [28, 34, 38];     // blocked
           else if (b & 2) col = [90, 70, 60];            // wall
           for (let j = 0; j < S; j++) {
             for (let i = 0; i < S; i++) {
@@ -255,11 +290,19 @@ export class MapPage implements OnDestroy {
     const at = (x: number, y: number) => [(255 - x) * S + S / 2, (255 - y) * S + S / 2];
     const map = this.mapId();
     if (this.showMobs()) {
-      ctx.fillStyle = '#e53935';
+      for (const p of this.spots()) {
+        if (p.mapId !== map || p.tier !== 0) continue;
+        const [px, py] = at(p.x, p.y);
+        ctx.drawImage(this.marks[0], px - 15, py - 15, 30, 30);
+      }
+      const tiers = new Map(this.mobTypes().map((t) => [t.id, t.tier]));
       for (const m of this.mobs()) {
         if (m.mapId !== map || !m.alive) continue;
         const [px, py] = at(m.x, m.y);
-        ctx.fillRect(px - 3, py - 3, 6, 6);
+        const tier = tiers.get(m.typeId) ?? 0;
+        if (tier === 0) continue;                  // the spot's own mark stands for them
+        const half = tier === 1 ? 15 : 18;
+        ctx.drawImage(this.marks[tier], px - half, py - half, half * 2, half * 2);
       }
     }
     for (const h of this.heroes()) {
@@ -281,6 +324,13 @@ export class MapPage implements OnDestroy {
         ctx.strokeText(h.name, px + 8, py + 4);
         ctx.fillText(h.name, px + 8, py + 4);
       }
+    }
+    if (!this.hasLand()) {
+      ctx.textAlign = 'center';
+      ctx.font = '600 28px system-ui';
+      ctx.fillStyle = '#9aa';
+      ctx.fillText(`${this.mapName(map)}: no land yet`, c.width / 2, c.height / 2);
+      ctx.textAlign = 'start';
     }
     const d = this.drag();
     if (d) {                              // the hero in the hand

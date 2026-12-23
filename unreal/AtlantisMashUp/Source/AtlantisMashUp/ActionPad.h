@@ -6,14 +6,14 @@ class SWidget;
 
 /**
  * The attack buttons in the bottom right corner. The sword: tap to attack (focusing the nearest monster first when none is),
- * swipe up for the next hero, swipe down for the next monster. The two small buttons under it do the same as the swipes.
+ * swipe up right for the next hero, down left for the next monster. The HERO and MOB buttons at the ends of that way do the same.
  */
 namespace ActionPad
 {
 	/** A skill is aimed while its button is held, cast when let go on it, dropped when let go elsewhere. */
 	enum class EAction : uint8 { Attack, NextHero, NextMob, AimGrenade, ThrowGrenade, DropGrenade };
 
-	/** The hero's skill as the button shows it: Id -1 is none, 3 (splash) goes by itself and is not pressed. */
+	/** The hero's skill as the button shows it: Id -1 is none. */
 	struct FSkill
 	{
 		int32 Id = -1;

@@ -32,7 +32,7 @@ Kept out of the repo on purpose (see `.gitignore`): `research/`, `TASKS.md` (sup
 - **Target platform: mobile (Android first), top-down MU-style.** Use Unreal's Mobile + Scalable settings and LODs; measure on a slow test phone, not the PC.
 - **Character pipeline: Blender 5.3 → FBX → Unreal skeletal meshes** (see workflow below).
 - **Balance reference: `arpg-design-workbench/`** (reference games' heroes and items in SQLite). The old `balance-manager/` page was removed on 2026-12-19; the workbench covers it.
-- **Server: Java + Spring Boot, UDP (Netty) for game traffic with a TCP fallback, HTTPS for login** (decided December 2026). The rest of the stack is proposed in `server/README.md`; ask before settling its open decisions. The Godot client plan in `TASKS.md` and `research/` is **superseded**.
+- **Server: Java + Spring Boot, TCP only (secure WebSocket) for game traffic, HTTPS for login** (decided 2026-12-23; UDP still runs today and is removed after a phone test, see `architecture/optimizations-v2/` phase 3; build no new UDP parts). The rest of the stack is proposed in `server/README.md`; ask before settling its open decisions. The Godot client plan in `TASKS.md` and `research/` is **superseded**.
 
 Stale docs: `TASKS.md` and `research/` still describe the Godot plan. Do not update them without asking.
 
@@ -99,6 +99,8 @@ When a check is run and fails, do not bypass it. The script refuses to export a 
 
 ### Scripted models (current way for the Rifle hero and props)
 
+**New HD models** follow `architecture/optimizations/graphics/hd-workflow.md`: a separate Blender agent builds in `tmp/`, Claude writes its prompt and only imports the result.
+
 - `game/unreal_export/build_rifle_male.py` builds the Rifle hero, its 3 LODs, its animation clips and its one-material palette texture. `build_edelweiss.py` builds the flower. Change the script and re-run it; do not hand-edit its output.
 - Render a preview of new poses or shapes before importing, then check in Play.
 - LODs made by the script are imported from FBX into the skeletal mesh instead of being generated in the editor. Screen-size thresholds and cull distance are **not set or checked yet**.
@@ -107,7 +109,7 @@ When a check is run and fails, do not bypass it. The script refuses to export a 
 
 ### Mobs
 
-12 Land City monsters (10 on Manny's skeleton, 2 on `SK_Quadruped`) are built by `build_mobs.py` / `build_beasts.py`, animated by `mob_clips.py`, imported by `import_mobs.py`. Read `architecture/game-mechanics/mobs/` first.
+12 Land City monsters (10 on Manny's skeleton, 2 on `SK_Quadruped`) are built by `build_mobs.py` / `build_beasts.py`, animated by `mob_clips.py`. Their current painted models are in `blender/mobs/`, imported by `import_painted_mobs.py` (do not run the old `import_mobs.py`). Read `architecture/game-mechanics/mobs/` first.
 
 ### Map props
 

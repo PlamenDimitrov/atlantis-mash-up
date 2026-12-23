@@ -44,6 +44,25 @@ public:
 	static bool DrawSling(APawn& Pawn, FVector& Pouch, float& Release);
 	/** A shot of the Medic's Attack Drone at Target: the drone turns to it and From is where the shot leaves. */
 	static bool DroneShot(APawn& Pawn, const FVector& Target, FVector& From);
+	/** Plays her casting clip when she stands; returns the seconds until the spell leaves the relic. */
+	static float CastSpell(APawn& Pawn);
+	/**
+	 * The hero's own clip for a class skill (AN_Spell_<skill>), when it stands: a clip uses the whole body, so a moving hero
+	 * keeps running and shows only the effect.
+	 */
+	static void SpellClip(APawn& Pawn, int32 Skill);
+	/** The Warrior fights with a blade: he never takes the aiming stance and draws no shots. */
+	static bool Swordsman(const APawn& Pawn);
+	/** His next sword cut at Target (two of them, in turn, played when he stands) with its trail. Returns when it strikes, in seconds. */
+	static float Slash(APawn& Pawn, const FVector& Target);
+	/**
+	 * A copy of the worn weapon flies from the hand to a point, while the weapon itself stays in the hand. Called again while
+	 * it is in the air it goes on from where it is; with no further call it is gone. bFirst: it starts from the hand. False
+	 * with no weapon to throw.
+	 */
+	static bool ThrowWeapon(APawn& Pawn, const FVector& To, float Seconds, bool& bFirst);
+	/** The Medic with a weapon worn: From is the head of her relic, where the beam starts. */
+	static bool BeamMuzzle(const APawn& Pawn, const FVector& Target, FVector& From);
 	/** A revolver shot: takes it from the holster, points it at the target for a moment and puts it back. */
 	static void Draw(APawn& Pawn, const FVector& Target);
 
@@ -83,6 +102,24 @@ private:
 	/** Holds the stick and lets the drone fly, or puts both away. */
 	void ShowDrone(APawn& Pawn, USkeletalMesh* Body, bool bWorn);
 	void FlyDrone();
+	/** The thrown weapon: a copy of the worn one, which stays in the hand. */
+	UPROPERTY(Transient) TObjectPtr<USkeletalMeshComponent> Flying;
+	FVector LegFrom = FVector::ZeroVector, LegTo = FVector::ZeroVector, FlyingAt = FVector::ZeroVector;
+	double LegBorn = 0, LegSeconds = 0;
+	bool bInAir = false;
+	void FlyWeapon();
+	/** Small bubbles rise from the Mage's water staff while she holds it: a slow timer, no tick. */
+	void StaffBubbles(bool bWorn);
+
+	/** Water that runs off the Warrior's water swords and falls, and flies off them when he cuts. */
+	void SwordWater(bool bWorn);
+
+	/** The Warrior's second sword in his left hand; no mesh hides it. */
+	void SecondSword(APawn& Pawn, class USkeletalMesh* Head, class USkeletalMesh* Sword);
+	/** The animation Blueprint to put back after a skill's clip. */
+	UPROPERTY(Transient) TSubclassOf<UAnimInstance> SpellBase;
+	void EndSpell(USkeletalMeshComponent* Body);
+	bool NeedsTick() const;
 	UPROPERTY(Transient) TObjectPtr<UAnimSequence> StyleShot;     // played once a shot, when the style has one
 	double ShotUntil = 0;
 	UPROPERTY(Transient) TSubclassOf<UAnimInstance> StyleBase;
@@ -109,3 +146,10 @@ private:
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<USkeletalMeshComponent>> Slots;
 };
+
+/** How fast the player's hero moves his arms: a quicker attack speed plays the hits and casts quicker, so each is over before the next. */
+namespace HeroPace
+{
+	void Set(const APawn* Own, int32 AttackSpeed);
+	float Of(const APawn& Pawn);
+}

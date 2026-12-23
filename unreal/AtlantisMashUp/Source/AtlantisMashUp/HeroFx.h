@@ -28,12 +28,18 @@ namespace HeroFx
 	void DropGold(APawn& Hero, const FVector& At, uint32 Amount, float PickSeconds);
 	void Golds(TArray<FGold>& Out);
 
+	/** An upgrade stone jumps out of At, lies there glowing, and flies to the hero; then the note rises. */
+	struct FStone { FVector At; bool bArmor; float Lying; };      // Lying: seconds on the ground, below 0 in the air
+	void DropStone(APawn& Hero, const FVector& At, bool bArmor, const FString& Note);
+	void Stones(TArray<FStone>& Out);
+
 	/** A short text rising above the hero (experience, a level up). Age goes from 0 to 1. */
 	struct FNote { FVector Where; FString Text; FLinearColor Color; float Age; };
 	void Note(APawn& Hero, const FString& Text, const FLinearColor& Color, float Higher);
 	void Notes(TArray<FNote>& Out);
 
-	/** A skill's picture over an area: 1 riptide swirl, 2 drone ripple, 3 warrior splash. Age goes from 0 to 1. */
+	/** A skill's picture over an area: 1 riptide swirl, 2 drone ripple, 4 a boss's water splash, 5 the trail of a sword cut
+	 * from From towards To (radius below 0: from left to right). Age goes from 0 to 1. */
 	struct FArea { int32 Kind; FVector From, To; float Radius, Since, Age; };
 	void Area(int32 Kind, const FVector& From, const FVector& To, float Radius);
 	void Areas(TArray<FArea>& Out);

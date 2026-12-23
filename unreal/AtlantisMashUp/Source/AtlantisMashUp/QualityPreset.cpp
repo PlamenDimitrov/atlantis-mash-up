@@ -1,4 +1,6 @@
 #include "QualityPreset.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -44,6 +46,16 @@ namespace
 		{
 			// forced LOD counts from 1
 			Mesh->SetForcedLOD(FMath::Min(Lod, Mesh->GetSkeletalMeshAsset()->GetLODNum() - 1) + 1);
+		}
+		// carried pieces (holster, revolver, shield, drone) are plain meshes and take the same model
+		TArray<UStaticMeshComponent*> Pieces;
+		Pawn.GetComponents(Pieces);
+		for (UStaticMeshComponent* Piece : Pieces)
+		{
+			if (const UStaticMesh* Mesh = Piece->GetStaticMesh())
+			{
+				Piece->SetForcedLodModel(FMath::Min(Lod, Mesh->GetNumLODs() - 1) + 1);
+			}
 		}
 	}
 

@@ -2,6 +2,8 @@
 
 Backend for Atlantis MashUp. The development server runs on this PC and supports multiplayer over UDP with TCP fallback.
 
+> **Changed by the user on 2026-12-23: the game will use TCP only and UDP will be dropped.** What this page says about UDP and KCP is the older plan and today's code. See [optimizations v2, phase 3](../architecture/optimizations-v2/DETAILS.md#phase-3-tcp-only-joined-messages).
+
 ## Test from Unreal
 
 Start `start-backend.bat`, open the Unreal project, and press Play. In **Debug menu → Client**, sign in with an account from the admin page and select a character to enter the world. The client screen keeps the password out of saved settings. To connect Unreal to a different local server port, launch it with `-AtlantisPort=<port>`.
@@ -27,7 +29,7 @@ Docker Desktop must be running.
 
 Login, server select and hero rules: [architecture/accounts](../architecture/server/accounts/README.md).
 
-**Decided:** Java with Spring Boot, **UDP** for game traffic with a **TCP fallback**, strictly server authoritative.
+**Decided:** Java with Spring Boot, **TCP only** for game traffic (secure WebSocket; UDP will be removed), strictly server authoritative.
 **Proposed (to confirm):** everything else on this page.
 
 ## Short answers
