@@ -1,0 +1,926 @@
+[
+ {
+  "id": 66,
+  "code": "harbor_deckhand",
+  "name": "Harbor Deckhand",
+  "region": "Customs Quay",
+  "level": 512,
+  "tier": 0,
+  "attack_range": 5,
+  "strike": "Spear",
+  "tall": 190,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 29,
+    "y": 66,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "name": "Lead Volley",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 50,
+    "width": 12,
+    "cast_tiles": 4,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BLEED",
+    "effect_ms": 4000,
+    "effect_value": 20,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 67,
+  "code": "bilge_brute",
+  "name": "Bilge Brute",
+  "region": "Bilge Docks",
+  "level": 528,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "ClubPound",
+  "tall": 220,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 34,
+    "y": 112,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "name": "Anchor Swing",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 25,
+    "width": 90,
+    "cast_tiles": 2,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 110,
+    "effect": "STUN",
+    "effect_ms": 800,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 68,
+  "code": "barnacle_diver",
+  "name": "Barnacle Diver",
+  "region": "Bilge Docks",
+  "level": 536,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "Spear",
+  "tall": 200,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 77,
+    "y": 113,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "name": "Harpoon Thrust",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 50,
+    "width": 12,
+    "cast_tiles": 4,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BLEED",
+    "effect_ms": 4000,
+    "effect_value": 20,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 69,
+  "code": "powder_monkey",
+  "name": "Powder Monkey",
+  "region": "Powder Stores",
+  "level": 544,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "FireBite",
+  "tall": 148,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 120,
+    "y": 107,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "name": "Lit Powder Keg",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 18,
+    "width": 0,
+    "cast_tiles": 5,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BURN",
+    "effect_ms": 4000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 70,
+  "code": "aether_musketeer",
+  "name": "Aether Musketeer",
+  "region": "Officers' Quay",
+  "level": 552,
+  "tier": 0,
+  "attack_range": 5,
+  "strike": "Shock",
+  "tall": 194,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 207,
+    "y": 109,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "name": "Aether Shot",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 50,
+    "width": 12,
+    "cast_tiles": 4,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 71,
+  "code": "ironclad_bosun",
+  "name": "Ironclad Bosun",
+  "region": "The Ironworks",
+  "level": 568,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "Axe",
+  "tall": 225,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 97,
+    "y": 151,
+    "radius": 7,
+    "count": 10
+   },
+   {
+    "x": 219,
+    "y": 60,
+    "radius": 7,
+    "count": 10
+   },
+   {
+    "x": 17,
+    "y": 174,
+    "radius": 7,
+    "count": 10
+   }
+  ],
+  "spells": [
+   {
+    "name": "Shield Ram",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 25,
+    "width": 90,
+    "cast_tiles": 2,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 72,
+  "code": "harpooner_queen",
+  "name": "Harpooner Queen",
+  "region": "Harpoon Wharf",
+  "level": 515,
+  "tier": 1,
+  "attack_range": 5,
+  "strike": "Spear",
+  "tall": 245,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 83,
+    "y": 20,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Harpoon Line",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 120,
+    "effect": "ROOT",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Barbed Volley",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 73,
+  "code": "cannon_carrier",
+  "name": "Cannon Carrier",
+  "region": "The Dry Dock",
+  "level": 530,
+  "tier": 1,
+  "attack_range": 5,
+  "strike": "Boulder",
+  "tall": 282,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 110,
+    "y": 59,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Cannonball",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 120,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Grapeshot",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 74,
+  "code": "drowned_surgeon",
+  "name": "Drowned Surgeon",
+  "region": "Harpoon Wharf",
+  "level": 540,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Sword",
+  "tall": 245,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 141,
+    "y": 27,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Bone Saw",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "name": "Foul Medicine",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "POISON",
+    "effect_ms": 6000,
+    "effect_value": 22,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 75,
+  "code": "coral_hulk",
+  "name": "Coral Hulk",
+  "region": "Coral Breakwater",
+  "level": 550,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "RockPound",
+  "tall": 304,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 180,
+    "y": 43,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Reef Slam",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 120,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Coral Spikes",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 76,
+  "code": "siren_of_the_wreck",
+  "name": "Siren of the Wreck",
+  "region": "Siren Shoals",
+  "level": 560,
+  "tier": 1,
+  "attack_range": 5,
+  "strike": "Shock",
+  "tall": 249,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 65,
+    "y": 180,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Drowning Song",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   },
+   {
+    "name": "Siren's Call",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "ROOT",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 77,
+  "code": "anchor_knight",
+  "name": "Anchor Knight",
+  "region": "Officers' Quay",
+  "level": 570,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Axe",
+  "tall": 260,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 249,
+    "y": 109,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Anchor Cleave",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "name": "Dropped Anchor",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 78,
+  "code": "quartermaster_hook",
+  "name": "Quartermaster Hook",
+  "region": "Wreckers' Reach",
+  "level": 580,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Sword",
+  "tall": 245,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 217,
+    "y": 149,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Hook and Drag",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 120,
+    "effect": "ROOT",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Cutlass Fan",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 79,
+  "code": "first_mate_vance",
+  "name": "First Mate Vance",
+  "region": "Wreckers' Reach",
+  "level": 592,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Sword",
+  "tall": 256,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 176,
+    "y": 155,
+    "radius": 1,
+    "count": 1
+   },
+   {
+    "x": 229,
+    "y": 208,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Glowing Lunge",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 28,
+    "below_hp": 100
+   },
+   {
+    "name": "Crystal Burst",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 80,
+  "code": "customs_judge",
+  "name": "The Customs Judge",
+  "region": "Customs Quay",
+  "level": 530,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "ClubPound",
+  "tall": 332,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 70,
+    "y": 72,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Gavel Fall",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 130,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Chain of Locks",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 70,
+    "width": 18,
+    "cast_tiles": 6,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 150,
+    "effect": "ROOT",
+    "effect_ms": 2000,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Final Verdict",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 50,
+    "width": 0,
+    "cast_tiles": 4,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 220,
+    "effect": "SUNDER",
+    "effect_ms": 8000,
+    "effect_value": 40,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 81,
+  "code": "old_barnacle",
+  "name": "Old Barnacle",
+  "region": "The Dry Dock",
+  "level": 560,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "Claws",
+  "tall": 400,
+  "rig": "own",
+  "spots": [
+   {
+    "x": 150,
+    "y": 74,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Claw Crush",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 40,
+    "width": 90,
+    "cast_tiles": 4,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "name": "Lantern Burst",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 170,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "name": "Shell Quake",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 50,
+    "width": 0,
+    "cast_tiles": 4,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 200,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 82,
+  "code": "the_figurehead",
+  "name": "The Figurehead",
+  "region": "Wreckers' Reach",
+  "level": 580,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "Spear",
+  "tall": 405,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 161,
+    "y": 116,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Trident Thrust",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 70,
+    "width": 18,
+    "cast_tiles": 6,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "name": "Creeping Roots",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 150,
+    "effect": "ROOT",
+    "effect_ms": 2000,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Broadside",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 40,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 220,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 83,
+  "code": "captain_dreadtide",
+  "name": "Captain Dreadtide",
+  "region": "The Flagship",
+  "level": 600,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "Axe",
+  "tall": 422,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 190,
+    "y": 194,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Hand Cannon",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 190,
+    "effect": "NONE",
+    "effect_ms": 0,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Anchor Blade",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 40,
+    "width": 90,
+    "cast_tiles": 4,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 170,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "name": "The Tide That Never Came",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 50,
+    "width": 0,
+    "cast_tiles": 4,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 220,
+    "effect": "SLOW",
+    "effect_ms": 4000,
+    "effect_value": 45,
+    "below_hp": 50
+   }
+  ]
+ }
+]

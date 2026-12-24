@@ -1,0 +1,37 @@
+4. LEATHER STARTER SET (grade 0), "THE DOCK WRESTLER": WARRIOR, PICTURE 4 WEAPON
+
+Attach:  game/inspiring images/maps/set0grade/warrior/warrior 1 set.jpg
+             (your finished picture 1: colours and materials)
+         game/inspiring images/warrior/Gemini_Generated_Image_a25a167624f8bba0.jpeg
+             (only size, grip and the way it is held)
+Save as: warrior 4 weapon.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. One row and 3 columns with much space
+between the views. No person and no hands. From the second attached picture take only the size, the grip
+and the way the weapon is held, not its look. Take colours and materials from the first attached
+picture.
+
+OARBLADE, a one-handed wooden sword carved from an old ship's oar. Blade: broad, flat, light brown wood,
+about four times as long as the grip, slightly wider near the rounded tip, with a darker burnt cutting
+edge and two bands of rope wound round it. One crack is held together by three dull brass rivets. Guard:
+a short thick crossbar of dark wood tied on with leather. Grip: straight and round, wrapped in brown
+leather, with room for exactly one big fist. Pommel: a round wooden knob. The sword stands upright, tip
+up. Views: flat side, thin edge from the front, other flat side.
+
+Important: no metal blade, no shield, no chain, no cloth hanging down.
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the first attached picture:
+clean shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no
+flat low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark
+chestnut), cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and
+rivets. Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat
+and good looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

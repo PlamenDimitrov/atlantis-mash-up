@@ -1,0 +1,111 @@
+MAGE: STYX SET  (grade 2, THE UNDER-LABYRINTH, levels 100 to 200)
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: game/inspiring images/mage/mage set g1.jpeg
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a slim young woman with long wavy blonde hair and blue eyes. Same
+body, face and hair. Replace all the clothes with the new Styx set. Always keep: a thin circlet instead of a
+helmet, hair free, a short cape, a long skirt open at the front over dark leggings.
+
+The set:
+- Circlet: Thin dark bronze circlet with three small spikes and a green eye stone on the brow.
+- Armor (with cape): Oracle's dress top in dark grey with a bronze collar and light shoulder plates like
+folded wings; short cape with a maze border.
+- Gloves: Fingerless dark gloves with bronze snake bracelets.
+- Pants (with belt and long skirt): Bronze chain belt with an eye buckle, long dark grey skirt open at the
+front, green maze border, dark leggings.
+- Boots: Soft dark boots with bronze tips and ankle gears.
+
+Clothes stay close to the body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: nearly black bronze plates, polished bronze edges, dark grey cloth. Glow: pale ghost
+green, only in a few small places. Pattern: Greek key (maze) lines and a few big gears. Background: plain
+light grey (not green, because the set glows green), one colour, no floor, no shadow, no smoke, no sparks.
+Even light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names. No modern or automatic guns. An original
+design, not copied from any game.
+
+==============================================================================
+PICTURE 2: HELM, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 3 rows and 3 columns, with much space between the items. No person, no
+body, no skin: only the empty clothes, exactly as in the attached Styx picture.
+
+Row 1: Circlet: Thin dark bronze circlet with three small spikes and a green eye stone on the brow. Views:
+front, side, back.
+
+Row 2: Armor (with cape): Oracle's dress top in dark grey with a bronze collar and light shoulder plates like
+folded wings; short cape with a maze border. Views: front, side, back. It ends at the waist, without belt and
+skirt.
+
+Row 3: Gloves: Fingerless dark gloves with bronze snake bracelets. Views: back of the hand, side, palm. One
+pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: nearly black bronze plates, polished bronze edges, dark grey cloth. Glow: pale ghost
+green, only in a few small places. Pattern: Greek key (maze) lines and a few big gears. Background: plain
+light grey (not green, because the set glows green), one colour, no floor, no shadow, no smoke, no sparks.
+Even light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names. No modern or automatic guns. An original
+design, not copied from any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 2 rows and 3 columns, with much space between the items. No person, no
+body, no skin: only the empty clothes, exactly as in the attached Styx picture.
+
+Row 1: Pants (with belt and long skirt): Bronze chain belt with an eye buckle, long dark grey skirt open at
+the front, green maze border, dark leggings. Views: front, side, back. They end below the knee, without boots.
+
+Row 2: Boots: Soft dark boots with bronze tips and ankle gears. Views: front, side, back. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: nearly black bronze plates, polished bronze edges, dark grey cloth. Glow: pale ghost
+green, only in a few small places. Pattern: Greek key (maze) lines and a few big gears. Background: plain
+light grey (not green, because the set glows green), one colour, no floor, no shadow, no smoke, no sparks.
+Even light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names. No modern or automatic guns. An original
+design, not copied from any game.
+
+==============================================================================
+PICTURE 4: STAFF AND SMALL SHIELD
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/mage/weapon g1.jpeg (for size and grip)
+        blender/mage/shield-water/sheet.png (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 2 rows and 3 columns, with much space between the items. No person, no
+hands. Each item is complete and not cut off.
+
+Row 1: Styx Staff: dark bronze staff, on top a ferryman's lantern held by two snakes, a green ghost flame
+painted inside. One-handed staff with a straight thin shaft and one big clear shape on top. Views: front,
+side, back.
+
+Row 2: Styx Mirror: small oval bronze shield like a polished mirror with a Gorgon face, green eyes, snakes as
+the rim. Worn on the left forearm, smaller than the Warrior's shield. Views: front, side, back with two
+leather arm straps.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: nearly black bronze plates, polished bronze edges, dark grey cloth. Glow: pale ghost
+green, only in a few small places. Pattern: Greek key (maze) lines and a few big gears. Background: plain
+light grey (not green, because the set glows green), one colour, no floor, no shadow, no smoke, no sparks.
+Even light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names. No modern or automatic guns. An original
+design, not copied from any game.

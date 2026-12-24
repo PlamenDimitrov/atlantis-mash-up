@@ -1,8 +1,11 @@
 #include "GridMove.h"
 
+#include "MobSpells.h"
+
 #include "Components/SceneComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "LatentActions.h"
 
 namespace
@@ -36,7 +39,9 @@ namespace
 			}
 			if (GFrameCounter != StartFrame)    // the frame it started in is already counted in the rest it was given
 			{
-				Elapsed += Response.ElapsedTime();
+				// stunned or held, the player's hero stands still in the middle of its step and goes on afterwards
+				const APawn* Pawn = Cast<APawn>(Component->GetOwner());
+				if (!(Pawn && Pawn->IsLocallyControlled() && Pawn->IsPlayerControlled() && MobSpells::Held())) { Elapsed += Response.ElapsedTime(); }
 			}
 			Place();
 			if (Elapsed >= Duration)

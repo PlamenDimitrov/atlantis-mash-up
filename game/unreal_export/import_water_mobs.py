@@ -1,4 +1,4 @@
-"""Imports the 14 painted Water City monsters and, of the Under-Labyrinth, the two scarabs, Cerberon and the Gear Gorgon: model, texture and glow from blender/mobs/<name>/, their four clips from
+"""Imports the 14 painted Water City monsters and, of the Under-Labyrinth, the two scarabs, Cerberon and the Gear Gorgon, of Meridian the Clock Spider and the Midnight Bell: model, texture and glow from blender/mobs/<name>/, their four clips from
 game/characters/mobs/anims/water/ (build_water_mob_clips.py). Creates /Game/Characters/Mobs/<Name>/SKM_<Name>, AN_<Name>_<Clip>; each has its
 own skeleton. Run in the open editor, Play stopped. ONLY = {"kraken", ...} imports some."""
 import os
@@ -8,7 +8,7 @@ HERE = r"D:\Projects\atlantismashup\game\unreal_export"
 CLIPS = r"D:\Projects\atlantismashup\game\characters\mobs\anims\water"
 WATER = ("reef_piranha", "spikeback_puffer", "razor_barracuda", "lancer_swordfish", "venom_lionfish", "thornback_ray", "trench_moray",
          "ironshell_crab", "hammerhead_crusher", "storm_eel", "abyss_angler", "magma_gulper", "old_ironjaw", "kraken",
-         "labyrinth_scarab", "scarab_matriarch", "cerberon", "gear_gorgon")
+         "labyrinth_scarab", "scarab_matriarch", "cerberon", "gear_gorgon", "clock_spider", "midnight_bell", "salamander_queen", "lantern_ghost", "spider_bride", "river_dragon", "old_barnacle", "frost_serpent")
 land = {"__file__": os.path.join(HERE, "import_painted_mobs.py")}      # load(), paint() and the LOD helpers, without its import
 exec(open(land["__file__"], encoding="utf-8").read().split("\ndone = []")[0], land)
 E, editor, gear = land["E"], land["editor"], land["gear"]

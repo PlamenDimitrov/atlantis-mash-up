@@ -33,10 +33,14 @@ const q = {
   updateItem: db.prepare('UPDATE items SET hero_id = ?, name = ?, description = ?, dmg_min = ?, dmg_max = ?, options = ?, updated_at = ? WHERE id = ?'),
   deleteItem: db.prepare('DELETE FROM items WHERE id = ?'),
   skills: db.prepare(`SELECT s.*, h.name AS hero_name FROM skills s LEFT JOIN heroes h ON h.id = s.hero_id
-                      WHERE s.game_id = ? ORDER BY s.name COLLATE NOCASE`),
+                      WHERE s.game_id = ? ORDER BY s.unlock_level, s.tradeoff_choice, s.name COLLATE NOCASE`),
   skill: db.prepare('SELECT * FROM skills WHERE id = ?'),
-  insertSkill: db.prepare('INSERT INTO skills (game_id, hero_id, name, description, icon_url, source_url, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'),
-  updateSkill: db.prepare('UPDATE skills SET hero_id = ?, name = ?, description = ?, icon_url = ?, source_url = ?, updated_at = ? WHERE id = ?'),
+  insertSkill: db.prepare(`INSERT INTO skills
+    (game_id, hero_id, name, description, icon_url, source_url, unlock_level, skill_kind, role, tradeoff_choice, cooldown_sec, range_tiles, radius_tiles, max_rank, upgrade_cost, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+  updateSkill: db.prepare(`UPDATE skills
+    SET hero_id = ?, name = ?, description = ?, icon_url = ?, source_url = ?, unlock_level = ?, skill_kind = ?, role = ?, tradeoff_choice = ?, cooldown_sec = ?, range_tiles = ?, radius_tiles = ?, max_rank = ?, upgrade_cost = ?, updated_at = ?
+    WHERE id = ?`),
   deleteSkill: db.prepare('DELETE FROM skills WHERE id = ?'),
   types: db.prepare('SELECT * FROM type_entries WHERE game_id = ? ORDER BY group_name COLLATE NOCASE, name COLLATE NOCASE'),
   type: db.prepare('SELECT * FROM type_entries WHERE id = ?'),
@@ -65,7 +69,27 @@ const q = {
   talentConnection: db.prepare('SELECT * FROM talent_connections WHERE id = ?'),
   insertTalentConnection: db.prepare('INSERT INTO talent_connections (game_id, hero_class, from_node, to_node, updated_at) VALUES (?, ?, ?, ?, ?)'),
   deleteTalentConnection: db.prepare('DELETE FROM talent_connections WHERE id = ?'),
-  deleteTalentConnectionsFor: db.prepare('DELETE FROM talent_connections WHERE game_id = ? AND hero_class = ?')
+  deleteTalentConnectionsFor: db.prepare('DELETE FROM talent_connections WHERE game_id = ? AND hero_class = ?'),
+  sections: db.prepare('SELECT * FROM game_sections WHERE game_id = ? ORDER BY sort_order, id'),
+  section: db.prepare('SELECT * FROM game_sections WHERE id = ?'),
+  insertSection: db.prepare('INSERT INTO game_sections (game_id, category, title, status, summary, content, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
+  updateSection: db.prepare('UPDATE game_sections SET category = ?, title = ?, status = ?, summary = ?, content = ?, sort_order = ?, updated_at = ? WHERE id = ?'),
+  deleteSection: db.prepare('DELETE FROM game_sections WHERE id = ?'),
+  roadmap: db.prepare('SELECT * FROM roadmap_items WHERE game_id = ? ORDER BY phase_order, sort_order, id'),
+  roadmapItem: db.prepare('SELECT * FROM roadmap_items WHERE id = ?'),
+  insertRoadmap: db.prepare('INSERT INTO roadmap_items (game_id, phase, phase_order, title, description, done_when, status, steps, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+  updateRoadmap: db.prepare('UPDATE roadmap_items SET phase = ?, phase_order = ?, title = ?, description = ?, done_when = ?, status = ?, steps = ?, sort_order = ?, updated_at = ? WHERE id = ?'),
+  deleteRoadmap: db.prepare('DELETE FROM roadmap_items WHERE id = ?'),
+  todos: db.prepare("SELECT * FROM todo_items WHERE game_id = ? ORDER BY CASE status WHEN 'in-progress' THEN 0 WHEN 'new' THEN 1 WHEN 'decided' THEN 2 ELSE 3 END, CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, area COLLATE NOCASE, id"),
+  todo: db.prepare('SELECT * FROM todo_items WHERE id = ?'),
+  insertTodo: db.prepare('INSERT INTO todo_items (game_id, kind, area, title, details, priority, status, decision, source_doc, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+  updateTodo: db.prepare('UPDATE todo_items SET kind = ?, area = ?, title = ?, details = ?, priority = ?, status = ?, decision = ?, source_doc = ?, updated_at = ? WHERE id = ?'),
+  deleteTodo: db.prepare('DELETE FROM todo_items WHERE id = ?'),
+  events: db.prepare('SELECT * FROM game_events WHERE game_id = ? ORDER BY id'),
+  event: db.prepare('SELECT * FROM game_events WHERE id = ?'),
+  insertEvent: db.prepare('INSERT INTO game_events (game_id, name, schedule, players, status, description, ai_proposal, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
+  updateEvent: db.prepare('UPDATE game_events SET name = ?, schedule = ?, players = ?, status = ?, description = ?, ai_proposal = ?, updated_at = ? WHERE id = ?'),
+  deleteEvent: db.prepare('DELETE FROM game_events WHERE id = ?')
 };
 
 class Created {
@@ -144,7 +168,16 @@ function skillInput(b, gameId, errors) {
   // Missing fields stay undefined, so an edit from the form keeps the stored icon and source.
   const iconUrl = b.iconUrl === undefined ? undefined : text(b.iconUrl, 500, 'Icon URL', errors);
   const sourceUrl = b.sourceUrl === undefined ? undefined : text(b.sourceUrl, 500, 'Source URL', errors);
-  return { name, description, heroId, iconUrl, sourceUrl };
+  const unlockLevel = whole(b.unlockLevel ?? 1, 'Unlock level', errors, 1, 9999);
+  const skillKind = text(b.skillKind ?? 'active', 24, 'Kind', errors) || 'active';
+  const role = text(b.role ?? 'offensive', 32, 'Role', errors) || 'offensive';
+  const tradeoffChoice = text(b.tradeoffChoice ?? '', 24, 'Tradeoff', errors);
+  const cooldownSec = Number.isFinite(Number(b.cooldownSec)) && Number(b.cooldownSec) >= 0 ? Number(b.cooldownSec) : 0;
+  const rangeTiles = Number.isFinite(Number(b.rangeTiles)) && Number(b.rangeTiles) >= 0 ? Number(b.rangeTiles) : 0;
+  const radiusTiles = Number.isFinite(Number(b.radiusTiles)) && Number(b.radiusTiles) >= 0 ? Number(b.radiusTiles) : 0;
+  const maxRank = whole(b.maxRank ?? 10, 'Max rank', errors, 1, 100);
+  const upgradeCost = text(b.upgradeCost ?? '', 240, 'Upgrade cost', errors);
+  return { name, description, heroId, iconUrl, sourceUrl, unlockLevel, skillKind, role, tradeoffChoice, cooldownSec, rangeTiles, radiusTiles, maxRank, upgradeCost };
 }
 
 function typeInput(b, errors) {
@@ -202,16 +235,85 @@ function talentConnectionInput(b, errors) {
   return { fromNode, toNode };
 }
 
+function sectionInput(b, errors) {
+  const category = text(b.category, 80, 'Category', errors) || 'General';
+  const title = text(b.title, 160, 'Title', errors, true);
+  const status = text(b.status, 20, 'Status', errors) || 'planned';
+  if (!['built', 'in-progress', 'planned', 'decided'].includes(status)) errors.push('Status must be built, in-progress, planned, or decided.');
+  const summary = text(b.summary, 2000, 'Summary', errors);
+  let content = [];
+  if (Array.isArray(b.content)) content = b.content;
+  else if (typeof b.content === 'string' && b.content.trim()) {
+    try { content = JSON.parse(b.content); } catch { content = b.content.split('\n').map(x => x.trim()).filter(Boolean); }
+  }
+  const sortOrder = whole(b.sortOrder ?? 0, 'Sort order', errors, 0, 10000);
+  return { category, title, status, summary, content: JSON.stringify(content), sortOrder };
+}
+
+function roadmapInput(b, errors) {
+  const phase = text(b.phase, 120, 'Phase', errors, true);
+  const phaseOrder = whole(b.phaseOrder ?? 0, 'Phase order', errors, 0, 1000);
+  const title = text(b.title, 160, 'Title', errors, true);
+  const description = text(b.description, 4000, 'Description', errors);
+  const doneWhen = text(b.doneWhen, 1000, 'Done when', errors);
+  const status = text(b.status, 20, 'Status', errors) || 'planned';
+  if (!['done', 'in-progress', 'planned'].includes(status)) errors.push('Status must be done, in-progress, or planned.');
+  let steps = [];
+  if (Array.isArray(b.steps)) {
+    steps = b.steps.map(s => ({ text: String(s?.text ?? '').trim(), done: !!s?.done, note: s?.note ? String(s.note).trim() : '' })).filter(s => s.text);
+  }
+  const sortOrder = whole(b.sortOrder ?? 0, 'Sort order', errors, 0, 10000);
+  return { phase, phaseOrder, title, description, doneWhen, status, steps: JSON.stringify(steps), sortOrder };
+}
+
+function todoInput(b, errors) {
+  const kind = text(b.kind, 20, 'Kind', errors) || 'todo';
+  if (!['todo', 'question', 'bug'].includes(kind)) errors.push('Kind must be todo, question, or bug.');
+  const area = text(b.area, 80, 'Area', errors) || 'General';
+  const title = text(b.title, 200, 'Title', errors, true);
+  const details = text(b.details, 4000, 'Details', errors);
+  const priority = text(b.priority, 20, 'Priority', errors) || 'medium';
+  if (!['high', 'medium', 'low'].includes(priority)) errors.push('Priority must be high, medium, or low.');
+  const status = text(b.status, 20, 'Status', errors) || 'new';
+  if (!['new', 'in-progress', 'decided', 'done'].includes(status)) errors.push('Status must be new, in-progress, decided, or done.');
+  const decision = text(b.decision, 2000, 'Decision', errors);
+  const sourceDoc = text(b.sourceDoc, 200, 'Source doc', errors);
+  return { kind, area, title, details, priority, status, decision, sourceDoc };
+}
+
+function eventInput(b, errors) {
+  const name = text(b.name, 140, 'Name', errors, true);
+  const schedule = text(b.schedule, 160, 'Schedule', errors);
+  const players = text(b.players, 120, 'Players', errors);
+  const status = text(b.status, 24, 'Status', errors) || 'to-be-discussed';
+  if (!['to-be-discussed', 'planned', 'in-progress', 'built'].includes(status)) errors.push('Status must be to-be-discussed, planned, in-progress, or built.');
+  const description = text(b.description, 8000, 'Description', errors);
+  const aiProposal = text(b.aiProposal, 8000, 'AI Proposal', errors);
+  return { name, schedule, players, status, description, aiProposal };
+}
+
 // ---- row to API shape ----
+const safeJson = (s, fallback) => { try { return JSON.parse(s); } catch { return fallback; } };
 const gameOut = r => ({ id: r.id, name: r.name, link: r.link, platforms: JSON.parse(r.platforms), releaseYear: r.release_year, status: r.status, notes: r.notes, lastUpdated: r.updated_at });
 const heroOut = r => ({ id: r.id, gameId: r.game_id, name: r.name, heroClass: r.hero_class, description: r.description, primaryAttribute: r.primary_attribute, lastUpdated: r.updated_at });
 const itemOut = r => ({ id: r.id, gameId: r.game_id, heroId: r.hero_id, heroName: r.hero_name ?? null, name: r.name, description: r.description, dmgMin: r.dmg_min, dmgMax: r.dmg_max, options: r.options, lastUpdated: r.updated_at });
-const skillOut = r => ({ id: r.id, gameId: r.game_id, heroId: r.hero_id, heroName: r.hero_name ?? null, name: r.name, description: r.description, iconUrl: r.icon_url ?? '', sourceUrl: r.source_url ?? '', lastUpdated: r.updated_at });
+const skillOut = r => ({
+  id: r.id, gameId: r.game_id, heroId: r.hero_id, heroName: r.hero_name ?? null, name: r.name,
+  description: r.description, iconUrl: r.icon_url ?? '', sourceUrl: r.source_url ?? '',
+  unlockLevel: r.unlock_level ?? 1, skillKind: r.skill_kind ?? 'active', role: r.role ?? 'offensive',
+  tradeoffChoice: r.tradeoff_choice ?? '', cooldownSec: r.cooldown_sec ?? 0,
+  rangeTiles: r.range_tiles ?? 0, radiusTiles: r.radius_tiles ?? 0,
+  maxRank: r.max_rank ?? 10, upgradeCost: r.upgrade_cost ?? '', lastUpdated: r.updated_at
+});
 const typeOut = r => ({ id: r.id, gameId: r.game_id, group: r.group_name, name: r.name, description: r.description, lastUpdated: r.updated_at });
 const pvpOut = r => ({ id: r.id, gameId: r.game_id, name: r.name, whoCanAttack: r.who_can_attack, description: r.description, source: r.source, lastUpdated: r.updated_at });
 const statProgressOut = r => ({ id: r.id, gameId: r.game_id, heroId: r.hero_id, heroClass: r.hero_class, level: r.level, statName: r.stat_name, statValue: r.stat_value, lastUpdated: r.updated_at });
 const talentNodeOut = r => ({ id: r.id, gameId: r.game_id, heroClass: r.hero_class, nodeId: r.node_id, name: r.name, description: r.description, x: r.x, y: r.y, type: r.type, statModifiers: JSON.parse(r.stat_modifiers || '[]'), isStarting: !!r.is_starting, lastUpdated: r.updated_at });
 const talentConnectionOut = r => ({ id: r.id, gameId: r.game_id, heroClass: r.hero_class, fromNode: r.from_node, toNode: r.to_node, lastUpdated: r.updated_at });
+const sectionOut = r => ({ id: r.id, gameId: r.game_id, category: r.category, title: r.title, status: r.status, summary: r.summary, content: safeJson(r.content, []), sortOrder: r.sort_order, lastUpdated: r.updated_at });
+const roadmapOut = r => ({ id: r.id, gameId: r.game_id, phase: r.phase, phaseOrder: r.phase_order, title: r.title, description: r.description, doneWhen: r.done_when, status: r.status, steps: safeJson(r.steps, []), sortOrder: r.sort_order, lastUpdated: r.updated_at });
+const todoOut = r => ({ id: r.id, gameId: r.game_id, kind: r.kind, area: r.area, title: r.title, details: r.details, priority: r.priority, status: r.status, decision: r.decision, sourceDoc: r.source_doc, lastUpdated: r.updated_at });
+const eventOut = r => ({ id: r.id, gameId: r.game_id, name: r.name, schedule: r.schedule, players: r.players, status: r.status, description: r.description, aiProposal: r.ai_proposal, lastUpdated: r.updated_at });
 
 function mustGame(id) {
   const g = q.game.get(id);
@@ -284,13 +386,25 @@ function api(method, parts, body) {
         q.insertItem.run(newId, i.hero_id === null ? null : heroMap.get(i.hero_id) ?? null, i.name, i.description, i.dmg_min, i.dmg_max, i.options, now);
       }
       for (const s of q.skills.all(id)) {
-        q.insertSkill.run(newId, s.hero_id === null ? null : heroMap.get(s.hero_id) ?? null, s.name, s.description, s.icon_url, s.source_url, now);
+        q.insertSkill.run(newId, s.hero_id === null ? null : heroMap.get(s.hero_id) ?? null, s.name, s.description, s.icon_url, s.source_url, s.unlock_level ?? 1, s.skill_kind ?? 'active', s.role ?? 'offensive', s.tradeoff_choice ?? '', s.cooldown_sec ?? 0, s.range_tiles ?? 0, s.radius_tiles ?? 0, s.max_rank ?? 10, s.upgrade_cost ?? '', now);
       }
       for (const t of q.types.all(id)) {
         q.insertType.run(newId, t.group_name, t.name, t.description, now);
       }
       for (const m of q.pvpModes.all(id)) {
         q.insertPvpMode.run(newId, m.name, m.who_can_attack, m.description, m.source, now);
+      }
+      for (const s of q.sections.all(id)) {
+        q.insertSection.run(newId, s.category, s.title, s.status, s.summary, s.content, s.sort_order, now);
+      }
+      for (const rm of q.roadmap.all(id)) {
+        q.insertRoadmap.run(newId, rm.phase, rm.phase_order, rm.title, rm.description, rm.done_when, rm.status, rm.steps, rm.sort_order, now);
+      }
+      for (const td of q.todos.all(id)) {
+        q.insertTodo.run(newId, td.kind, td.area, td.title, td.details, td.priority, td.status, td.decision, td.source_doc, now);
+      }
+      for (const ev of q.events.all(id)) {
+        q.insertEvent.run(newId, ev.name, ev.schedule, ev.players, ev.status, ev.description, ev.ai_proposal, now);
       }
       db.exec('COMMIT');
       return new Created(gameOut(q.game.get(newId)));
@@ -309,6 +423,120 @@ function api(method, parts, body) {
       return gameOut(q.game.get(id));
     }
     if (method === 'DELETE') { mustGame(id); q.deleteGame.run(id); return null; }
+  }
+
+  if (kind === 'games' && sub === 'summary' && method === 'GET') {
+    mustGame(id);
+    const count = tbl => db.prepare(`SELECT COUNT(*) AS n FROM ${tbl} WHERE game_id = ?`).get(id).n;
+    const roadmapRows = q.roadmap.all(id);
+    let stepsTotal = 0, stepsDone = 0;
+    for (const r of roadmapRows) {
+      for (const s of safeJson(r.steps, [])) { stepsTotal++; if (s.done) stepsDone++; }
+    }
+    const todos = q.todos.all(id);
+    const isActive = t => t.status === 'new' || t.status === 'in-progress';
+    return {
+      heroes: count('heroes'),
+      items: count('items'),
+      skills: count('skills'),
+      types: count('type_entries'),
+      pvpModes: count('pvp_modes'),
+      statProgress: count('stat_progress'),
+      talentNodes: count('talent_nodes'),
+      sections: count('game_sections'),
+      roadmapTotal: roadmapRows.length,
+      roadmapDone: roadmapRows.filter(r => r.status === 'done').length,
+      stepsTotal,
+      stepsDone,
+      todosOpen: todos.filter(isActive).length,
+      todosDone: todos.filter(t => !isActive(t)).length,
+      questionsOpen: todos.filter(t => t.kind === 'question' && isActive(t)).length,
+      bugsOpen: todos.filter(t => t.kind === 'bug' && isActive(t)).length
+    };
+  }
+
+  if (kind === 'games' && sub === 'sections') {
+    mustGame(id);
+    if (method === 'GET') return q.sections.all(id).map(sectionOut);
+    if (method === 'POST') {
+      const errors = [], v = sectionInput(body, errors); invalid(errors);
+      const r = q.insertSection.run(id, v.category, v.title, v.status, v.summary, v.content, v.sortOrder, nowIso());
+      return new Created(sectionOut(q.section.get(Number(r.lastInsertRowid))));
+    }
+  }
+
+  if (kind === 'sections' && sub === undefined) {
+    const entry = mustRow(q.section, id, 'Section');
+    if (method === 'GET') return sectionOut(entry);
+    if (method === 'PUT') {
+      const errors = [], v = sectionInput(body, errors); invalid(errors);
+      q.updateSection.run(v.category, v.title, v.status, v.summary, v.content, v.sortOrder, nowIso(), id);
+      return sectionOut(q.section.get(id));
+    }
+    if (method === 'DELETE') { q.deleteSection.run(id); return null; }
+  }
+
+  if (kind === 'games' && sub === 'roadmap') {
+    mustGame(id);
+    if (method === 'GET') return q.roadmap.all(id).map(roadmapOut);
+    if (method === 'POST') {
+      const errors = [], v = roadmapInput(body, errors); invalid(errors);
+      const r = q.insertRoadmap.run(id, v.phase, v.phaseOrder, v.title, v.description, v.doneWhen, v.status, v.steps, v.sortOrder, nowIso());
+      return new Created(roadmapOut(q.roadmapItem.get(Number(r.lastInsertRowid))));
+    }
+  }
+
+  if (kind === 'roadmap' && sub === undefined) {
+    const entry = mustRow(q.roadmapItem, id, 'Roadmap item');
+    if (method === 'GET') return roadmapOut(entry);
+    if (method === 'PUT') {
+      const errors = [], v = roadmapInput(body, errors); invalid(errors);
+      q.updateRoadmap.run(v.phase, v.phaseOrder, v.title, v.description, v.doneWhen, v.status, v.steps, v.sortOrder, nowIso(), id);
+      return roadmapOut(q.roadmapItem.get(id));
+    }
+    if (method === 'DELETE') { q.deleteRoadmap.run(id); return null; }
+  }
+
+  if (kind === 'games' && sub === 'todos') {
+    mustGame(id);
+    if (method === 'GET') return q.todos.all(id).map(todoOut);
+    if (method === 'POST') {
+      const errors = [], v = todoInput(body, errors); invalid(errors);
+      const r = q.insertTodo.run(id, v.kind, v.area, v.title, v.details, v.priority, v.status, v.decision, v.sourceDoc, nowIso());
+      return new Created(todoOut(q.todo.get(Number(r.lastInsertRowid))));
+    }
+  }
+
+  if (kind === 'todos' && sub === undefined) {
+    const entry = mustRow(q.todo, id, 'TODO item');
+    if (method === 'GET') return todoOut(entry);
+    if (method === 'PUT') {
+      const errors = [], v = todoInput(body, errors); invalid(errors);
+      q.updateTodo.run(v.kind, v.area, v.title, v.details, v.priority, v.status, v.decision, v.sourceDoc, nowIso(), id);
+      return todoOut(q.todo.get(id));
+    }
+    if (method === 'DELETE') { q.deleteTodo.run(id); return null; }
+  }
+
+  if (kind === 'games' && sub === 'events') {
+    mustGame(id);
+    if (method === 'GET') return q.events.all(id).map(eventOut);
+    if (method === 'POST') {
+      const errors = [], v = eventInput(body, errors); invalid(errors);
+      const r = q.insertEvent.run(id, v.name, v.schedule, v.players, v.status, v.description, v.aiProposal, nowIso());
+      return new Created(eventOut(q.event.get(Number(r.lastInsertRowid))));
+    }
+  }
+
+  if (kind === 'events' && sub === undefined) {
+    const entry = mustRow(q.event, id, 'Event');
+    if (method === 'GET') return eventOut(entry);
+    if (method === 'PUT') {
+      const errors = [], v = eventInput(body, errors); invalid(errors);
+      q.updateEvent.run(v.name, v.schedule, v.players, v.status, v.description, v.aiProposal, nowIso(), id);
+      return eventOut(q.event.get(id));
+    }
+    if (method === 'DELETE') { q.deleteEvent.run(id); return null; }
   }
 
   if (kind === 'games' && sub === 'heroes') {
@@ -340,7 +568,7 @@ function api(method, parts, body) {
     if (method === 'GET') return q.skills.all(id).map(skillOut);
     if (method === 'POST') {
       const errors = [], v = skillInput(body, id, errors); invalid(errors);
-      const r = q.insertSkill.run(id, v.heroId, v.name, v.description, v.iconUrl ?? '', v.sourceUrl ?? '', nowIso());
+      const r = q.insertSkill.run(id, v.heroId, v.name, v.description, v.iconUrl ?? '', v.sourceUrl ?? '', v.unlockLevel, v.skillKind, v.role, v.tradeoffChoice, v.cooldownSec, v.rangeTiles, v.radiusTiles, v.maxRank, v.upgradeCost, nowIso());
       return new Created(skillOut(q.skills.all(id).find(x => x.id === Number(r.lastInsertRowid))));
     }
   }
@@ -428,7 +656,7 @@ function api(method, parts, body) {
     const skill = mustRow(q.skill, id, 'Skill');
     if (method === 'PUT') {
       const errors = [], v = skillInput(body, skill.game_id, errors); invalid(errors);
-      q.updateSkill.run(v.heroId, v.name, v.description, v.iconUrl ?? skill.icon_url, v.sourceUrl ?? skill.source_url, nowIso(), id);
+      q.updateSkill.run(v.heroId, v.name, v.description, v.iconUrl ?? skill.icon_url, v.sourceUrl ?? skill.source_url, v.unlockLevel, v.skillKind, v.role, v.tradeoffChoice, v.cooldownSec, v.rangeTiles, v.radiusTiles, v.maxRank, v.upgradeCost, nowIso(), id);
       return skillOut(q.skills.all(skill.game_id).find(x => x.id === id));
     }
     if (method === 'DELETE') { q.deleteSkill.run(id); return null; }

@@ -1,0 +1,286 @@
+{
+ "rooms": [
+  {
+   "area": "Toy Quarter",
+   "what": "Wind-Up Soldier",
+   "level": 610,
+   "tier": 0,
+   "count": 7,
+   "at": [
+    76,
+    38
+   ]
+  },
+  {
+   "area": "Toy Quarter",
+   "what": "Toy General",
+   "level": 615,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    128,
+    24
+   ]
+  },
+  {
+   "area": "Brass Sewers",
+   "what": "Gear Rat",
+   "level": 625,
+   "tier": 0,
+   "count": 7,
+   "at": [
+    180,
+    38
+   ]
+  },
+  {
+   "area": "Brass Sewers",
+   "what": "Clock Spider",
+   "level": 630,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    218,
+    76
+   ]
+  },
+  {
+   "area": "Foggy Row",
+   "what": "Lamplighter",
+   "level": 640,
+   "tier": 0,
+   "count": 7,
+   "at": [
+    232,
+    128
+   ]
+  },
+  {
+   "area": "Foggy Row",
+   "what": "The Organ Player",
+   "level": 645,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    218,
+    180
+   ]
+  },
+  {
+   "area": "Foggy Row",
+   "what": "Iron Coachman",
+   "level": 655,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    180,
+    218
+   ]
+  },
+  {
+   "area": "Music Hall",
+   "what": "Porcelain Dancer",
+   "level": 655,
+   "tier": 0,
+   "count": 7,
+   "at": [
+    128,
+    232
+   ]
+  },
+  {
+   "area": "Music Hall",
+   "what": "Glass Alchemist",
+   "level": 665,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    76,
+    218
+   ]
+  },
+  {
+   "area": "Chimney Works",
+   "what": "Chimney Stalker",
+   "level": 670,
+   "tier": 0,
+   "count": 7,
+   "at": [
+    38,
+    180
+   ]
+  },
+  {
+   "area": "Chimney Works",
+   "what": "Pendulum Executioner",
+   "level": 675,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    24,
+    128
+   ]
+  },
+  {
+   "area": "Chimney Works",
+   "what": "quiet",
+   "level": 0,
+   "tier": -1,
+   "count": 0,
+   "at": [
+    38,
+    76
+   ]
+  },
+  {
+   "area": "The Dial",
+   "what": "Brass Constable",
+   "level": 685,
+   "tier": 0,
+   "count": 10,
+   "at": [
+    79,
+    100
+   ]
+  },
+  {
+   "area": "The Dial",
+   "what": "Twin Duellists",
+   "level": 685,
+   "tier": 1,
+   "count": 2,
+   "at": [
+    128,
+    71
+   ]
+  },
+  {
+   "area": "The Dial",
+   "what": "Brass Constable",
+   "level": 685,
+   "tier": 0,
+   "count": 10,
+   "at": [
+    177,
+    100
+   ]
+  },
+  {
+   "area": "The Dial",
+   "what": "Tower Guard",
+   "level": 695,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    177,
+    156
+   ]
+  },
+  {
+   "area": "The Dial",
+   "what": "Brass Constable",
+   "level": 685,
+   "tier": 0,
+   "count": 10,
+   "at": [
+    128,
+    185
+   ]
+  },
+  {
+   "area": "The Dial",
+   "what": "Tower Guard",
+   "level": 695,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    79,
+    157
+   ]
+  },
+  {
+   "area": "Brass Sewers",
+   "what": "The Puppet Mistress",
+   "level": 630,
+   "tier": 2,
+   "count": 1,
+   "at": [
+    231,
+    25
+   ]
+  },
+  {
+   "area": "Foggy Row",
+   "what": "The Midnight Bell",
+   "level": 660,
+   "tier": 2,
+   "count": 1,
+   "at": [
+    231,
+    231
+   ]
+  },
+  {
+   "area": "Chimney Works",
+   "what": "The Other Hero",
+   "level": 680,
+   "tier": 2,
+   "count": 1,
+   "at": [
+    25,
+    231
+   ]
+  },
+  {
+   "area": "The Dial",
+   "what": "The Clockmaker",
+   "level": 700,
+   "tier": 2,
+   "count": 1,
+   "at": [
+    128,
+    128
+   ]
+  }
+ ],
+ "station": [
+  25,
+  25
+ ],
+ "streets": [
+  [
+   "station",
+   "o11"
+  ],
+  [
+   "ne",
+   "o2"
+  ],
+  [
+   "se",
+   "o5"
+  ],
+  [
+   "sw",
+   "o8"
+  ],
+  [
+   "o10",
+   "i10"
+  ],
+  [
+   "i8",
+   "mid"
+  ]
+ ],
+ "tunnels": [
+  [
+   "station",
+   "o10"
+  ],
+  [
+   "o4",
+   "i4"
+  ]
+ ]
+}

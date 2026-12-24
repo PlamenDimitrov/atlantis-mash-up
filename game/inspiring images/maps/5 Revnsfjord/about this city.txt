@@ -1,0 +1,50 @@
+RAVNSFJORD  ("Raven's Fjord")  (levels 300 to 400)
+
+WHAT OUR GAME IS ABOUT
+The giant bronze clock of Atlantis broke and each piece fell into a different century. The heroes travel from age to age, beat what guards each piece and rebuild the clock.
+
+STORY OF THIS CITY
+The frozen fjords of the Vikings. The clock piece fell into the ice and the winter never ended. A great serpent sleeps round the piece, and Jarl Ragnar and his men swore to guard it. Ravens carry every stranger's name to him.
+
+LOOK
+Snow, dark pine wood, longships caught in ice, rune stones that glow light blue. Fur, iron, leather and ice.
+
+HOW MANY WE NEED (same setup as The Under-Labyrinth)
+  6 mobs     stand in groups of 6 to 7, 24 groups on the map: simple shapes, easy to tell apart from far above
+  8 elites   4 of each on the map: clearly bigger and richer than the mobs
+  4 bosses   1 of each: the biggest, with a shape nobody else has; the last one guards the clock piece
+
+[x] picture ready    [ ] picture needed    (names, levels and looks marked [ ] are proposals, free to change)
+
+MOBS  (6 of 6 pictures ready)
+  [x] 310  Ice Wolf: white wolf with icicles in its fur
+  [x] 320  Fjord Reaver: Viking with two axes
+  [x] 335  Frozen Oarsman: dead rower, half inside the ice, with a broken oar
+  [x] 350  Raven Shaman: bird skull mask, feather cloak and staff (ranged)
+  [x] 365  Shield Maiden: warrior woman with a round shield and a spear
+  [x] 380  Frost Troll: big blue troll with an ice club
+
+ELITES  (8 of 8 pictures ready)
+  [x] 315  Alpha Direwolf: giant scarred wolf with rune marks
+  [x] 330  Berserker Bjorn: bare-chested giant in a bear skin, two-handed axe
+  [x] 345  Rune Carver: old smith with a glowing hammer and a stone on his back
+  [x] 360  Draugr Captain: undead captain in rusty chain armor
+  [x] 370  Raven Mother: tall witch with black wings (ranged)
+  [x] 380  Ice Bear: polar bear in iron armor
+  [x] 390  Mammoth Rider: small fighter on a young mammoth
+  [x] 395  Hearth Guard: the Jarl's own guard, full armor and tower shield
+
+BOSSES  (4 of 4 pictures ready)
+  [x] 330  Hel's Ferrywoman: half living, half dead, with a ship lantern
+  [x] 360  The Frost Giant: giant of ice and rock with a beard of icicles
+  [x] 380  Jarl Ragnar: Viking lord with an ice sword and a round shield
+  [x] 400  Frost Serpent: LAST BOSS: huge snake of ice, coiled round the clock piece, its head high above the heroes
+
+NOTE
+Fjord Reaver, Raven Shaman, Frost Troll and Jarl Ragnar are in "7 port mercy/port mercy mobs 2.webp", the other 14 in this folder.
+
+FOR EVERY PICTURE
+- Front, side and back view of the SAME character: same clothes, same weapon, same colours.
+- Whole body, standing straight, plain background, weapon fully visible.
+- The game is seen from above on a phone: big clear shapes, few tiny details.
+- No modern guns, no text on the body, nothing copied from another game.

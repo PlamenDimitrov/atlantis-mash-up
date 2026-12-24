@@ -1,0 +1,926 @@
+[
+ {
+  "id": 120,
+  "code": "ashigaru_gunner",
+  "name": "Ashigaru Gunner",
+  "region": "Lantern Village",
+  "level": 410,
+  "tier": 0,
+  "attack_range": 5,
+  "strike": "Boulder",
+  "tall": 208,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 25,
+    "y": 76,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "name": "Matchlock Volley",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 50,
+    "width": 12,
+    "cast_tiles": 4,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BLEED",
+    "effect_ms": 4000,
+    "effect_value": 20,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 121,
+  "code": "lantern_ghost",
+  "name": "Lantern Ghost",
+  "region": "Lantern Village",
+  "level": 425,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "FireBite",
+  "tall": 199,
+  "rig": "own",
+  "spots": [
+   {
+    "x": 72,
+    "y": 68,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "name": "Tongue Lash",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 50,
+    "width": 12,
+    "cast_tiles": 4,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 122,
+  "code": "ronin",
+  "name": "Ronin",
+  "region": "Old Battlefield",
+  "level": 440,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "Sword",
+  "tall": 190,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 179,
+    "y": 21,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "name": "Drawing Cut",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 25,
+    "width": 90,
+    "cast_tiles": 2,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BLEED",
+    "effect_ms": 4000,
+    "effect_value": 20,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 123,
+  "code": "kitsune_inquisitor",
+  "name": "Kitsune Inquisitor",
+  "region": "Rice Terraces",
+  "level": 450,
+  "tier": 0,
+  "attack_range": 5,
+  "strike": "Shock",
+  "tall": 203,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 185,
+    "y": 64,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "name": "Paper Seal",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 18,
+    "width": 0,
+    "cast_tiles": 5,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 110,
+    "effect": "ROOT",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 124,
+  "code": "kappa",
+  "name": "Kappa",
+  "region": "Rice Terraces",
+  "level": 465,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "Spear",
+  "tall": 174,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 127,
+    "y": 75,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "name": "River Pull",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 18,
+    "width": 0,
+    "cast_tiles": 5,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 125,
+  "code": "steam_oni",
+  "name": "Steam Oni",
+  "region": "Gun Foundry",
+  "level": 480,
+  "tier": 0,
+  "attack_range": 2,
+  "strike": "ClubPound",
+  "tall": 241,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 71,
+    "y": 223,
+    "radius": 7,
+    "count": 10
+   },
+   {
+    "x": 176,
+    "y": 121,
+    "radius": 7,
+    "count": 10
+   },
+   {
+    "x": 223,
+    "y": 107,
+    "radius": 7,
+    "count": 10
+   }
+  ],
+  "spells": [
+   {
+    "name": "Boiler Burst",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 1,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BURN",
+    "effect_ms": 4000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 126,
+  "code": "matchlock_captain",
+  "name": "Matchlock Captain",
+  "region": "Lantern Village",
+  "level": 415,
+  "tier": 1,
+  "attack_range": 5,
+  "strike": "Boulder",
+  "tall": 270,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 77,
+    "y": 22,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Double Shot",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "name": "Fire Order",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 28,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 127,
+  "code": "tengu_swordmaster",
+  "name": "Tengu Swordmaster",
+  "region": "Temple Hill",
+  "level": 430,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Sword",
+  "tall": 240,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 19,
+    "y": 121,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Twin Blades",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "name": "Wing Gust",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 128,
+  "code": "spider_bride",
+  "name": "Spider Bride",
+  "region": "Bamboo Grove",
+  "level": 445,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Claws",
+  "tall": 274,
+  "rig": "own",
+  "spots": [
+   {
+    "x": 72,
+    "y": 117,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Silk Snare",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 120,
+    "effect": "ROOT",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Golden Needles",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "POISON",
+    "effect_ms": 6000,
+    "effect_value": 22,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 129,
+  "code": "bell_monk",
+  "name": "Bell Monk",
+  "region": "Temple Hill",
+  "level": 455,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "ClubPound",
+  "tall": 270,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 36,
+    "y": 173,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Bell Swing",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "name": "Temple Toll",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 130,
+  "code": "nine_tail_fox",
+  "name": "Nine-Tail Fox",
+  "region": "Rice Terraces",
+  "level": 465,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "FireBite",
+  "tall": 295,
+  "rig": "quadruped",
+  "spots": [
+   {
+    "x": 233,
+    "y": 29,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Fox Fire",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 28,
+    "below_hp": 100
+   },
+   {
+    "name": "Nine Tails",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 131,
+  "code": "bamboo_shinobi",
+  "name": "Bamboo Shinobi",
+  "region": "Bamboo Grove",
+  "level": 475,
+  "tier": 1,
+  "attack_range": 1,
+  "strike": "Axe",
+  "tall": 220,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 82,
+    "y": 160,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Chain and Weight",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 120,
+    "effect": "ROOT",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Sickle Cut",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "POISON",
+    "effect_ms": 6000,
+    "effect_value": 22,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 132,
+  "code": "clockwork_samurai",
+  "name": "Clockwork Samurai",
+  "region": "Gun Foundry",
+  "level": 485,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Spear",
+  "tall": 280,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 159,
+    "y": 165,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Long Blade Sweep",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "name": "Spring Thrust",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 30,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 133,
+  "code": "thunder_drummer",
+  "name": "Thunder Drummer",
+  "region": "Shogun's Castle",
+  "level": 495,
+  "tier": 1,
+  "attack_range": 5,
+  "strike": "Shock",
+  "tall": 260,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 227,
+    "y": 164,
+    "radius": 1,
+    "count": 1
+   },
+   {
+    "x": 164,
+    "y": 227,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Thunder Beat",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 120,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Rolling Storm",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 134,
+  "code": "bone_giant",
+  "name": "The Bone Giant",
+  "region": "Old Battlefield",
+  "level": 430,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "Sword",
+  "tall": 495,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 126,
+    "y": 26,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Rusted Cleave",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 40,
+    "width": 90,
+    "cast_tiles": 4,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "name": "Grave Stomp",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 35,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 150,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Host of the Fallen",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 40,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 220,
+    "effect": "SUNDER",
+    "effect_ms": 8000,
+    "effect_value": 40,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 135,
+  "code": "river_dragon",
+  "name": "River Dragon",
+  "region": "Rice Terraces",
+  "level": 460,
+  "tier": 2,
+  "attack_range": 5,
+  "strike": "WaterJet",
+  "tall": 339,
+  "rig": "own",
+  "spots": [
+   {
+    "x": 124,
+    "y": 122,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "River Jet",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 70,
+    "width": 18,
+    "cast_tiles": 6,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "SLOW",
+    "effect_ms": 4000,
+    "effect_value": 45,
+    "below_hp": 100
+   },
+   {
+    "name": "Tail Sweep",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 35,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 150,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "Flood Tide",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 50,
+    "width": 0,
+    "cast_tiles": 4,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 200,
+    "effect": "ROOT",
+    "effect_ms": 2000,
+    "effect_value": 0,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 136,
+  "code": "lady_of_the_red_moon",
+  "name": "Lady of the Red Moon",
+  "region": "Moon Garden",
+  "level": 480,
+  "tier": 2,
+  "attack_range": 5,
+  "strike": "Shock",
+  "tall": 335,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 24,
+    "y": 230,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "War Fan",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 40,
+    "width": 90,
+    "cast_tiles": 4,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "name": "Moonfire Seal",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 170,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "name": "Red Eclipse",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 50,
+    "width": 0,
+    "cast_tiles": 4,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 200,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 137,
+  "code": "demon_shogun",
+  "name": "The Demon Shogun",
+  "region": "Shogun's Castle",
+  "level": 500,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "Axe",
+  "tall": 442,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 221,
+    "y": 221,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "name": "Burning Blade",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 40,
+    "width": 90,
+    "cast_tiles": 4,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "name": "Splitting Strike",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 70,
+    "width": 18,
+    "cast_tiles": 6,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 150,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "name": "River of Fire",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 40,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 220,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 50
+   }
+  ]
+ }
+]

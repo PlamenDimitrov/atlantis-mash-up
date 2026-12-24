@@ -1,0 +1,50 @@
+HINOKAWA  ("River of Fire")  (levels 400 to 500)
+
+WHAT OUR GAME IS ABOUT
+The giant bronze clock of Atlantis broke and each piece fell into a different century. The heroes travel from age to age, beat what guards each piece and rebuild the clock.
+
+STORY OF THIS CITY
+Samurai Japan, just when the first guns arrive. The clock piece woke the spirits of the old wars. The Daimyo took its power, became a demon shogun, and builds steam armor and matchlock guns for an army that never sleeps.
+
+LOOK
+Red temple gates, bamboo, paper lanterns, cherry trees, a river that glows at night. Lacquered red and black armor, brass steam parts.
+
+HOW MANY WE NEED (same setup as The Under-Labyrinth)
+  6 mobs     stand in groups of 6 to 7, 24 groups on the map: simple shapes, easy to tell apart from far above
+  8 elites   4 of each on the map: clearly bigger and richer than the mobs
+  4 bosses   1 of each: the biggest, with a shape nobody else has; the last one guards the clock piece
+
+[x] picture ready    [ ] picture needed    (names, levels and looks marked [ ] are proposals, free to change)
+
+MOBS  (6 of 6 pictures ready)
+  [x] 410  Ashigaru Gunner: foot soldier with a flat helmet and a matchlock (ranged)
+  [x] 425  Lantern Ghost: living paper lantern with one eye and a long tongue
+  [x] 440  Ronin: masterless swordsman in a torn robe
+  [x] 450  Kitsune Inquisitor: fox-masked monk with paper seals (ranged)
+  [x] 465  Kappa: river goblin with a turtle shell
+  [x] 480  Steam Oni: red demon in steam armor with an iron club
+
+ELITES  (8 of 8 pictures ready)
+  [x] 415  Matchlock Captain: officer with two long guns on his back (ranged)
+  [x] 430  Tengu Swordmaster: red face, long nose and black wings
+  [x] 445  Spider Bride: woman in a white robe with spider legs
+  [x] 455  Bell Monk: giant monk who swings a temple bell
+  [x] 465  Nine-Tail Fox: white fox with nine burning tails
+  [x] 475  Bamboo Shinobi: thin assassin with a chain and sickle
+  [x] 485  Clockwork Samurai: wooden and brass puppet in full armor
+  [x] 495  Thunder Drummer: spirit with a ring of drums on his back (ranged)
+
+BOSSES  (4 of 4 pictures ready)
+  [x] 430  The Bone Giant: giant skeleton made of fallen soldiers
+  [x] 460  River Dragon: long blue dragon without wings
+  [x] 480  Lady of the Red Moon: sorceress with a war fan and a red moon behind her
+  [x] 500  The Demon Shogun: LAST BOSS: the Daimyo in demon armor with a burning blade
+
+NOTE
+Use the pictures in the folder "new mobs" (one file for two monsters, named after them).
+
+FOR EVERY PICTURE
+- Front, side and back view of the SAME character: same clothes, same weapon, same colours.
+- Whole body, standing straight, plain background, weapon fully visible.
+- The game is seen from above on a phone: big clear shapes, few tiny details.
+- No modern guns, no text on the body, nothing copied from another game.

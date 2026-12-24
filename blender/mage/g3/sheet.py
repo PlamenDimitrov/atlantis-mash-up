@@ -1,0 +1,15 @@
+"""blender -b g3.blend --python sheet.py : sheet.png with front, side, 3/4, back, 3/4 from behind; last panel small: game camera (high from above) twice, LOD2 twice."""
+import bpy, math, os, numpy as np
+from mathutils import Vector as V
+HERE = os.path.dirname(os.path.abspath(__file__)); s = bpy.context.scene; arm = s.objects["root"]
+cen, sc, RX, RY = (0, 3, 92), 198, 750, 1000
+s.render.engine = "BLENDER_EEVEE"; s.eevee.taa_render_samples = 16; s.view_settings.view_transform = "Standard"; w = bpy.data.worlds.new("w"); s.world = w; w.use_nodes = True; s.render.film_transparent = True; w.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .86
+cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); s.collection.objects.link(cam); s.camera = cam; cam.data.type = "ORTHO"; cam.data.clip_end = 5000; cam.data.ortho_scale = sc; L = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); L.data.energy = 1.1; L.data.angle = .3; s.collection.objects.link(L); s.render.resolution_x, s.render.resolution_y = RX, RY; out = []
+with bpy.data.libraries.load(os.path.join(HERE, "../head/mage-head.blend")) as (a, b): b.objects = ["mage_female_head_hq", "mage_female_head_hq_lod2"]
+for o in b.objects: s.collection.objects.link(o); o.parent = arm; o.modifiers[0].object = arm
+for az, el, lod in ((0, 0, 0), (90, 0, 0), (-35, 14, 0), (180, 0, 0), (145, 14, 0), (-30, 52, 0), (150, 52, 0), (-35, 14, 1), (145, 14, 1)):
+    for o in s.objects:
+        if o.type == "MESH": o.hide_viewport = False; o.hide_render = o.name.endswith("_lod2") != bool(lod)
+    q, e = math.radians(az), math.radians(el); d = V((math.sin(q)*math.cos(e), -math.cos(q)*math.cos(e), math.sin(e))); cam.location = V(cen) + d*1000; cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler(); k, f = math.radians(az - 30), math.radians(50); L.rotation_euler = (-V((math.sin(k)*math.cos(f), -math.cos(k)*math.cos(f), math.sin(f)))).to_track_quat("-Z", "Y").to_euler()
+    p = os.path.join(bpy.app.tempdir, "v.png"); s.render.filepath = p; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(p); im.colorspace_settings.name = "Non-Color"; A = np.array(im.pixels[:]).reshape(RY, RX, 4); bpy.data.images.remove(im); al = A[..., 3:]; out.append(np.concatenate([A[..., :3]*al + np.array([150, 165, 170])/255*(1 - al), np.ones_like(al)], 2))
+h = [o.reshape(RY//2, 2, RX//2, 2, 4).mean((1, 3)) for o in out[5:]]; out = out[:5] + [np.concatenate([np.concatenate(h[2:], 1), np.concatenate(h[:2], 1)], 0)]; S = np.concatenate([np.concatenate(out[3:], 1), np.concatenate(out[:3], 1)], 0); im = bpy.data.images.new("sheet", S.shape[1], S.shape[0]); im.pixels = S.astype(np.float32).ravel(); im.filepath_raw = os.path.join(HERE, "sheet.png"); im.file_format = "PNG"; im.save(); print("SHEET")

@@ -1,0 +1,10 @@
+NB, ND, NDD, NL, NH = hx("#36496f"), hx("#273553"), hx("#1a2439"), hx("#4d6592"), hx("#7189b8")   # navy silk
+CO, CD, CDD, CL = hx("#dc6c6e"), hx("#b34654"), hx("#7c2d3e"), hx("#f29a94")             # coral
+FO, FW, FD = hx("#fadedb"), hx("#fff6f2"), hx("#eaa9ab")                                 # foam on cloth
+GO, GD, GDD, GL, GW = hx("#d3a044"), hx("#9a6c28"), hx("#5f3f18"), hx("#f1cd74"), hx("#fff0bd")   # polished old gold
+SH, SR_, SD, SL = hx("#f3dcc6"), hx("#dda198"), hx("#a9675f"), hx("#fff6ea")             # shell
+RP, RPD, RPDD, RPL = hx("#b58c56"), hx("#80592f"), hx("#4d351b"), hx("#dfbd85")          # rope
+WB, WD, WDD, WL, WF, WW = hx("#35699b"), hx("#224c76"), hx("#173453"), hx("#5fa3cd"), hx("#c4e8f4"), hx("#f4fdff")   # sea waves
+TE, TEL, TED = hx("#4fd6c6"), hx("#c8fff4"), hx("#1c7f82")
+TR, TD, TL = hx("#2c3449"), hx("#1e2435"), hx("#434e6c")                                 # leggings
+LE, LED, LEL = hx("#6b4630"), hx("#3f281b"), hx("#93674a")                               # leather

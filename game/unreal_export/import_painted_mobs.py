@@ -1,4 +1,4 @@
-"""Imports the painted Land City monsters, and those of the Under-Labyrinth that share their skeletons, from blender/mobs/<name>/ into /Game/Characters/Mobs/<Name>/, over the old palette models.
+"""Imports the painted Land City monsters, and those of the Under-Labyrinth, Meridian, Port Mercy, Cinder Forum, Ravnsfjord and Hinokawa that share their skeletons, from blender/mobs/<name>/ into /Game/Characters/Mobs/<Name>/, over the old palette models.
 Run in the open editor, Play stopped. ONLY = {"faun", ...} imports some. LOD1 is reduced to 75 % by Unreal, LOD2 is made by hand.
 Skeletons and clips stay: Manny for the two-legged, SK_Quadruped for the beasts. Sizes in the game: Breeds in Mobs.cpp."""
 import os
@@ -7,10 +7,16 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "..", "..", "blender", "mobs")
 ROOT = "/Game/Characters/Mobs"
-BEASTS = ("nemean_hound", "chimera", "elder_chimera", "cetus", "gear_hound")
+BEASTS = ("nemean_hound", "chimera", "elder_chimera", "cetus", "gear_hound", "ember_hound", "magma_bull", "ash_lion", "nine_tail_fox", "ice_wolf", "alpha_direwolf", "ice_bear", "mammoth_rider")
 NAMES = ("faun", "dryad", "treant", "labyrinth_guard", "bull_fighter", "minotaur", "rock_troll", "stone_golem", "mountain_ogre", "cyclops",
          "bronze_hoplite", "crystal_satyr", "drowned_oarsman", "maze_spectre", "minotaur_slave", "crypt_captain", "lantern_ferryman", "chainbreaker",
-         "clockwork_centurion", "furnace_cyclops", "oracle_of_hades", "labyrinth_overseer", "talos") + BEASTS
+         "clockwork_centurion", "furnace_cyclops", "oracle_of_hades", "labyrinth_overseer", "talos",
+         "wind_up_soldier", "gear_rat", "lamplighter", "porcelain_dancer", "chimney_stalker", "brass_constable", "toy_general", "organ_player", "iron_coachman",
+         "glass_alchemist", "pendulum_executioner", "twin_duellist", "tower_guard", "puppet_mistress", "other_hero", "the_clockmaker",
+         "powder_monkey", "aether_musketeer", "harbor_deckhand", "bilge_brute", "barnacle_diver", "ironclad_bosun", "harpooner_queen", "cannon_carrier", "drowned_surgeon", "coral_hulk", "siren_of_the_wreck", "anchor_knight", "quartermaster_hook", "first_mate_vance", "customs_judge", "the_figurehead", "captain_dreadtide",
+         "cinder_imp", "ash_legionary", "lava_slinger", "arena_netter", "hellfire_crusader", "pit_champion", "ash_centurion", "vestal_of_embers", "chariot_breaker", "forge_golem", "praetorian_of_cinders", "beastmaster", "forge_master_ignis", "gladiator_of_ash",
+         "ashigaru_gunner", "ronin", "kitsune_inquisitor", "kappa", "steam_oni", "matchlock_captain", "tengu_swordmaster", "bell_monk", "bamboo_shinobi", "clockwork_samurai", "thunder_drummer", "bone_giant", "lady_of_the_red_moon", "demon_shogun",
+         "fjord_reaver", "frozen_oarsman", "raven_shaman", "shield_maiden", "frost_troll", "berserker_bjorn", "rune_carver", "draugr_captain", "raven_mother", "hearth_guard", "hels_ferrywoman", "frost_giant", "jarl_ragnar") + BEASTS
 E, L = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 gear = {}      # the helpers of import_gear.py, without the import it runs
 exec(open(os.path.join(HERE, "import_gear.py"), encoding="utf-8").read().split("\ndone = []")[0], gear)

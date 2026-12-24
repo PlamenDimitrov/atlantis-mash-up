@@ -30,11 +30,12 @@ A new group is fine when five or more documents share a subject; say it in this 
 | Hero stats: what strength, agility and energy give, agility needed by items (plan, tasks open) | [hero-stats/README.md](game-mechanics/hero-stats/README.md) |
 | Damage types: physical and magic, Double, Fatal, Poison, Pure, and their colours | [damage-types/README.md](game-mechanics/damage-types/README.md) |
 | Gear upgrades: +N levels, Weapon and Armor Upgrade Stones from salvaged rares, free transfer | [upgrade-gear/README.md](game-mechanics/upgrade-gear/README.md) |
-| Player Power rating: one strength number, recommendations, PvP matching (idea, tasks open) | [player-power-rating/README.md](game-mechanics/player-power-rating/README.md) |
+| Player Power rating: one strength number, the leaderboard (built), recommendations and PvP matching (open) | [player-power-rating/README.md](game-mechanics/player-power-rating/README.md) |
 | Skills: data, ranks, range, and automatic offense | [skills/README.md](game-mechanics/skills/README.md) |
 | Balancing the heroes: a simulated run through the quest line (plan, tasks open) | [balance/README.md](game-mechanics/balance/README.md) |
 | Leveling in phase 1: pace to level 700, daily maximum, Plus (plan, tasks open) | [leveling/README.md](game-mechanics/leveling/README.md) |
 | Bosses: 40 seconds, revive and return (plan, tasks open) | [bosses/README.md](game-mechanics/bosses/README.md) |
+| Arena EXP: private runs for 1 to 3 heroes, waves, bosses, shared experience | [arena/README.md](game-mechanics/arena/README.md) |
 | Mobs: roster, skeletons, pipeline | [mobs/README.md](game-mechanics/mobs/README.md) |
 | How heroes are displayed: one complete model per place (skins) | [skins/DISPLAY_READ.me](game-mechanics/skins/DISPLAY_READ.me) |
 | How the game UI is built (Slate in C++, screens, hero picture in the bag, rules) | [eventdriven-ui/README.md](game-mechanics/eventdriven-ui/README.md) |

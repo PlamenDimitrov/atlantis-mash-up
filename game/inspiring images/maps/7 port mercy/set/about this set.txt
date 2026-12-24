@@ -1,0 +1,83 @@
+DEEP WATER SET  (grade 6)
+Drops only in PORT MERCY, levels 500 to 600. Age: sunken pirate port, about 1700.
+
+IDEA
+Coats and guns of a crew that sank in one night. Years on the sea floor covered them with coral and barnacles,
+and the ghost light of the wreck still burns in them.
+
+LOOK
+Colours: very dark navy cloth, old worn brass, coral pink growths.
+Glow: ghostly teal.
+Pattern: anchors, ropes, portholes, barnacles and coral.
+Different from the other sets: G1 is clean, bright blue water with fish. This one is dark, old and overgrown,
+with coral pink spots.
+
+FROM REAL HISTORY
+Captain's long coat, flintlocks, the short wide-mouthed blunderbuss and the cutlass with a hand guard. Real
+pirates mostly dressed like other sailors; the captain is the exception we copy.
+
+ITEMS  (the same 7 places for every hero as in grade 1)
+
+WARRIOR
+  [ ] Helm: Brass diving helmet cut open at the front so face and beard are free, a coral crest on top,
+      barnacles at the side
+  [ ] Armor (with cape): Old brass chest plate with an anchor over a dark navy captain's coat top, a big
+      brass shoulder plate left and a coral-grown one right; torn navy cape like a sail
+  [ ] Gloves: Brass forearm guards with rope wrapping, dark leather gloves
+  [ ] Pants (with belt and skirt): Wide belt with a brass anchor buckle, coat tails and leather strips as a
+      skirt
+  [ ] Boots: Heavy diving boots with brass toes and shin plates
+  [ ] Sword: Deep Water Cutlass: wide, short curved blade of dark steel with a teal glowing edge, brass
+      basket guard round the hand, coral at the base
+  [ ] Shield: Deep Water Shield: round ship's porthole hatch of old brass with bolts and a hinge, teal light
+      painted behind the glass, barnacles on the rim
+
+RIFLE
+  [ ] Helm (with goggles): Navy captain's three-cornered hat with an old brass rim, diving goggles with teal
+      glass on it
+  [ ] Armor (with back pack): Dark navy coat top with a brass chest plate, a strap with powder charges; on
+      the back a small brass air tank with a hose
+  [ ] Gloves: Dark leather gloves with wide navy cuffs and brass buttons
+  [ ] Pants (with belt and skirt): Belt with a powder flask and rope, short coat tails, dark trousers
+  [ ] Boots: High folded sea boots with brass buckles
+  [ ] Long weapon: Deep Water Blunderbuss: flintlock long gun with a dark wood stock, brass barrel with a
+      wide bell mouth, coral growing at the lock, teal light in the muzzle
+  [ ] Side arm: Deep Water Flintlock: one-handed flintlock pistol with a curved wood grip, brass end cap and
+      teal light in the lock
+
+MAGE
+  [ ] Circlet: Thin brass circlet with small coral branches and a teal pearl
+  [ ] Armor (with cape): Storm caller's top in dark navy with brass buttons, a high collar and shell
+      shoulder plates; short cape like a torn sail
+  [ ] Gloves: Navy fingerless gloves with lace cuffs and pearl bracelets
+  [ ] Pants (with belt and long skirt): Rope belt with a brass compass, long dark navy skirt open at the
+      front with a wave-torn hem, dark leggings
+  [ ] Boots: Sea boots with brass buckles and small shells
+  [ ] Staff: Deep Water Staff: staff made of dark ship's wood and rope, on top a big round bottle with a
+      small storm painted inside, held by a brass anchor
+  [ ] Small shield: Deep Water Shell: small shield made of one big fan shell with a brass rim, coral pink
+      edge and a teal pearl in the centre
+
+MEDIC
+  [ ] Headphones: Headphones as two small brass portholes with teal glass, rope-wrapped band
+  [ ] Armor: Ship surgeon's top: navy vest with brass buttons and a light brass chest plate with a cross, a
+      white neck cloth, small shell shoulder plates
+  [ ] Gloves: Brown leather gloves with rolled navy cuffs and a brass wrist plate
+  [ ] Pants (with belt and short skirt): Belt with a small surgeon's bag and teal bottles, short navy coat
+      tails, dark trousers
+  [ ] Boots: Folded sea boots with brass knee plates
+  [ ] Relic (short staff): Deep Water Relic: short staff of ship's wood with a round brass diving lamp on
+      top, teal light, a rope and small coral round the neck
+  [ ] Drone: Deep Water Diver Drone: round brass diving bell with one big teal window, two small propellers,
+      a short hose, barnacles and an anchor below
+
+[x] picture ready    [ ] picture needed
+
+PROMPTS
+  1 warrior.txt
+  2 rifle.txt
+  3 mage.txt
+  4 medic.txt
+
+Save the pictures in this folder as: <hero> 1 set, <hero> 2 top, <hero> 3 legs, <hero> 4 weapons.
+Names and looks are proposals, free to change.

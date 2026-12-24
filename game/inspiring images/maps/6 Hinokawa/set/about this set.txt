@@ -1,0 +1,84 @@
+SHOGUN SET  (grade 5)
+Drops only in HINOKAWA, levels 400 to 500. Age: samurai Japan, first guns.
+
+IDEA
+Armor made for the Daimyo's army that never sleeps. Bright red lacquer outside, quiet brass steam parts
+inside. Paper seals keep its spirits calm.
+
+LOOK
+Colours: bright red lacquer, black cords and cloth, polished gold edges.
+Glow: warm lantern yellow, very little.
+Pattern: half moon, waves of fire and cherry blossom.
+Different from the other sets: G3 is black with orange cracks. This one is smooth, shiny, bright red and gold,
+with no cracks.
+
+FROM REAL HISTORY
+The samurai parts: helmet (kabuto), chest (do), sleeves (kote), thigh guards (haidate), shin guards (suneate),
+the matchlock gun (tanegashima) and the short rider's matchlock pistol (bajo-zutsu).
+
+ITEMS  (the same 7 places for every hero as in grade 1)
+
+WARRIOR
+  [ ] Helm: Samurai helmet in red lacquer with a wide neck guard and a big golden half moon on the brow,
+      face open, no mask
+  [ ] Armor (with cape): Red lacquer chest armor of rows of plates tied with black cords, big flat square
+      shoulder plates, a golden fox-spirit face on the left one; short black war cape with gold waves
+  [ ] Gloves: Black cloth sleeves with red forearm plates and gold edges, black gloves
+  [ ] Pants (with belt and skirt): Black cloth belt with a gold knot, skirt of red plate panels over black
+      cloth
+  [ ] Boots: Red shin guards with gold edges over black cloth, black foot covers with sandals
+  [ ] Sword: Shogun Katana: long, slightly curved single-edged blade with a wavy bright edge, round gold
+      guard, black and red wrapped grip
+  [ ] Shield: Shogun Shield: shield made like a large samurai shoulder plate, rows of red plates tied with
+      black cords, gold rim, golden half moon in the middle
+
+RIFLE
+  [ ] Helm (with goggles): Simple wide red soldier's helmet with a gold edge and neck cloth, goggles with
+      yellow glass and brass rims
+  [ ] Armor (with back pack): Red lacquer chest plate over a black jacket, a strap with small powder tubes;
+      on the back a small brass steam boiler with a short flag
+  [ ] Gloves: Black gloves with red plates on the back of the hand and forearm
+  [ ] Pants (with belt and skirt): Black belt with coiled match cord and a powder flask, short black skirt
+      with red plates, loose dark trousers tied at the knee
+  [ ] Boots: Red shin plates over black cloth, sturdy sandals
+  [ ] Long weapon: Shogun Matchlock: long matchlock gun with a black lacquer stock, gold blossoms, a brass
+      lock with a burning cord and an eight-sided barrel with a dragon mouth
+  [ ] Side arm: Shogun Matchlock Pistol: short rider's matchlock with a curved black lacquer grip, brass
+      lock and gold blossom
+
+MAGE
+  [ ] Circlet: Thin gold circlet with a small half moon and two short red hair cords
+  [ ] Armor (with cape): Spirit caster's top in red and black silk with a crossed collar and small lacquer
+      shoulder plates; short cape with gold waves, narrow sleeves
+  [ ] Gloves: Black fingerless gloves with red cords and paper seals tied at the wrist
+  [ ] Pants (with belt and long skirt): Wide black sash with a gold cord knot, long red skirt open at the
+      front with gold waves, dark leggings
+  [ ] Boots: Black cloth boots with red lacquer toe caps
+  [ ] Staff: Shogun Staff: black lacquer staff with a big golden ring on top, six small rings on it and a
+      glowing paper lantern in the middle, two paper seals hanging down
+  [ ] Small shield: Shogun War Fan: small shield shaped like an open round war fan, red with a golden sun
+      and a black lacquer rim
+
+MEDIC
+  [ ] Headphones: Headphones as two round red lacquer shells with a gold blossom, black cord band
+  [ ] Armor: Alchemist's armor: small red lacquer chest plate with a gold cross over a black and white
+      jacket, small square shoulder plates
+  [ ] Gloves: Black gloves with a roll of gold needles on the left forearm, red wrist plates
+  [ ] Pants (with belt and short skirt): Black sash with small medicine boxes and yellow bottles, short red
+      plate panels, loose dark trousers
+  [ ] Boots: Red shin plates over black cloth, soft black boots
+  [ ] Relic (short staff): Shogun Relic: short black lacquer staff with a round gourd of glowing medicine on
+      top, three long gold needles around it, a red cord knot below
+  [ ] Drone: Shogun Lantern Drone: round flying red paper lantern with black lacquer caps, a calm yellow
+      light inside, two small ring rotors, cords hanging below
+
+[x] picture ready    [ ] picture needed
+
+PROMPTS
+  1 warrior.txt
+  2 rifle.txt
+  3 mage.txt
+  4 medic.txt
+
+Save the pictures in this folder as: <hero> 1 set, <hero> 2 top, <hero> 3 legs, <hero> 4 weapons.
+Names and looks are proposals, free to change.

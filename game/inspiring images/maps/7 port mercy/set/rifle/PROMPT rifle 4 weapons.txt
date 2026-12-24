@@ -1,0 +1,42 @@
+3. MAP 7, PORT MERCY, Deep Water set: RIFLE, WEAPONS
+
+Attach:  game/inspiring images/maps/7 port mercy/set/rifle/rifle 1 set.jpg  (design and colours)
+         game/inspiring images/rifle/Gemini_Generated_Image_88446782ce1e1857.jpeg  (only size and grip)
+         blender/rifle/revolver-water/sheet.png  (only size and grip)
+Save as: rifle 4 weapons.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: DEEP WATER BEACON GUN, a long two-handed flintlock gun, same length as the attached rifle. Stock:
+dark ship's wood with a brass shoulder plate, a curved neck and a trigger grip for the right hand. Lock: one
+big brass flintlock hammer on the right side and a simple trigger with a round guard. Barrel: one long thick
+brass tube with three raised rings. Its end opens into a round lighthouse lamp head, about three times as
+wide as the barrel, with a ringed lens that glows teal. Fore-end: straight dark wood, wrapped in tan rope
+where the left hand holds it. On top a short thick brass spyglass on two mounts. One small coral pink growth
+near the lamp head. Lying flat, muzzle pointing left. Views: left side, top, front (looking into the lens).
+
+Row 2: DEEP WATER FLARE PISTOL, a short one-handed flintlock signal pistol, about one third as long as the
+gun. A short, wide brass bell barrel that opens like a small trumpet, a solid teal flare glowing in its
+mouth. Curved dark wood grip with a brass cap, one flintlock hammer, one trigger with a round guard, a short
+rope loop close to the grip. It fits into a belt holster. Views: left side (muzzle left), front (looking
+into the barrel), right side (muzzle right).
+
+Important: no magazine, no modern sight, no second barrel, no carrying strap, no bullets lying around.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: very dark navy cloth and oilskin, old
+worn brass with darker edges, dark ship's wood, tan rope. Coral pink only as small growths. Ghostly teal
+glow only where it is named. Old and worn with a few barnacles, but with big clean shapes.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.

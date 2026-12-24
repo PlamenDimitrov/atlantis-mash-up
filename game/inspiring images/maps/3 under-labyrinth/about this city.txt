@@ -1,0 +1,16 @@
+THE UNDER-LABYRINTH  (levels 100 to 200)
+
+WHAT OUR GAME IS ABOUT
+The giant bronze clock of Atlantis broke and each piece fell into a different century. The heroes travel from age to age, beat what guards each piece and rebuild the clock.
+
+STORY OF THIS CITY
+A huge dungeon of crypts, caves and bronze machines under the old world. All four heroes meet here for the first time. Talos, the Bronze Giant, is its last boss.
+
+LOOK
+Dark stone, bronze machines, teal crystals, the river Styx, forges.
+
+MONSTERS: ALL DONE, no pictures or models needed
+  This map is our standard for all the later cities: 6 mobs, 8 elites, 4 bosses.
+  6 mobs     Crystal Satyr, Labyrinth Scarab, Drowned Oarsman, Minotaur Slave, Bronze Hoplite, Maze Spectre
+  8 elites   Scarab Matriarch, Crypt Captain, Lantern Ferryman, Chainbreaker, Clockwork Centurion, Furnace Cyclops, Gear Hound, Oracle of Hades
+  4 bosses   Cerberon, The Gear Gorgon, Labyrinth Overseer, Talos the Bronze Giant

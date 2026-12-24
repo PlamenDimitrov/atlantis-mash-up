@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 // Data lives in the embedded SQLite database behind the API (server/data/workbench.db).
 export const STATUSES = ['not researched', 'researched', 'user-edited'];
-export const PRIMARY_ATTRIBUTES = ['STR', 'AGI', 'DEX', 'VIT', 'INT', 'UNI'];
+export const PRIMARY_ATTRIBUTES = ['STR', 'AGI', 'DEX', 'VIT', 'INT', 'ENE', 'UNI'];
 
 export interface Game {
   id: number; name: string; link: string; platforms: string[]; releaseYear: number | null;
@@ -30,9 +30,16 @@ export interface ItemInput {
 
 export interface Skill {
   id: number; gameId: number; heroId: number | null; heroName: string | null; name: string;
-  description: string; iconUrl: string; sourceUrl: string; lastUpdated: string;
+  description: string; iconUrl: string; sourceUrl: string;
+  unlockLevel: number; skillKind: string; role: string; tradeoffChoice: string;
+  cooldownSec: number; rangeTiles: number; radiusTiles: number; maxRank: number; upgradeCost: string;
+  lastUpdated: string;
 }
-export interface SkillInput { name: string; heroId: number | null; description: string; }
+export interface SkillInput {
+  name: string; heroId: number | null; description: string;
+  unlockLevel?: number; skillKind?: string; role?: string; tradeoffChoice?: string;
+  cooldownSec?: number; rangeTiles?: number; radiusTiles?: number; maxRank?: number; upgradeCost?: string;
+}
 export interface TypeEntry {
   id: number; gameId: number; group: string; name: string; description: string; lastUpdated: string;
 }
@@ -65,6 +72,63 @@ export interface TalentConnection {
   lastUpdated: string;
 }
 export interface TalentConnectionInput { fromNode: string; toNode: string; }
+
+export interface GameSummary {
+  heroes: number; items: number; skills: number; types: number; pvpModes: number;
+  statProgress: number; talentNodes: number; sections: number;
+  roadmapTotal: number; roadmapDone: number; stepsTotal: number; stepsDone: number;
+  todosOpen: number; todosDone: number; questionsOpen: number; bugsOpen: number;
+}
+
+export interface SectionBlock {
+  label?: string;
+  value?: string;
+  items?: string[];
+  table?: { headers: string[]; rows: string[][] };
+}
+
+export interface GameSection {
+  id: number; gameId: number; category: string; title: string;
+  status: 'built' | 'in-progress' | 'planned' | 'decided';
+  summary: string; content: (string | SectionBlock)[]; sortOrder: number; lastUpdated: string;
+}
+export interface GameSectionInput {
+  category: string; title: string; status: 'built' | 'in-progress' | 'planned' | 'decided';
+  summary: string; content: (string | SectionBlock)[]; sortOrder: number;
+}
+
+export interface RoadmapStep { text: string; done: boolean; note?: string; }
+export interface RoadmapItem {
+  id: number; gameId: number; phase: string; phaseOrder: number; title: string;
+  description: string; doneWhen: string; status: 'done' | 'in-progress' | 'planned';
+  steps: RoadmapStep[]; sortOrder: number; lastUpdated: string;
+}
+export interface RoadmapItemInput {
+  phase: string; phaseOrder: number; title: string; description: string; doneWhen: string;
+  status: 'done' | 'in-progress' | 'planned'; steps: RoadmapStep[]; sortOrder: number;
+}
+
+export interface TodoItem {
+  id: number; gameId: number; kind: 'todo' | 'question' | 'bug'; area: string;
+  title: string; details: string; priority: 'high' | 'medium' | 'low';
+  status: 'new' | 'in-progress' | 'decided' | 'done'; decision: string; sourceDoc: string; lastUpdated: string;
+}
+export interface TodoItemInput {
+  kind: 'todo' | 'question' | 'bug'; area: string; title: string; details: string;
+  priority: 'high' | 'medium' | 'low'; status: 'new' | 'in-progress' | 'decided' | 'done';
+  decision: string; sourceDoc: string;
+}
+
+export interface GameEvent {
+  id: number; gameId: number; name: string; schedule: string; players: string;
+  status: 'to-be-discussed' | 'planned' | 'in-progress' | 'built';
+  description: string; aiProposal: string; lastUpdated: string;
+}
+export interface GameEventInput {
+  name: string; schedule: string; players: string;
+  status: 'to-be-discussed' | 'planned' | 'in-progress' | 'built';
+  description: string; aiProposal: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class WorkbenchStore {
@@ -252,6 +316,75 @@ export class WorkbenchStore {
 
   deleteAllTalentConnections(gameId: number, heroClass: string): Promise<null> {
     return this.call<null>('DELETE', `/api/games/${gameId}/talent-connections?heroClass=${encodeURIComponent(heroClass)}`);
+  }
+
+  // ---- Summary, Overview Sections, Roadmap, TODOs ----
+  summary(gameId: number): Promise<GameSummary> {
+    return this.call<GameSummary>('GET', `/api/games/${gameId}/summary`);
+  }
+
+  sections(gameId: number): Promise<GameSection[]> {
+    return this.call<GameSection[]>('GET', `/api/games/${gameId}/sections`);
+  }
+
+  createSection(gameId: number, input: GameSectionInput): Promise<GameSection> {
+    return this.call<GameSection>('POST', `/api/games/${gameId}/sections`, input);
+  }
+
+  updateSection(id: number, input: GameSectionInput): Promise<GameSection> {
+    return this.call<GameSection>('PUT', `/api/sections/${id}`, input);
+  }
+
+  deleteSection(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/sections/${id}`);
+  }
+
+  roadmap(gameId: number): Promise<RoadmapItem[]> {
+    return this.call<RoadmapItem[]>('GET', `/api/games/${gameId}/roadmap`);
+  }
+
+  createRoadmap(gameId: number, input: RoadmapItemInput): Promise<RoadmapItem> {
+    return this.call<RoadmapItem>('POST', `/api/games/${gameId}/roadmap`, input);
+  }
+
+  updateRoadmap(id: number, input: RoadmapItemInput): Promise<RoadmapItem> {
+    return this.call<RoadmapItem>('PUT', `/api/roadmap/${id}`, input);
+  }
+
+  deleteRoadmap(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/roadmap/${id}`);
+  }
+
+  todos(gameId: number): Promise<TodoItem[]> {
+    return this.call<TodoItem[]>('GET', `/api/games/${gameId}/todos`);
+  }
+
+  createTodo(gameId: number, input: TodoItemInput): Promise<TodoItem> {
+    return this.call<TodoItem>('POST', `/api/games/${gameId}/todos`, input);
+  }
+
+  updateTodo(id: number, input: TodoItemInput): Promise<TodoItem> {
+    return this.call<TodoItem>('PUT', `/api/todos/${id}`, input);
+  }
+
+  deleteTodo(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/todos/${id}`);
+  }
+
+  events(gameId: number): Promise<GameEvent[]> {
+    return this.call<GameEvent[]>('GET', `/api/games/${gameId}/events`);
+  }
+
+  createEvent(gameId: number, input: GameEventInput): Promise<GameEvent> {
+    return this.call<GameEvent>('POST', `/api/games/${gameId}/events`, input);
+  }
+
+  updateEvent(id: number, input: GameEventInput): Promise<GameEvent> {
+    return this.call<GameEvent>('PUT', `/api/events/${id}`, input);
+  }
+
+  deleteEvent(id: number): Promise<null> {
+    return this.call<null>('DELETE', `/api/events/${id}`);
   }
 
   // Server messages (validation errors) are shown as they are; a network failure gets a plain message.

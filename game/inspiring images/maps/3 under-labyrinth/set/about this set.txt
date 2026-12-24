@@ -1,0 +1,80 @@
+STYX SET  (grade 2)
+Drops only in THE UNDER-LABYRINTH, levels 100 to 200. Age: Greek bronze machines.
+
+IDEA
+Armor forged in the dark by the machines that once served the great clock. The heroes take it from the bronze
+guards of the maze. The river Styx shines through its joints.
+
+LOOK
+Colours: nearly black bronze plates, polished bronze edges, dark grey cloth.
+Glow: pale ghost green.
+Pattern: Greek key (maze) lines and a few big gears.
+Different from the other sets: G1 is bright blue and gold. This one is dark, with green light.
+
+FROM REAL HISTORY
+Greek belly bow (gastraphetes) and the repeating bolt thrower with a chain drive (polybolos).
+
+ITEMS  (the same 7 places for every hero as in grade 1)
+
+WARRIOR
+  [ ] Helm: Greek helmet of dark bronze with a stiff crest made of thin bronze blades, small bull horns at
+      the sides
+  [ ] Armor (with cape): Dark bronze muscle breastplate with one round gear window on the chest glowing
+      green; left shoulder plate is a bull head, right one is layered; torn dark grey cape
+  [ ] Gloves: Forearm guards with a maze line, fingerless dark leather gloves
+  [ ] Pants (with belt and skirt): Wide belt with a round maze buckle, skirt of dark leather strips with
+      bronze tips
+  [ ] Boots: Bronze shin guards with a small bull head on each knee, dark sandals
+  [ ] Sword: Styx Sword: straight, leaf-shaped Greek blade of dark bronze with a green glowing channel down
+      the middle; guard shaped like bull horns
+  [ ] Shield: Styx Shield: round bronze shield with a big raised maze pattern and a green eye in the centre
+
+RIFLE
+  [ ] Helm (with goggles): Round dark bronze helmet with a low gear-tooth crest, goggles with green glass
+  [ ] Armor (with back pack): Dark bronze chest plate over leather, a strap with short bolts; on the back a
+      small bronze box with one gear and a green window
+  [ ] Gloves: Leather gloves with bronze knuckle plates and wide wrist guards
+  [ ] Pants (with belt and skirt): Belt with a bolt pouch, short dark grey skirt with maze border, leather
+      trousers
+  [ ] Boots: Heavy leather boots with bronze shin plates and round knee caps
+  [ ] Long weapon: Styx Crossbow: repeating Greek crossbow with a wooden shoulder stock, short thick bronze
+      bow arms, a flat box of bolts on top and a chain with two gears at the side; green light in the box
+  [ ] Side arm: Styx Hand Crossbow: tiny one-handed crossbow with bronze arms, a pistol grip and one green-
+      tipped bolt
+
+MAGE
+  [ ] Circlet: Thin dark bronze circlet with three small spikes and a green eye stone on the brow
+  [ ] Armor (with cape): Oracle's dress top in dark grey with a bronze collar and light shoulder plates like
+      folded wings; short cape with a maze border
+  [ ] Gloves: Fingerless dark gloves with bronze snake bracelets
+  [ ] Pants (with belt and long skirt): Bronze chain belt with an eye buckle, long dark grey skirt open at
+      the front, green maze border, dark leggings
+  [ ] Boots: Soft dark boots with bronze tips and ankle gears
+  [ ] Staff: Styx Staff: dark bronze staff, on top a ferryman's lantern held by two snakes, a green ghost
+      flame painted inside
+  [ ] Small shield: Styx Mirror: small oval bronze shield like a polished mirror with a Gorgon face, green
+      eyes, snakes as the rim
+
+MEDIC
+  [ ] Headphones: Headphones as two round bronze gear shells with green centres, dark leather band
+  [ ] Armor: Light dark bronze chest plate over dark leather, a round green window with a cross in the
+      middle, small round shoulder plates
+  [ ] Gloves: Leather gloves with bronze wrist plates, a small bottle on the left wrist
+  [ ] Pants (with belt and short skirt): Belt with four green bottles, short dark grey skirt panels with
+      maze border, leather trousers
+  [ ] Boots: Knee-high leather boots with bronze shin plates
+  [ ] Relic (short staff): Styx Relic: short bronze staff with a caged green glass ball on top, two bronze
+      snakes winding up to it
+  [ ] Drone: Styx Owl Drone: round bronze owl machine with two big green lens eyes, small ring rotors as
+      wings and claw feet
+
+[x] picture ready    [ ] picture needed
+
+PROMPTS
+  1 warrior.txt
+  2 rifle.txt
+  3 mage.txt
+  4 medic.txt
+
+Save the pictures in this folder as: <hero> 1 set, <hero> 2 top, <hero> 3 legs, <hero> 4 weapons.
+Names and looks are proposals, free to change.

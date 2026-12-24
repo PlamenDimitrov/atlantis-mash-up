@@ -1,0 +1,42 @@
+11. MAP 8, MERIDIAN, Clockwork set: MAGE, WEAPONS
+
+Attach:  game/inspiring images/maps/8 meridian/set/mage/mage 1 set.jpg  (design and colours)
+         game/inspiring images/mage/weapon g1.jpeg  (only size and grip)
+         blender/mage/shield-water/sheet.png  (only size and grip)
+Save as: mage 4 weapons.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: CLOCKWORK ORRERY STAFF, a one-handed staff, same length as the attached staff. Shaft: straight and
+thin, midnight blue with gold rings, a plain grip part in the middle and a gold point at the bottom. On top
+a small gold cup holds one big gold sun with eight short thick rays, glowing warm white gold. Round the sun
+two thick gold rings, tilted against each other and joined to the cup, so nothing floats. Each ring carries
+one planet: one white porcelain, one midnight blue. The top is about twice as wide as her head and reads as
+one clear shape. Standing upright. Views: front, side, back.
+
+Row 2: CLOCKWORK MOON PHASE, a small round shield, about two thirds as wide as the Warrior's shield. A thick
+polished gold rim with twelve short hour lines. The upper half is a midnight blue window like the moon
+window of a fine clock, with five big gold stars and a large white porcelain full moon with a calm sleeping
+face, raised a little from the surface. The lower half is a white porcelain plate with two rounded humps and
+one gold sun in the middle. Slightly domed. The back is a midnight blue plate with a gold edge and two brown
+leather arm straps, one above the other, for the left forearm. Views: front, side, back.
+
+Important: no numbers, no floating planets, no thin wires, no transparent glass.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.

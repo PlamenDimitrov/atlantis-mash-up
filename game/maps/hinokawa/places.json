@@ -1,0 +1,597 @@
+{
+ "spawn": [
+  32,
+  26
+ ],
+ "gate": [
+  15,
+  26
+ ],
+ "exit": [
+  221,
+  210
+ ],
+ "camp": [
+  26,
+  26
+ ],
+ "areas": [
+  {
+   "area": "Lantern Village",
+   "x": 25,
+   "y": 76
+  },
+  {
+   "area": "Lantern Village",
+   "x": 77,
+   "y": 22
+  },
+  {
+   "area": "Lantern Village",
+   "x": 72,
+   "y": 68
+  },
+  {
+   "area": "Temple Hill",
+   "x": 19,
+   "y": 121
+  },
+  {
+   "area": "Old Battlefield",
+   "x": 126,
+   "y": 26
+  },
+  {
+   "area": "Old Battlefield",
+   "x": 179,
+   "y": 21
+  },
+  {
+   "area": "Bamboo Grove",
+   "x": 72,
+   "y": 117
+  },
+  {
+   "area": "Rice Terraces",
+   "x": 185,
+   "y": 64
+  },
+  {
+   "area": "Temple Hill",
+   "x": 36,
+   "y": 173
+  },
+  {
+   "area": "Rice Terraces",
+   "x": 124,
+   "y": 122
+  },
+  {
+   "area": "Rice Terraces",
+   "x": 127,
+   "y": 75
+  },
+  {
+   "area": "Rice Terraces",
+   "x": 233,
+   "y": 29
+  },
+  {
+   "area": "Bamboo Grove",
+   "x": 82,
+   "y": 160
+  },
+  {
+   "area": "Gun Foundry",
+   "x": 71,
+   "y": 223
+  },
+  {
+   "area": "Gun Foundry",
+   "x": 176,
+   "y": 121
+  },
+  {
+   "area": "Gun Foundry",
+   "x": 223,
+   "y": 107
+  },
+  {
+   "area": "Gun Foundry",
+   "x": 118,
+   "y": 201
+  },
+  {
+   "area": "Moon Garden",
+   "x": 24,
+   "y": 230
+  },
+  {
+   "area": "Gun Foundry",
+   "x": 159,
+   "y": 165
+  },
+  {
+   "area": "Shogun's Castle",
+   "x": 227,
+   "y": 164
+  },
+  {
+   "area": "Shogun's Castle",
+   "x": 164,
+   "y": 227
+  },
+  {
+   "area": "Shogun's Castle",
+   "x": 221,
+   "y": 221
+  }
+ ],
+ "places": [
+  {
+   "mob": "ashigaru_gunner",
+   "id": 120,
+   "name": "Ashigaru Gunner",
+   "level": 410,
+   "tier": 0,
+   "x": 25,
+   "y": 76,
+   "radius": 4,
+   "count": 7,
+   "region": "Lantern Village",
+   "half": 13
+  },
+  {
+   "mob": "matchlock_captain",
+   "id": 126,
+   "name": "Matchlock Captain",
+   "level": 415,
+   "tier": 1,
+   "x": 77,
+   "y": 22,
+   "radius": 1,
+   "count": 1,
+   "region": "Lantern Village",
+   "half": 12
+  },
+  {
+   "mob": "lantern_ghost",
+   "id": 121,
+   "name": "Lantern Ghost",
+   "level": 425,
+   "tier": 0,
+   "x": 72,
+   "y": 68,
+   "radius": 4,
+   "count": 7,
+   "region": "Lantern Village",
+   "half": 13
+  },
+  {
+   "mob": "tengu_swordmaster",
+   "id": 127,
+   "name": "Tengu Swordmaster",
+   "level": 430,
+   "tier": 1,
+   "x": 19,
+   "y": 121,
+   "radius": 1,
+   "count": 1,
+   "region": "Temple Hill",
+   "half": 12
+  },
+  {
+   "mob": "bone_giant",
+   "id": 134,
+   "name": "The Bone Giant",
+   "level": 430,
+   "tier": 2,
+   "x": 126,
+   "y": 26,
+   "radius": 1,
+   "count": 1,
+   "region": "Old Battlefield",
+   "half": 18
+  },
+  {
+   "mob": "ronin",
+   "id": 122,
+   "name": "Ronin",
+   "level": 440,
+   "tier": 0,
+   "x": 179,
+   "y": 21,
+   "radius": 4,
+   "count": 7,
+   "region": "Old Battlefield",
+   "half": 13
+  },
+  {
+   "mob": "spider_bride",
+   "id": 128,
+   "name": "Spider Bride",
+   "level": 445,
+   "tier": 1,
+   "x": 72,
+   "y": 117,
+   "radius": 1,
+   "count": 1,
+   "region": "Bamboo Grove",
+   "half": 13
+  },
+  {
+   "mob": "kitsune_inquisitor",
+   "id": 123,
+   "name": "Kitsune Inquisitor",
+   "level": 450,
+   "tier": 0,
+   "x": 185,
+   "y": 64,
+   "radius": 4,
+   "count": 7,
+   "region": "Rice Terraces",
+   "half": 13
+  },
+  {
+   "mob": "bell_monk",
+   "id": 129,
+   "name": "Bell Monk",
+   "level": 455,
+   "tier": 1,
+   "x": 36,
+   "y": 173,
+   "radius": 1,
+   "count": 1,
+   "region": "Temple Hill",
+   "half": 13
+  },
+  {
+   "mob": "river_dragon",
+   "id": 135,
+   "name": "River Dragon",
+   "level": 460,
+   "tier": 2,
+   "x": 124,
+   "y": 122,
+   "radius": 1,
+   "count": 1,
+   "region": "Rice Terraces",
+   "half": 18
+  },
+  {
+   "mob": "kappa",
+   "id": 124,
+   "name": "Kappa",
+   "level": 465,
+   "tier": 0,
+   "x": 127,
+   "y": 75,
+   "radius": 4,
+   "count": 7,
+   "region": "Rice Terraces",
+   "half": 13
+  },
+  {
+   "mob": "nine_tail_fox",
+   "id": 130,
+   "name": "Nine-Tail Fox",
+   "level": 465,
+   "tier": 1,
+   "x": 233,
+   "y": 29,
+   "radius": 1,
+   "count": 1,
+   "region": "Rice Terraces",
+   "half": 13
+  },
+  {
+   "mob": "bamboo_shinobi",
+   "id": 131,
+   "name": "Bamboo Shinobi",
+   "level": 475,
+   "tier": 1,
+   "x": 82,
+   "y": 160,
+   "radius": 1,
+   "count": 1,
+   "region": "Bamboo Grove",
+   "half": 12
+  },
+  {
+   "mob": "steam_oni",
+   "id": 125,
+   "name": "Steam Oni",
+   "level": 480,
+   "tier": 0,
+   "x": 71,
+   "y": 223,
+   "radius": 7,
+   "count": 10,
+   "region": "Gun Foundry",
+   "half": 15
+  },
+  {
+   "mob": "steam_oni",
+   "id": 125,
+   "name": "Steam Oni",
+   "level": 480,
+   "tier": 0,
+   "x": 176,
+   "y": 121,
+   "radius": 7,
+   "count": 10,
+   "region": "Gun Foundry",
+   "half": 15
+  },
+  {
+   "mob": "steam_oni",
+   "id": 125,
+   "name": "Steam Oni",
+   "level": 480,
+   "tier": 0,
+   "x": 223,
+   "y": 107,
+   "radius": 7,
+   "count": 10,
+   "region": "Gun Foundry",
+   "half": 14
+  },
+  {
+   "mob": "lady_of_the_red_moon",
+   "id": 136,
+   "name": "Lady of the Red Moon",
+   "level": 480,
+   "tier": 2,
+   "x": 24,
+   "y": 230,
+   "radius": 1,
+   "count": 1,
+   "region": "Moon Garden",
+   "half": 18
+  },
+  {
+   "mob": "clockwork_samurai",
+   "id": 132,
+   "name": "Clockwork Samurai",
+   "level": 485,
+   "tier": 1,
+   "x": 159,
+   "y": 165,
+   "radius": 1,
+   "count": 1,
+   "region": "Gun Foundry",
+   "half": 13
+  },
+  {
+   "mob": "thunder_drummer",
+   "id": 133,
+   "name": "Thunder Drummer",
+   "level": 495,
+   "tier": 1,
+   "x": 227,
+   "y": 164,
+   "radius": 1,
+   "count": 1,
+   "region": "Shogun's Castle",
+   "half": 11
+  },
+  {
+   "mob": "thunder_drummer",
+   "id": 133,
+   "name": "Thunder Drummer",
+   "level": 495,
+   "tier": 1,
+   "x": 164,
+   "y": 227,
+   "radius": 1,
+   "count": 1,
+   "region": "Shogun's Castle",
+   "half": 11
+  },
+  {
+   "mob": "demon_shogun",
+   "id": 137,
+   "name": "The Demon Shogun",
+   "level": 500,
+   "tier": 2,
+   "x": 221,
+   "y": 221,
+   "radius": 1,
+   "count": 1,
+   "region": "Shogun's Castle",
+   "half": 21
+  }
+ ],
+ "bridges": [
+  {
+   "name": "b1",
+   "a": [
+    145,
+    19
+   ],
+   "b": [
+    160,
+    21
+   ],
+   "half": 4.4
+  },
+  {
+   "name": "b2",
+   "a": [
+    38,
+    117
+   ],
+   "b": [
+    53,
+    117
+   ],
+   "half": 4.4
+  },
+  {
+   "name": "b3",
+   "a": [
+    78,
+    182
+   ],
+   "b": [
+    75,
+    200
+   ],
+   "half": 4.4
+  },
+  {
+   "name": "b4",
+   "a": [
+    180,
+    85
+   ],
+   "b": [
+    177,
+    103
+   ],
+   "half": 4.4
+  },
+  {
+   "name": "great",
+   "a": [
+    176,
+    176
+   ],
+   "b": [
+    192,
+    192
+   ],
+   "half": 5.2
+  }
+ ],
+ "river": [
+  [
+   157,
+   -7
+  ],
+  [
+   152,
+   23
+  ],
+  [
+   133,
+   49
+  ],
+  [
+   105,
+   55
+  ],
+  [
+   95,
+   85
+  ],
+  [
+   73,
+   93
+  ],
+  [
+   49,
+   101
+  ],
+  [
+   43,
+   131
+  ],
+  [
+   27,
+   145
+  ],
+  [
+   9,
+   157
+  ],
+  [
+   8,
+   189
+  ],
+  [
+   27,
+   203
+  ],
+  [
+   53,
+   197
+  ],
+  [
+   77,
+   191
+  ],
+  [
+   105,
+   173
+  ],
+  [
+   127,
+   151
+  ],
+  [
+   149,
+   139
+  ],
+  [
+   153,
+   113
+  ],
+  [
+   175,
+   95
+  ],
+  [
+   201,
+   87
+  ],
+  [
+   225,
+   79
+  ],
+  [
+   246,
+   87
+  ],
+  [
+   245,
+   115
+  ],
+  [
+   241,
+   137
+  ],
+  [
+   215,
+   143
+  ],
+  [
+   201,
+   167
+  ],
+  [
+   184,
+   184
+  ],
+  [
+   167,
+   201
+  ],
+  [
+   146,
+   211
+  ],
+  [
+   141,
+   233
+  ],
+  [
+   145,
+   263
+  ]
+ ],
+ "cannon": [
+  118,
+  201
+ ]
+}

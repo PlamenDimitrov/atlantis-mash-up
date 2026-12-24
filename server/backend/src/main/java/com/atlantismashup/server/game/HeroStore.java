@@ -32,7 +32,7 @@ class HeroStore {
 
     /** Level, the experience within it and the attributes (0 strength, 1 agility, 2 energy). */
     record Progress(int level, long exp, int strength, int agility, int energy) {
-        static final int MAX_LEVEL = 400, POINTS_PER_LEVEL = 5, START_SUM = 170;
+        static final int MAX_LEVEL = 750, POINTS_PER_LEVEL = 5, START_SUM = 170;
 
         /** What this level needs: 1000 for the first, then 1.2 times the one before, at most 4 billion. */
         static long needed(int level) {
@@ -170,6 +170,21 @@ class HeroStore {
         return CompletableFuture.supplyAsync(() -> db.sql(SELECT).query(StoredHero.class).list(), thread);
     }
 
+    /** What the passives of every hero add, by hero and effect. */
+    java.util.Map<Long, java.util.Map<String, Double>> passives() {
+        java.util.Map<Long, java.util.Map<String, Double>> all = new java.util.HashMap<>();
+        db.sql("""
+                SELECT h.hero_id, s.effect, sum(r.effect_value)::float8 AS value
+                FROM hero_skill h
+                JOIN skill_definition s ON s.id = h.skill_id
+                JOIN skill_rank r ON r.skill_id = h.skill_id AND r.rank = h.rank
+                WHERE coalesce(s.effect, '') <> '' GROUP BY h.hero_id, s.effect""")
+                .query(rs -> {
+                    all.computeIfAbsent(rs.getLong("hero_id"), id -> new java.util.HashMap<>()).put(rs.getString("effect"), rs.getDouble("value"));
+                });
+        return all;
+    }
+
     List<Quest> quests() {
         return db.sql("""
                 SELECT q.hero_class, q.step, q.title, q.description, q.kind, q.mob_id, q.need, q.map_id, q.visit_x, q.visit_y,
@@ -200,6 +215,19 @@ class HeroStore {
     List<MobType> mobTypes() {
         return db.sql("SELECT id, code, name, level, max_hp, armor, magic_armor, dmg_min, dmg_max, hit_chance, attack_speed, attack_range, map_id, spawn_x, spawn_y, "
                 + "spawn_radius, spawn_count, respawn_seconds, gold_max, exp_reward, tier FROM mob ORDER BY id").query(MobType.class).list();
+    }
+
+    /** A monster's spell, see V51 for the units. effect is a World.Debuff number, shape 1 circle, 2 ring, 3 line, 4 cone. */
+    record MobSpell(int id, int mobId, String name, String about, int shape, int size, int width, int castTiles, int warnMs, int cooldownMs,
+            int damage, int effect, int effectMs, int effectValue, int belowHp) {}
+
+    /** Every spell, a monster's own in their order. */
+    List<MobSpell> mobSpells() {
+        return db.sql("""
+                SELECT id, mob_id, name, about, array_position(ARRAY['CIRCLE', 'RING', 'LINE', 'CONE'], shape) AS shape, size, width, cast_tiles,
+                       warn_ms, cooldown_ms, damage, effect_ms, effect_value, below_hp,
+                       array_position(ARRAY['NONE', 'POISON', 'BURN', 'BLEED', 'STUN', 'ROOT', 'SLOW', 'SUNDER'], effect) - 1 AS effect
+                FROM mob_spell ORDER BY mob_id, place""").query(MobSpell.class).list();
     }
 
     /** One place where a kind of monster stands: the middle, how far around it, and how many at once. */
@@ -234,6 +262,9 @@ class HeroStore {
             while (level < Progress.MAX_LEVEL && exp >= Progress.needed(level)) {
                 exp -= Progress.needed(level);
                 level++;
+            }
+            if (level >= Progress.MAX_LEVEL) {
+                exp = Math.min(exp, Progress.needed(level));      // the bar stays full at the top
             }
             db.sql("UPDATE hero SET level = ?, exp = ? WHERE id = ?").params(level, exp, heroId).update();
             return new Progress(level, exp, now.strength(), now.agility(), now.energy());

@@ -1,0 +1,50 @@
+MERIDIAN  (levels 600 to 700)
+
+WHAT OUR GAME IS ABOUT
+The giant bronze clock of Atlantis broke and each piece fell into a different century. The heroes travel from age to age, beat what guards each piece and rebuild the clock.
+
+STORY OF THIS CITY
+The city of clocks, about the year 1800. The last and biggest piece fell here. The Clockmaker found it and built a whole city that runs like a clock: people were slowly replaced by machines. He believes he saves time; in truth he is why the great clock cannot be healed. After him, the clock of Atlantis can run again.
+
+LOOK
+Tall clock towers, gas lamps, brass gears in the streets, fog. Long coats, top hats, porcelain faces, brass and dark blue. Light: warm gas light and cold teal from the clock piece.
+
+HOW MANY WE NEED (same setup as The Under-Labyrinth)
+  6 mobs     stand in groups of 6 to 7, 24 groups on the map: simple shapes, easy to tell apart from far above
+  8 elites   4 of each on the map: clearly bigger and richer than the mobs
+  4 bosses   1 of each: the biggest, with a shape nobody else has; the last one guards the clock piece
+
+[x] picture ready    [ ] picture needed    (names, levels and looks marked [ ] are proposals, free to change)
+
+MOBS  (6 of 6 pictures ready)
+  [x] 610  Wind-Up Soldier: tin soldier with a key in its back and a musket (ranged)
+  [x] 625  Gear Rat: big rat of brass and wire
+  [x] 640  Lamplighter: thin man in a long coat with a burning pole
+  [x] 655  Porcelain Dancer: doll with blades for arms
+  [x] 670  Chimney Stalker: sooty climber with iron claws
+  [x] 685  Brass Constable: policeman machine with a heavy baton
+
+ELITES  (8 of 8 pictures ready)
+  [x] 615  Toy General: tall wind-up officer with a sabre
+  [x] 630  Clock Spider: spider that carries a clock face on its back
+  [x] 645  The Organ Player: machine with organ pipes on its shoulders (ranged)
+  [x] 655  Iron Coachman: driver without a head, with a whip and lantern
+  [x] 665  Glass Alchemist: man with bottles of light on his back (ranged)
+  [x] 675  Pendulum Executioner: swings a giant clock pendulum
+  [x] 685  Twin Duellists: two porcelain fencers moving as one
+  [x] 695  Tower Guard: giant of brass with a clock hand as a spear
+
+BOSSES  (4 of 4 pictures ready)
+  [x] 630  The Puppet Mistress: lady on strings who holds strings herself
+  [x] 660  The Midnight Bell: walking bell tower on iron legs
+  [x] 680  The Other Hero: a dark mirror of our heroes from a time that went wrong
+  [x] 700  The Clockmaker: LAST BOSS: old man in a machine body with twelve arms like clock hands, the clock piece in his chest
+
+NOTE
+Use the pictures in the folder "mobs" (one file for one or two monsters, named after them).
+
+FOR EVERY PICTURE
+- Front, side and back view of the SAME character: same clothes, same weapon, same colours.
+- Whole body, standing straight, plain background, weapon fully visible.
+- The game is seen from above on a phone: big clear shapes, few tiny details.
+- No modern guns, no text on the body, nothing copied from another game.

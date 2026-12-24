@@ -94,14 +94,14 @@ Unreal's `CharacterMovement` and the navmesh are **not** used to move the hero. 
 - Sharing tiles: a hero and a monster may stand on one tile; two heroes only in a safe zone (`World.heroOn`, and the client's `IsStepBlocked` for the player's own hero), two monsters never (`World.mobOn`). Monsters never block a hero.
 - `game/maps/landcity/sunken.txt` (from `trace_sunken.py`): tiles open on the picture whose built ground has sunk; `build_walkmap.py` blocks them.
 - The same step rule on both sides (`WalkMaps.step`): no diagonal step past a blocked corner. The server stays the one that decides.
-- A step is `GridMoveLibrary.StepTo` (`GridMove.cpp`), not `MoveComponentTo`: it hands the rest of a frame to the next step, so the walk does not slow down at every tile.
+- A step is `GridMoveLibrary.StepTo` (`GridMove.cpp`), not `MoveComponentTo`: it hands the rest of a frame to the next step, so the walk does not slow down at every tile. A step keeps the speed it began with, so a stunned or held hero is never given a lower speed: its step waits (`MobSpells::Held`) and goes on afterwards.
 - The step's capsule trace is on Visibility, so monsters answer the cursor on Camera only: they never block walking.
 
 
 ## Land City layout and portals
 
 - The city (safe zone) is in the south-east corner of LandCity, with gates north and west; spawn tile (209, 54), next to the welcome fountain, where the camera sees most of it (`WalkMaps.java`; the admin page gives new heroes the same tile). `build_walkmap.py` moves the city geometry there (`CITY_DX`, `CITY_DY`).
-- Portals: `World.PORTALS` (server, decides) and `PORTALS` in `build_level_landcity.py` (draws the circles) must name the same tiles. City (199, 47) <-> Cyclopean plateau (78, 170).
+- Portals: `World.PORTALS` (server, decides) and `PORTALS` in `build_level_landcity.py` (draws the circles) must name the same tiles. City (199, 47) <-> Cyclopean plateau (78, 170). City (221, 47) -> camp of The Under-Labyrinth (`add_labyrinth_portal.py`); back from its camp (237, 237) and from Talos' hall (25, 13). No level limit.
 - Rebuild order after a layout change: delete `sunken.txt`, `build_walkmap.py landcity`, `build_landground_data.py`, `build_landterrain.py` (Blender), `import_landterrain.py`, `build_level_landcity.py`, `trace_sunken.py`, `build_walkmap.py landcity` again.
 
 - The minimap route finding (`MiniMap.cpp`, `CanStep`) asks the walk map too, so it never plans over a tile the hero would refuse.
@@ -112,7 +112,7 @@ The big and small map show a painted picture of the level (`/Game/UI/Maps/T_Map_
 
 ## Teleport list (big map, `V42`)
 
-At the left of the big map: the maps with a `game_map.teleport_level`, today Land City and Water City, both 70. Free. The server checks the level (`World.mapTravel`) and sends the list with the login answer; other maps stay off the list until they get a level. The debug menu's teleport stays free of levels, for testing. Rifle and Mage start in Water City (43, 46), Warrior and Medic in Land City (209, 54): `AdminModel.HeroClass.home` and `startOf` in the admin page's `app.ts`.
+At the left of the big map: the maps with a `game_map.teleport_level`, for example Land City and Water City at 70, Cinder Forum at 200, Ravnsfjord at 300, Hinokawa at 400, Port Mercy at 500 and Meridian at 600. Free. The server checks the level (`World.mapTravel`) and sends the list with the login answer; other maps stay off the list until they get a level. The debug menu's teleport stays free of levels, for testing. Rifle and Mage start in Water City (43, 46), Warrior and Medic in Land City (209, 54): `AdminModel.HeroClass.home` and `startOf` in the admin page's `app.ts`.
 
 ## The shallow lake of Land City
 

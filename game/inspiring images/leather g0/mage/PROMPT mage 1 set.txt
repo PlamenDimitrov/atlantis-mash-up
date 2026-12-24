@@ -1,0 +1,62 @@
+13. LEATHER STARTER SET (grade 0), "THE ROOFTOP STARGAZER": MAGE, PICTURE 1 SET
+
+Attach:  game/inspiring images/maps/6 Hinokawa/set/mage/Gemini_Generated_Image_baeed33160cc2f2e (3).jpeg
+             (the person and the painting style)
+         blender/mage/g0/sheet.png
+             (only the idea of the old leather clothes)
+Save as: mage 1 set.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Character turnaround sheet for 3D modeling, wide 16:9 picture, highest resolution. The SAME hero three
+times in one row: FRONT view, SIDE view (facing left), BACK view. Same height, whole body, standing
+straight, arms a little away from the body, empty hands.
+
+From the first attached picture take the person and the painting style: a slim adult woman with long,
+open, wavy hair. Same body, face and hair. Ignore the red samurai clothes. From the second attached
+picture take only the idea of simple brown leather clothes; make them new, richer and nicer, in the
+painting style of the first picture. The new starter set is called "THE ROOFTOP STARGAZER". Always keep:
+long open hair, face fully visible, an elegant narrow waist, asymmetry between left and right shoulder.
+
+The set:
+
+- WILLOW CIRCLET: A thin crown of braided willow twigs and one brown leather cord round the head, with a
+five-pointed star folded from light wood strips standing above the brow, as tall as three fingers. Easy
+to see from above. The hair falls freely under it.
+
+- STARGAZER'S BODICE: A dark brown leather bodice, laced at the sides, over a cream linen blouse with a
+closed neckline and short puffed sleeves that end above the elbow. Only on the left shoulder a short
+round leather shoulder cape with three big stitched stars, ending above the elbow. The belly is covered.
+On the back one row of thick cream laces.
+
+- LEATHER ARM WRAPS: Long fingerless gloves of soft brown leather, laced on the outside up to below the
+elbow, three knotted cords with small wooden beads on the right wrist.
+
+- SASH AND LEATHER SKIRT: A wide cream linen sash, knotted on the left hip with two short ends, over a
+narrow brown belt. On her right hip a small closed book bound in leather on two straps. A skirt of brown
+leather panels, longer at the back and ending above the knee, with a cream stitched moon at the front,
+dark brown close-fitting leggings under it.
+
+- SOFT LEATHER BOOTS: Soft brown leather boots to below the knee with a pointed cuff, a leather cord
+crossed three times round the ankle, slightly pointed toe, low heel.
+
+These clothes must also fit under and next to armor of other sets. So: everything stays close to the
+body, the top ends at the belt, the skirt or trousers start high at the waist, the sleeves end above the
+elbow, the gloves end below the elbow and the boots end below the knee. No cape, no long coat, nothing
+that hangs lower than the knee, nothing big on the back.
+
+The headgear is the most important shape: it must be easy to recognise from above.
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the attached picture: clean
+shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no flat
+low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark chestnut),
+cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and rivets.
+Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat and good
+looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

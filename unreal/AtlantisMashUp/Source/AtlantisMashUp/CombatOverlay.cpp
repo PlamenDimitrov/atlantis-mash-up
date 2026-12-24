@@ -2,6 +2,7 @@
 #include "Amount.h"
 
 #include "HeroFx.h"
+#include "MobSpells.h"
 #include "StoneArt.h"
 #include "DamageArt.h"
 #include "Mobs.h"
@@ -165,6 +166,60 @@ namespace
 					bCan ? FLinearColor(1.f, 0.2f, 0.02f, 0.55f) : FLinearColor(0.6f, 0.6f, 0.6f, 0.4f), Layer);
 			}
 
+			// monsters' spells: the ground that will be hit, filling up until it lands, then a short flash
+			auto Fill = [&](const TArray<FVector>& Rim, const FLinearColor& Tint, float Line)      // the first point sees all others
+			{
+				const FSlateRenderTransform& Turn = Geometry.GetAccumulatedRenderTransform();
+				TArray<FSlateVertex> Verts;
+				TArray<SlateIndex> Indices;
+				TArray<FVector2f> Edge;
+				for (const FVector& One : Rim)
+				{
+					FVector2f At;
+					if (!Screen(One + FVector(0, 0, 5), At)) { return; }
+					Edge.Add(At);
+					Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Turn, At, FVector2f(0.5f, 0.5f), Tint.ToFColor(true)));
+					if (Verts.Num() > 2) { Indices.Append({ SlateIndex(0), SlateIndex(Verts.Num() - 2), SlateIndex(Verts.Num() - 1) }); }
+				}
+				FSlateDrawElement::MakeCustomVerts(Out, Layer, FSlateApplication::Get().GetRenderer()->GetResourceHandle(*White), Verts, Indices, nullptr, 0, 0);
+				if (Line > 0)
+				{
+					Edge.Add(FVector2f(Edge[0]));
+					FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), Edge, ESlateDrawEffect::NoPixelSnapping, Tint.CopyWithNewOpacity(0.9f), true, Line);
+				}
+			};
+			const double Time = FPlatformTime::Seconds();
+			for (const MobSpells::FCast& Cast : MobSpells::Casts())
+			{
+				const FLinearColor Tint = MobSpells::Color(Cast.Effect);
+				const float Part = FMath::Clamp(float((Time - Cast.Born) / FMath::Max(Cast.Lands - Cast.Born, 0.05)), 0.f, 1.f);
+				const float Flash = Time > Cast.Lands ? 1.f - float((Time - Cast.Lands) / MobSpells::FlashSeconds) : 0.f;
+				const FVector Way = FVector(Cast.At.X - Cast.From.X, Cast.At.Y - Cast.From.Y, 0).GetSafeNormal();
+				auto Shape = [&](float Grown)
+				{
+					TArray<FVector> Rim;
+					const float Long = Cast.Size * Grown;
+					if (Cast.Shape == 3)
+					{
+						const FVector Side = FVector(-Way.Y, Way.X, 0) * Cast.Wide / 2;
+						Rim = { Cast.From - Side, Cast.From - Side + Way * Long, Cast.From + Side + Way * Long, Cast.From + Side };
+						return Rim;
+					}
+					const bool bCone = Cast.Shape == 4;
+					const FVector Middle = Cast.Shape == 1 ? Cast.At : Cast.From;
+					const float Half = bCone ? FMath::DegreesToRadians(Cast.Wide / 2) : UE_PI, Aim = bCone ? float(FMath::Atan2(Way.Y, Way.X)) : 0.f;
+					if (bCone) { Rim.Add(Middle); }
+					for (int32 i = 0; i <= 36; ++i)
+					{
+						const float A = Aim - Half + 2 * Half * i / 36;
+						Rim.Add(Middle + FVector(FMath::Cos(A), FMath::Sin(A), 0) * Long);
+					}
+					return Rim;
+				};
+				Fill(Shape(1.f), Tint.CopyWithNewOpacity(Flash > 0 ? 0.75f * Flash : 0.16f), Flash > 0 ? 0.f : 3.f);
+				if (Flash <= 0) { Fill(Shape(FMath::Max(Part, 0.02f)), Tint.CopyWithNewOpacity(0.32f), 0.f); }
+			}
+
 			// gold: coins with a dark rim and a light middle, flat on the floor or turning in the air
 			TArray<HeroFx::FGold> Golds;
 			HeroFx::Golds(Golds);
@@ -186,11 +241,6 @@ namespace
 						Box(At - FVector2f(Wide / 2 + 1, 7), FVector2f(Wide + 2, 14), CoinEdge, Layer + 6);
 						Box(At - FVector2f(Wide / 2, 6), FVector2f(Wide, 12), CoinShine, Layer + 7);
 					}
-				}
-				FVector2f Over;
-				if (One.Text >= 0 && Screen(One.Over + FVector(0, 0, One.Text * 70.f), Over))
-				{
-					Text(Over, FString::Printf(TEXT("+%s gold"), *Amount(One.Amount)), Number, FLinearColor(1.f, 0.85f, 0.2f, 1.f - One.Text * One.Text), Layer + 9);
 				}
 			}
 
@@ -393,15 +443,11 @@ namespace
 			Mobs::Numbers(Numbers);
 			for (const Mobs::FNumber& Hit : Numbers)
 			{
-				// damage numbers: they burst in large, shoot up and slow down, lean a little to one side and fade out
+				// damage numbers: DamageArt moves them; here each starts a little to one side, so that quick hits do not cover each other
 				FVector2f At;
-				const float Left = 1.f - Hit.Age;
-				if (!Screen(Hit.Where + FVector(0, 0, 20.f + 150.f * (1.f - Left * Left * Left)), At))
-				{
-					continue;
-				}
+				if (!Screen(Hit.Where, At)) { continue; }
 				const uint32 Lean = HashCombine(GetTypeHash(FMath::RoundToInt(Hit.Where.X + Hit.Where.Y)), GetTypeHash(Hit.Text));
-				At.X += (int32(Lean % 81) - 40) * FMath::Min(Hit.Age * 3.f, 1.f);
+				At += FVector2f(int32(Lean % 81) - 40.f, int32(Lean / 81 % 33) - 16.f);
 				if (Hit.Kind == DamageArt::Pure) { At += FVector2f(46.f, -34.f); }      // beside the normal number of the same hit
 				DamageArt::Paint(HudArt::FPen{ Out, Geometry }, Layer + 9, At, Hit.Text, Hit.Kind, Hit.Age);
 			}

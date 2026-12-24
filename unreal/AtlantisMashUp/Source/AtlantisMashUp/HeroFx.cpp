@@ -23,13 +23,12 @@ namespace
 	struct FThrown { FVector From, To; double Born, Seconds; float Radius; };
 	TArray<FThrown> Thrown;
 
-	constexpr double LandSeconds = 0.45, TextSeconds = 0.8, CoinDelay = 0.03;
+	constexpr double LandSeconds = 0.45, CoinDelay = 0.03;
 	struct FDrop
 	{
 		TWeakObjectPtr<APawn> Hero;
 		FVector From;
 		TArray<FVector> Spots;      // where each coin comes to rest, on the floor
-		uint32 Amount;
 		double Born, Pick;
 	};
 	TArray<FDrop> Drops;
@@ -46,7 +45,7 @@ namespace
 	TArray<FSpread> Spreads;
 	double AreaSeconds(int32 Kind) { return Kind == 1 ? 2.0 : Kind == 2 ? 1.4 : Kind == 5 ? 0.36 : 0.75; }
 
-	double DropEnd(const FDrop& Drop) { return Drop.Pick + Drop.Spots.Num() * CoinDelay + HeroFx::GoldFlySeconds + TextSeconds; }
+	double DropEnd(const FDrop& Drop) { return Drop.Pick + Drop.Spots.Num() * CoinDelay + HeroFx::GoldFlySeconds; }
 }
 
 void HeroFx::Aim(APawn& Hero, bool bAim)
@@ -169,7 +168,6 @@ void HeroFx::DropGold(APawn& Hero, const FVector& At, uint32 Amount, float PickS
 	FDrop Drop;
 	Drop.Hero = &Hero;
 	Drop.From = At + FVector(0, 0, 70);
-	Drop.Amount = Amount;
 	Drop.Born = FPlatformTime::Seconds();
 	Drop.Pick = PickSeconds;
 	// more gold, more coins, within what stays readable
@@ -196,7 +194,6 @@ void HeroFx::Golds(TArray<FGold>& Out)
 		const double Since = Now - Drop.Born;
 		const FVector Chest = Hero->GetActorLocation() + FVector(0, 0, 20);
 		FGold Gold;
-		Gold.Amount = Drop.Amount;
 		for (int32 i = 0; i < Drop.Spots.Num(); ++i)
 		{
 			const FVector Spot = Drop.Spots[i];
@@ -224,9 +221,6 @@ void HeroFx::Golds(TArray<FGold>& Out)
 				Gold.Coins.Add({ Here, false });
 			}
 		}
-		const double Picked = Since - Drop.Pick - GoldFlySeconds;
-		Gold.Text = Picked < 0 || Picked > TextSeconds ? -1.f : float(Picked / TextSeconds);
-		Gold.Over = Chest + FVector(0, 0, 110);
 		Out.Add(MoveTemp(Gold));
 	}
 }

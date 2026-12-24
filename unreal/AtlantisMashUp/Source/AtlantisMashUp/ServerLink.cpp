@@ -26,9 +26,14 @@
 #include "Kismet/GameplayStatics.h"
 #include "OtherHeroes.h"
 #include "HeroFx.h"
+#include "Gains.h"
 #include "Mobs.h"
 #include "ServerAuto.h"
 #include "SkillMenu.h"
+#include "ArenaMenu.h"
+#include "BossBook.h"
+#include "Leaderboard.h"
+#include "MobSpells.h"
 #include "TapShield.h"
 #include "GameFramework/PlayerController.h"
 #include "IWebSocket.h"
@@ -65,7 +70,7 @@ namespace
 	constexpr double UdpPatience = 2.0;
 	constexpr double LostAfter = 5.0;
 
-	constexpr int32 TeleportMaps = UE_ARRAY_COUNT(GameMaps::All);
+	constexpr int32 TeleportMaps = 8;     // the highest map id
 	FString HeroClassName(int32 Number)
 	{
 		static const TCHAR* Names[] = { TEXT("Rifle"), TEXT("Mage"), TEXT("Warrior"), TEXT("Medic") };
@@ -183,7 +188,7 @@ void UServerLink::KeepPanelOnScreen()
 			Send(Equip.Write());
 		};
 	}
-	if (State == EState::Online) { Hud->Attach(); SkillMenu::Close(); } // the screen was cleared by the level change
+	if (State == EState::Online) { Hud->Attach(); SkillMenu::Close(); BossBook::Close(); Leaderboard::Close(); ArenaMenu::Attach(); } // the screen was cleared by the level change
 	PanelWorld = Current;
 	RefreshQuality();
 }
@@ -230,7 +235,8 @@ void UServerLink::ApplySpeed() const
 	ReadNumber(TEXT("RunningSpeed"), Running);
 	// The server decides on a map with zones (walking in a safe zone, swimming outside); elsewhere it echoes the choice.
 	const uint8 Now = State == EState::Online ? ServerGait : Gait;
-	WriteNumber(TEXT("MoveSpeed"), Now == 1 ? Running * 0.5 : Running);
+	// A step keeps the speed it began with, so being held is not a speed: GridMove.cpp lets the step wait.
+	WriteNumber(TEXT("MoveSpeed"), (Now == 1 ? Running * 0.5 : Running) * FMath::Max(0.2f, MobSpells::Pace()));
 	if (APawn* Pawn = Hero())
 	{
 		UHeroGear::SetSwimming(*Pawn, Now == 2);
@@ -349,7 +355,7 @@ void UServerLink::BuildPanel()
 	SAssignNew(Panel, SBox)
 	.HAlign(HAlign_Left)
 	.VAlign(VAlign_Top)
-	.Padding(FMargin(10.f, 226.f, 0.f, 0.f))       // under the hero panel
+	.Padding(FMargin(150.f, 230.f, 0.f, 0.f))       // under the hero panel, right of the settings gear
 	.Visibility_Lambda([Self]() { return Self.IsValid() && !Self->IsClientScreen() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 	[
 		SNew(SDPIScaler).DPIScale(1.4f)          // the whole debug window is 1.4x bigger
@@ -666,6 +672,7 @@ TSharedRef<SWidget> UServerLink::BuildHeroTab()
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 2, 0) [ MapButton(2) ]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ MapButton(3) ]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ MapButton(4) ]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(2, 0, 0, 0) [ MapButton(8) ]
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 2)
 		[ SNew(STextBlock).Font(Font).ColorAndOpacity(FLinearColor::White).Text(FText::FromString(TEXT("Tile X and Y (0 to 255, as on the walk map)"))) ]
@@ -992,6 +999,10 @@ void UServerLink::Disconnect(const FString& Why)
 	bAttacking = false;
 	if (Hud) { Hud->Hide(); }
 	SkillMenu::Stop();
+	BossBook::Close();
+	Leaderboard::Close();
+	ArenaMenu::Stop();
+	MobSpells::Clear();
 	State = EState::Offline;
 	PendingPlace.Reset();
 	TravelTo.Reset();
@@ -1056,6 +1067,20 @@ void UServerLink::Send(const TArray<uint8>& Message)
 	}
 }
 
+/** The ground in the middle of a server tile. */
+static FVector OnGround(const APawn& Own, uint8 X, uint8 Y)
+{
+	FVector At((X - TileOffset) * 100.0, (Y - TileOffset) * 100.0, Own.GetActorLocation().Z);
+	FHitResult Ground;
+	FCollisionQueryParams Params;
+	Params.AddIgnoredActor(&Own);
+	if (Own.GetWorld()->LineTraceSingleByChannel(Ground, At + FVector(0, 0, 3000), At - FVector(0, 0, 3000), ECC_Visibility, Params))
+	{
+		At.Z = Ground.ImpactPoint.Z;
+	}
+	return At;
+}
+
 void UServerLink::Receive(const uint8* Data, int32 Length)
 {
 	if (Length < 1 || State == EState::Offline)
@@ -1088,14 +1113,24 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		State = EState::Online;
 		HeroClass = Welcome.HeroClass;
 		MobSpots::CurrentMap = Welcome.MapId;
+		MobSpots::All.Reset();                // the server tells them again now; the list outlives Play, so old places would stay
 		const FIntPoint Tile(Welcome.X - TileOffset, Welcome.Y - TileOffset);
 		PendingPlace = Tile;
 		SentGoal = Tile;
 		bMoveUnacked = false;
+		MobSpells::Clear();                   // the server tells the ones that go on
 		if (Hud)
 		{
 			Hud->SetHero(HeroName, HeroClassName(Welcome.HeroClass));
 			Hud->Attach();
+			ArenaMenu::Start([Self = TWeakObjectPtr<UServerLink>(this)](uint8 What)
+			{
+				GameProtocol::FArenaAsk Ask;
+				Ask.Action = What;
+				if (Self.IsValid()) { Self->Send(Ask.Write()); }
+			});
+			ArenaMenu::Attach();
+			Leaderboard::SetHero(HeroId);
 			SkillMenu::Start(HeroClass, [Self = TWeakObjectPtr<UServerLink>(this)](SkillMenu::EAsk What, uint8 Skill)
 			{
 				if (!Self.IsValid()) { return; }
@@ -1207,7 +1242,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 				{ Progress.DoubleChance, Progress.TrueStrike, Progress.Fatal } });
 			if (APawn* Own = Hero(); Own && Progress.Gained > 0)
 			{
-				HeroFx::Note(*Own, FString::Printf(TEXT("+%s exp"), *Amount(Progress.Gained)), FLinearColor(0.6f, 0.8f, 1.f), 0.f);
+				Gains::Add(Gains::Exp, Progress.Gained);
 				if (bLevelUp) { HeroFx::Note(*Own, FString::Printf(TEXT("LEVEL UP! %d"), Progress.Level), FLinearColor(0.4f, 1.f, 0.4f), 45.f); }
 			}
 		}
@@ -1227,14 +1262,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		APawn* Own = Hero();
 		if (Own && Hud && Hud->IsStone(Loot.ItemId) && TravelTo.IsEmpty() && !PendingPlace)
 		{
-			FVector At((Loot.X - TileOffset) * 100.0, (Loot.Y - TileOffset) * 100.0, Own->GetActorLocation().Z);
-			FHitResult Ground;
-			FCollisionQueryParams Params;
-			Params.AddIgnoredActor(Own);
-			if (Own->GetWorld()->LineTraceSingleByChannel(Ground, At + FVector(0, 0, 3000), At - FVector(0, 0, 3000), ECC_Visibility, Params))
-			{
-				At.Z = Ground.ImpactPoint.Z;
-			}
+			const FVector At = OnGround(*Own, Loot.X, Loot.Y);
 			HeroFx::DropStone(*Own, At, Loot.ItemId == 992, TEXT("Found: ") + Hud->ItemName(Loot.ItemId).ToString());
 		}
 		else if (Own && Hud)
@@ -1249,15 +1277,9 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		APawn* Own = Hero();
 		if (Own && TravelTo.IsEmpty() && !PendingPlace)
 		{
-			FVector At((Drop.X - TileOffset) * 100.0, (Drop.Y - TileOffset) * 100.0, Own->GetActorLocation().Z);
-			FHitResult Ground;
-			FCollisionQueryParams Params;
-			Params.AddIgnoredActor(Own);
-			if (Own->GetWorld()->LineTraceSingleByChannel(Ground, At + FVector(0, 0, 3000), At - FVector(0, 0, 3000), ECC_Visibility, Params))
-			{
-				At.Z = Ground.ImpactPoint.Z;
-			}
+			const FVector At = OnGround(*Own, Drop.X, Drop.Y);
 			HeroFx::DropGold(*Own, At, Drop.Amount, Drop.PickMs / 1000.f);
+			Gains::Add(Gains::Gold, Drop.Amount, Drop.PickMs / 1000.0 + HeroFx::GoldFlySeconds);      // shown at the bag when the coins are with the hero
 		}
 	}
 	else if (GameProtocol::FSkillCast Cast; Cast.Read(Data, Length) && State == EState::Online)
@@ -1267,14 +1289,7 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 		APawn* Thrower = Cast.CasterId == HeroId ? Own : OtherHeroes::Find(Cast.CasterId);
 		if (Own && TravelTo.IsEmpty() && !PendingPlace)
 		{
-			FVector At((Cast.X - TileOffset) * 100.0, (Cast.Y - TileOffset) * 100.0, Own->GetActorLocation().Z);
-			FHitResult Ground;
-			FCollisionQueryParams Params;
-			Params.AddIgnoredActor(Own);
-			if (Own->GetWorld()->LineTraceSingleByChannel(Ground, At + FVector(0, 0, 3000), At - FVector(0, 0, 3000), ECC_Visibility, Params))
-			{
-				At.Z = Ground.ImpactPoint.Z;
-			}
+			const FVector At = OnGround(*Own, Cast.X, Cast.Y);
 			const float Radius = Cast.Radius;          // hundredths of a tile are centimetres
 			const FVector From = Thrower ? Thrower->GetActorLocation() + FVector(0, 0, 40) : At + FVector(0, 0, 100);
 			bool bFirst = true;
@@ -1323,6 +1338,30 @@ void UServerLink::Receive(const uint8* Data, int32 Length)
 	{
 		LastHeard = Now;
 		SkillMenu::SetState(Skills.Level, Skills.Points, { Skills.Branch1, Skills.Branch2, Skills.Branch3 }, Skills.Result);
+	}
+	else if (GameProtocol::FMobCast Spell; Spell.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		if (APawn* Own = Hero(); Own && TravelTo.IsEmpty() && !PendingPlace)
+		{
+			const FVector At = OnGround(*Own, Spell.X, Spell.Y);
+			const double Born = FPlatformTime::Seconds();
+			MobSpells::Begin({ Spell.MobId, Spell.Shape, OnGround(*Own, Spell.FromX, Spell.FromY), At, Spell.Size * 10.f,
+				Spell.Shape == 3 ? Spell.Width * 10.f : float(Spell.Width), Spell.Effect, Born, Born + Spell.WarnMs / 1000.0 });
+			Mobs::Cast(Spell.MobId, At, Spell.WarnMs / 1000.f);
+		}
+	}
+	else if (GameProtocol::FArenaState Arena; Arena.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		const FString Call = ArenaMenu::Told(Arena);
+		if (APawn* Own = Hero(); Own && !Call.IsEmpty() && TravelTo.IsEmpty()) { HeroFx::Note(*Own, Call, FLinearColor(0.5f, 0.9f, 1.f), 110.f); }
+	}
+	else if (GameProtocol::FDebuff Left; Left.Read(Data, Length) && State == EState::Online)
+	{
+		LastHeard = Now;
+		const bool bNew = MobSpells::SetDebuff(Left.Effect, Left.Spell, Left.Value, Left.Ms);
+		if (APawn* Own = Hero(); Own && bNew) { HeroFx::Note(*Own, MobSpells::Name(Left.Effect), MobSpells::Color(Left.Effect), 60.f); }
 	}
 	else if (GameProtocol::FSkillCooldown Cooldown; Cooldown.Read(Data, Length) && State == EState::Online)
 	{
@@ -1651,6 +1690,17 @@ void UServerLink::Follow(double Now)
 		return;
 	}
 
+	if (MobSpells::Held())
+	{
+		// The server lets it stand: no orders, and none left for afterwards but the step it is in. (The tile it walks TO: see above.)
+		int32 StayX = X, StayY = Y;
+		if (bStepping && ReadTile(TEXT("NextX"), StayX) && ReadTile(TEXT("NextY"), StayY)) {}
+		WriteTile(TEXT("GoalX"), StayX);
+		WriteTile(TEXT("GoalY"), StayY);
+		IdleSince = Now;
+		return;
+	}
+
 	// At most 10 orders a second, whatever the hero's state does: a flickering goal must never flood the server.
 	if (Now - LastMoveSent < 0.1)
 	{
@@ -1809,6 +1859,7 @@ void UServerLink::AttackNext(const APawn& Own)
 	}
 	if (Next)
 	{
+		AutoFight::Chosen() = Next;
 		Focus(Next, 0, true);
 	}
 }
@@ -1926,6 +1977,7 @@ void UServerLink::Pad(ActionPad::EAction Action)
 	const uint32 Current = bHeroes ? TargetHero : TargetMob;
 	if (Action == ActionPad::EAction::Attack)
 	{
+		Manual(TEXT("Auto off: you attack yourself"));
 		// the sword: go for the focused monster, or the nearest one when none is focused
 		const uint32 Mob = TargetMob ? TargetMob : Near.Num() ? Near[0].Value : 0;
 		if (Mob) { Focus(Mob, 0, true); }
@@ -1963,15 +2015,21 @@ void UServerLink::FightInput(double Now)
 	if (Hud && Controller->WasInputKeyJustPressed(EKeys::B))
 	{
 		SkillMenu::Close();
+		BossBook::Close();
+		Leaderboard::Close();
 		Hud->ToggleBag();   // B opens and closes the bag
 	}
 	if (Hud && Controller->WasInputKeyJustPressed(EKeys::V))     // V the stats
 	{
 		SkillMenu::Close();
+		BossBook::Close();
+		Leaderboard::Close();
 		Hud->ToggleStatsKey();
 	}
 	if (Controller->WasInputKeyJustPressed(EKeys::C))            // C the skills
 	{
+		BossBook::Close();
+		Leaderboard::Close();
 		SkillMenu::Toggle();
 	}
 	if (Controller->WasInputKeyJustPressed(EKeys::Z))            // Z auto attack

@@ -17,6 +17,7 @@
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "BossBook.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/SceneCapture2D.h"
@@ -285,29 +286,73 @@ namespace
 			SLATE_ATTRIBUTE(float, Opacity)
 			SLATE_EVENT(FSimpleDelegate, OnOpen)
 			SLATE_ARGUMENT(TFunction<void(FVector2D)>, OnPick)
-			SLATE_ARGUMENT(TFunction<bool(FVector2D&)>, Target)
+			SLATE_ARGUMENT(TFunction<void(TArray<FVector2D>&)>, Path)
 		SLATE_END_ARGS()
 
 		/**
 		 * The mark of a place with monsters (/Game/UI/MapMarks): mob an aqua target, elite crossed swords, boss a crown,
 		 * a little larger. Size is the half width of a mob's mark.
 		 */
-		static void Mark(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, FVector2D At, int32 Tier, float Size)
+		static void Mark(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, FVector2D At, int32 Tier, float Size, float Boss = 1.45f)
 		{
-			static const TCHAR* Names[] = { TEXT("Mob"), TEXT("Elite"), TEXT("Boss") };
-			static TStrongObjectPtr<UTexture2D> Textures[3];
-			static FSlateBrush Brushes[3];
-			Tier = FMath::Clamp(Tier, 0, 2);
-			if (!Textures[Tier].IsValid())
+			const FSlateBrush* Sign = BossBook::Mark(Tier);
+			if (!Sign) { return; }
+			const float R = Size * (Tier == 2 ? Boss : 1.f);
+			if (Tier == 2)      // a dark disc with a border, as on the painted picture
 			{
-				Textures[Tier].Reset(LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/UI/MapMarks/T_Mark_%s.T_Mark_%s"), Names[Tier], Names[Tier])));
-				if (!Textures[Tier].IsValid()) { return; }
-				Brushes[Tier].SetResourceObject(Textures[Tier].Get());
-				Brushes[Tier].DrawAs = ESlateBrushDrawType::Image;
-				Brushes[Tier].ImageSize = FVector2f(128.f, 128.f);
+				static const FSlateBrush* Disc = nullptr;
+				if (!Disc) { Disc = new FSlateRoundedBoxBrush(FLinearColor(0.012f, 0.004f, 0.004f, 1.f), FLinearColor(1.f, 0.44f, 0.11f, 1.f), 2.f); }
+				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f((R + 2.5f) * 2.f), FSlateLayoutTransform(FVector2f(At) - FVector2f(R + 2.5f))), Disc, ESlateDrawEffect::None, FLinearColor(0.012f, 0.004f, 0.004f, 1.f));
 			}
-			const float R = Size * (Tier == 2 ? 1.2f : 1.f);
-			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(R * 2.f), FSlateLayoutTransform(FVector2f(At) - FVector2f(R))), &Brushes[Tier]);
+			FSlateDrawElement::MakeBox(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2f(R * 2.f), FSlateLayoutTransform(FVector2f(At) - FVector2f(R))), Sign);
+		}
+
+		/** The hero: a green arrow with a dark edge. Scale 1 is 15 long. */
+		static void HeroArrow(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, FVector2D At, FVector2D Forward, float Scale)
+		{
+			const FVector2D Side(-Forward.Y, Forward.X);
+			const TArray<FVector2D> Rim = { At + Forward * 9 * Scale, At + (Forward * -6 + Side * 6) * Scale, At - Forward * 2.5 * Scale,
+				At + (Forward * -6 - Side * 6) * Scale, At + Forward * 9 * Scale };
+			FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), Rim, ESlateDrawEffect::None, FLinearColor(0.f, 0.03f, 0.f), true, 3.f + 1.5f * Scale);
+			TArray<FSlateVertex> Verts;
+			for (int32 I = 0; I < 4; ++I)
+			{
+				Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Geometry.GetAccumulatedRenderTransform(), FVector2f(Rim[I]), FVector2f(0.5f, 0.5f),
+					I == 0 ? FColor(150, 255, 130) : FColor(30, 215, 50)));
+			}
+			FSlateDrawElement::MakeCustomVerts(Out, Layer + 1, FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush")), Verts, { 0, 1, 2, 0, 2, 3 }, nullptr, 0, 0);
+		}
+
+		/** The way the hero still has to go, as green dashes on a dark line, and a ring round the place he goes to. */
+		static void Way(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const TArray<FVector2D>& Points, float Scale)
+		{
+			if (Points.Num() < 2) { return; }
+			FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None, FLinearColor(0.f, 0.03f, 0.f, 0.85f), true, 7.f * Scale);
+			// the dashes run toward the goal
+			const double Dash = 11.0 * Scale, Period = 18.0 * Scale;
+			double Next = FMath::Fmod(FPlatformTime::Seconds() * 28.0 * Scale, Period) - Period;
+			double Passed = 0;
+			for (int32 I = 0; I + 1 < Points.Num(); ++I)
+			{
+				const FVector2D Along = Points[I + 1] - Points[I];
+				const double Length = Along.Size();
+				for (; Length > 0.01 && Next < Passed + Length; Next += Period)
+				{
+					const double A = FMath::Max(Next - Passed, 0.0), B = FMath::Min(Next + Dash - Passed, Length);
+					if (B > A) { FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), TArray<FVector2D>{ Points[I] + Along * (A / Length), Points[I] + Along * (B / Length) },
+						ESlateDrawEffect::None, FLinearColor(0.12f, 1.f, 0.2f), true, 3.5f * Scale); }
+					if (Next + Dash > Passed + Length) { break; }      // the rest of this dash is on the next piece
+				}
+				Passed += Length;
+			}
+			const double Beat = 0.5 + 0.5 * FMath::Sin(FPlatformTime::Seconds() * 5.0);
+			for (const double R : { 5.0 * Scale, (11.0 + 4.0 * Beat) * Scale })
+			{
+				TArray<FVector2D> Ring;
+				for (int32 I = 0; I <= 24; ++I) { Ring.Add(Points.Last() + FVector2D(FMath::Cos(I * UE_TWO_PI / 24), FMath::Sin(I * UE_TWO_PI / 24) * 0.75) * R); }
+				FSlateDrawElement::MakeLines(Out, Layer + 3, Geometry.ToPaintGeometry(), Ring, ESlateDrawEffect::None, FLinearColor(0.f, 0.03f, 0.f, 0.85f), true, 6.f * Scale);
+				FSlateDrawElement::MakeLines(Out, Layer + 4, Geometry.ToPaintGeometry(), Ring, ESlateDrawEffect::None, FLinearColor(0.12f, 1.f, 0.2f), true, 3.f * Scale);
+			}
 		}
 
 		/** Where the big map lies in its widget. A painted map keeps its shape, a photo fills the room. */
@@ -323,6 +368,7 @@ namespace
 			Start = (All - Inner) / 2;
 		}
 		/** Marks keep the size the painted names leave room for. */
+		static constexpr float BossScale = 1.82f;      // BOSS in paint_maps.py: the names on the picture keep clear of a mark this big
 		static float BigMark(const FVector2D& Inner) { return IsPainted() ? FMath::Max(9.f, float(Inner.X) * 0.0118f) : 17.f; }
 
 		TWeakObjectPtr<UMiniMap> Owner;
@@ -334,7 +380,7 @@ namespace
 			Opacity = Args._Opacity;
 			OnOpen = Args._OnOpen;
 			OnPick = Args._OnPick;
-			Target = Args._Target;
+			Path = Args._Path;
 		}
 
 		/** The size comes from whoever holds the map: it follows the screen. */
@@ -368,8 +414,15 @@ namespace
 				const FIntPoint Tiles[] = { { 138, 36 }, { 236, 204 }, { 128, 116 } };
 				for (int32 Tier = 0; Tier < 3; ++Tier)
 				{
-					Mark(Out, Layer + 2, Geometry, At + UvOf(FVector(Tiles[Tier].X - 128, Tiles[Tier].Y - 128, 0) * 100.0, PaintedYaw) * Size, Tier, BigMark(Size));
+					Mark(Out, Layer + 2, Geometry, At + UvOf(FVector(Tiles[Tier].X - 128, Tiles[Tier].Y - 128, 0) * 100.0, PaintedYaw) * Size, Tier, BigMark(Size), BossScale);
 				}
+				TArray<FVector2D> Points;      // and a hero on his way
+				for (const FIntPoint Tile : { FIntPoint(150, 150), FIntPoint(150, 120), FIntPoint(120, 90), FIntPoint(120, 60) })
+				{
+					Points.Add(At + UvOf(FVector(Tile.X - 128, Tile.Y - 128, 0) * 100.0, PaintedYaw) * Size);
+				}
+				Way(Out, Layer + 2, Geometry, Points, 1.f);
+				HeroArrow(Out, Layer + 7, Geometry, Points[0], (Points[1] - Points[0]).GetSafeNormal(), 3.f);
 			}
 #endif
 			FVector2D Uv, Forward;
@@ -395,11 +448,6 @@ namespace
 				Forward = (Forward * Inner / FrameSize).GetSafeNormal();
 				Box(Start, Inner, Picture, FLinearColor(1, 1, 1, Alpha), ESlateDrawEffect::IgnoreTextureAlpha, Layer + 1);
 				Middle = Start + Uv * Inner;
-				FVector2D Goal;
-				if (Target && Target(Goal))
-				{
-					Box(Start + Goal * Inner - FVector2D(5, 5), FVector2D(10, 10), White, FLinearColor(0.1f, 0.85f, 0.25f), ESlateDrawEffect::None, Layer + 2);
-				}
 			}
 			else
 			{
@@ -418,6 +466,18 @@ namespace
 				}
 			}
 
+			// The way he goes, on both maps.
+			TArray<FVector2D> Points;
+			if (Path) { Path(Points); }
+			if (Points.Num())
+			{
+				for (FVector2D& Point : Points) { Point = bBig ? Start + Point * Inner : Middle + (Point - Uv) / View * Inner; }
+				Points.Insert(Middle, 0);
+				Out.PushClip(FSlateClippingZone(Geometry.ToPaintGeometry(FVector2f(Inner), FSlateLayoutTransform(FVector2f(Start)))));
+				Way(Out, Layer + 2, Geometry, Points, bBig ? 1.f : 0.8f);
+				Out.PopClip();
+			}
+
 			// Where monsters live. The big map also says what and how strong.
 			for (const MobSpots::FSpot& Spot : MobSpots::All)
 			{
@@ -432,7 +492,7 @@ namespace
 				{
 					continue;
 				}
-				Mark(Out, Layer + 2, Geometry, At, Spot.Tier, bBig ? BigMark(Inner) : 12.f);
+				Mark(Out, Layer + 4, Geometry, At, Spot.Tier, bBig ? BigMark(Inner) : 12.f, bBig ? BossScale : 1.45f);
 				if (bBig && !IsPainted())      // a painted map has the names on it
 				{
 					const TCHAR* Kind = Spot.Tier >= 2 ? TEXT("BOSS ") : Spot.Tier == 1 ? TEXT("ELITE ") : TEXT("");
@@ -445,12 +505,7 @@ namespace
 				}
 			}
 
-			// The hero: an arrow.
-			const FVector2D Side(-Forward.Y, Forward.X);
-			const TArray<FVector2D> Arrow = { Middle + Forward * 9, Middle - Forward * 6 + Side * 6, Middle - Forward * 2,
-				Middle - Forward * 6 - Side * 6, Middle + Forward * 9 };
-			FSlateDrawElement::MakeLines(Out, Layer + 7, Geometry.ToPaintGeometry(), Arrow, ESlateDrawEffect::None, FLinearColor::Black, true, 5.f);
-			FSlateDrawElement::MakeLines(Out, Layer + 8, Geometry.ToPaintGeometry(), Arrow, ESlateDrawEffect::None, FLinearColor(1.f, 0.85f, 0.1f), true, 2.5f);
+			HeroArrow(Out, Layer + 7, Geometry, Middle, Forward, bBig ? 3.f : 1.6f);
 
 			FSlateDrawElement::MakeText(Out, Layer + 3,
 				Geometry.ToPaintGeometry(FVector2f(Inner.X - 8.f, 18.f), FSlateLayoutTransform(bBig ? FVector2f(Start) + FVector2f(Inner.X * 0.05f, Inner.Y * 0.95f) : FVector2f(6.f, WidgetSize + 1.f))),
@@ -481,10 +536,16 @@ namespace
 		TAttribute<float> Opacity;
 		FSimpleDelegate OnOpen;
 		TFunction<void(FVector2D)> OnPick;
-		TFunction<bool(FVector2D&)> Target;
+		TFunction<void(TArray<FVector2D>&)> Path;
 	};
 
-	/** A round close button, big enough for a thumb: a dark disc with a light ring and an X drawn from two bars. */
+	/** The two buttons of the big map, one under the other: the same width, corners and edge. */
+	constexpr float MapButtonWidth = 136.f, MapButtonCorner = 16.f, MapButtonEdge = 3.f;
+	/** When the big map opened. Its buttons wait a moment: they lie where the small map was, and a double tap would close it at once. */
+	double MapOpenedAt = 0;
+	bool MapButtonsRest() { return FPlatformTime::Seconds() - MapOpenedAt < 0.45; }
+
+	/** The red close button: only a tap that began on it closes, never the end of the tap that opened the map. */
 	class SCloseButton : public SLeafWidget
 	{
 	public:
@@ -492,48 +553,66 @@ namespace
 			SLATE_EVENT(FSimpleDelegate, OnClose)
 		SLATE_END_ARGS()
 
-		static constexpr float Size = 104.f;     // twice as big as it was
+		static constexpr float Width = MapButtonWidth, Height = 88.f;
 		FSimpleDelegate OnClose;
 		bool bDown = false;
 
 		void Construct(const FArguments& Args) { OnClose = Args._OnClose; }
-		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(Size, Size); }
+		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(Width, Height); }
 
-		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override { bDown = true; return FReply::Handled().CaptureMouse(AsShared()); }
+		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) override { return Press(); }
+		virtual FReply OnMouseButtonDoubleClick(const FGeometry&, const FPointerEvent&) override { return Press(); }
 		virtual FReply OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event) override { return Release(Geometry, Event); }
-		virtual FReply OnTouchStarted(const FGeometry&, const FPointerEvent&) override { bDown = true; return FReply::Handled().CaptureMouse(AsShared()); }
+		virtual FReply OnTouchStarted(const FGeometry&, const FPointerEvent&) override { return Press(); }
 		virtual FReply OnTouchEnded(const FGeometry& Geometry, const FPointerEvent& Event) override { return Release(Geometry, Event); }
+		virtual void OnMouseCaptureLost(const FCaptureLostEvent&) override { bDown = false; }
 
 		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
 			int32 Layer, const FWidgetStyle&, bool) const override
 		{
-			static const FSlateRoundedBoxBrush Disc(FLinearColor::White, Size / 2.f, FLinearColor(0.75f, 0.8f, 0.85f, 1.f), 4.f, FVector2f(Size, Size));
-			static const FSlateRoundedBoxBrush Bar(FLinearColor::White, 4.f, FVector2f(8.f, 8.f));
-			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(Size, Size), FSlateLayoutTransform()), &Disc,
-				ESlateDrawEffect::None, bDown ? FLinearColor(0.55f, 0.12f, 0.12f, 0.95f) : FLinearColor(0.04f, 0.06f, 0.08f, 0.9f));
-			// The X: two bars, turned a quarter eighth either way, crossing in the middle.
-			const float Length = 44.f, Thick = 8.f;
-			for (const float Degrees : { 45.f, -45.f })
+			// made with new: Live Coding does not run the constructors of new static objects
+			static const FSlateBrush* RedPlate = nullptr;
+			if (!RedPlate) { RedPlate = new FSlateRoundedBoxBrush(FLinearColor::White, MapButtonCorner, FLinearColor(1.f, 0.42f, 0.36f, 1.f), MapButtonEdge, FVector2f(Width, Height)); }
+			static const FSlateBrush* RedShine = nullptr;
+			if (!RedShine) { RedShine = new FSlateRoundedBoxBrush(FLinearColor::White, MapButtonCorner - 5.f, FVector2f(Width - 12.f, Height * 0.42f)); }
+			static const FSlateBrush* CrossBar = nullptr;
+			if (!CrossBar) { CrossBar = new FSlateRoundedBoxBrush(FLinearColor::White, 5.f, FVector2f(10.f, 10.f)); }
+			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(Width, Height), FSlateLayoutTransform()), RedPlate,
+				ESlateDrawEffect::None, bDown ? FLinearColor(0.25f, 0.008f, 0.008f, 1.f) : FLinearColor(0.52f, 0.018f, 0.018f, 0.97f));
+			FSlateDrawElement::MakeBox(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2f(Width - 12.f, Height * 0.42f), FSlateLayoutTransform(FVector2f(6.f, 6.f))), RedShine,
+				ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, bDown ? 0.03f : 0.09f));
+			// The X: two bars, turned a quarter eighth either way, crossing in the middle; first a dark edge, then white.
+			for (const float Grow : { 5.f, 0.f })
 			{
-				FSlateDrawElement::MakeRotatedBox(Out, Layer + 1,
-					Geometry.ToPaintGeometry(FVector2f(Length, Thick), FSlateLayoutTransform(FVector2f((Size - Length) / 2.f, (Size - Thick) / 2.f))),
-					&Bar, ESlateDrawEffect::None, FMath::DegreesToRadians(Degrees), TOptional<FVector2f>(), FSlateDrawElement::RelativeToElement, FLinearColor::White);
+				const float Length = 48.f + Grow, Thick = 10.f + Grow;
+				for (const float Degrees : { 45.f, -45.f })
+				{
+					FSlateDrawElement::MakeRotatedBox(Out, Grow > 0.f ? Layer + 2 : Layer + 3,
+						Geometry.ToPaintGeometry(FVector2f(Length, Thick), FSlateLayoutTransform(FVector2f((Width - Length) / 2.f, (Height - Thick) / 2.f))),
+						CrossBar, ESlateDrawEffect::None, FMath::DegreesToRadians(Degrees), TOptional<FVector2f>(), FSlateDrawElement::RelativeToElement, Grow > 0.f ? FLinearColor(0.12f, 0.f, 0.f, 0.75f) : FLinearColor::White);
+				}
 			}
-			return Layer + 2;
+			return Layer + 4;
 		}
 
 	private:
+		FReply Press()
+		{
+			if (MapButtonsRest()) { return FReply::Handled(); }
+			bDown = true;
+			return FReply::Handled().CaptureMouse(AsShared());
+		}
 		FReply Release(const FGeometry& Geometry, const FPointerEvent& Event)
 		{
-			const bool bInside = Geometry.IsUnderLocation(Event.GetScreenSpacePosition());
+			const bool bClose = bDown && Geometry.IsUnderLocation(Event.GetScreenSpacePosition());
 			bDown = false;
-			if (bInside) { OnClose.ExecuteIfBound(); }
+			if (bClose) { OnClose.ExecuteIfBound(); }
 			return FReply::Handled().ReleaseMouseCapture();
 		}
 	};
 
 	/**
-	 * A sliding switch with two labels, Tap on the left and Ghost on the right: a pill whose knob glides over to the
+	 * A sliding switch with two labels, Tap on the left and Ghost on the right: a plate like the close button, whose knob glides over to the
 	 * chosen side. A tap anywhere on it flips it.
 	 */
 	class SModeSwitch : public SLeafWidget
@@ -544,7 +623,7 @@ namespace
 			SLATE_ARGUMENT(TFunction<void()>, OnFlip)
 		SLATE_END_ARGS()
 
-		static constexpr float Width = 128.f, Height = 44.f;
+		static constexpr float Width = MapButtonWidth, Height = 66.f;
 		TFunction<bool()> IsRight;
 		TFunction<void()> OnFlip;
 		float Position = 0.f; // 0 left, 1 right: the knob glides
@@ -564,17 +643,19 @@ namespace
 		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out,
 			int32 Layer, const FWidgetStyle&, bool) const override
 		{
-			static const FSlateRoundedBoxBrush Track(FLinearColor::White, Height / 2.f, FLinearColor(0.75f, 0.8f, 0.85f, 1.f), 2.f, FVector2f(Width, Height));
-			static const FSlateRoundedBoxBrush Knob(FLinearColor::White, (Height - 8.f) / 2.f, FVector2f(Width / 2.f - 4.f, Height - 8.f));
+			static const FSlateBrush* SwitchPlate = nullptr;
+			if (!SwitchPlate) { SwitchPlate = new FSlateRoundedBoxBrush(FLinearColor::White, MapButtonCorner, FLinearColor(0.42f, 0.75f, 0.9f, 1.f), MapButtonEdge, FVector2f(Width, Height)); }
+			static const FSlateBrush* SwitchKnob = nullptr;
+			if (!SwitchKnob) { SwitchKnob = new FSlateRoundedBoxBrush(FLinearColor::White, MapButtonCorner - 5.f, FVector2f(Width / 2.f - 8.f, Height - 14.f)); }
 			const float Eased = Position * Position * (3.f - 2.f * Position);
 			const bool bRight = IsRight && IsRight();
-			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(Width, Height), FSlateLayoutTransform()), &Track,
+			FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(Width, Height), FSlateLayoutTransform()), SwitchPlate,
 				ESlateDrawEffect::None, FLinearColor(0.04f, 0.06f, 0.08f, 0.9f));
 			const FLinearColor Left(0.15f, 0.55f, 0.85f, 1.f), Right(0.55f, 0.45f, 0.85f, 1.f);
 			FSlateDrawElement::MakeBox(Out, Layer + 1,
-				Geometry.ToPaintGeometry(FVector2f(Width / 2.f - 4.f, Height - 8.f), FSlateLayoutTransform(FVector2f(4.f + Eased * (Width / 2.f), 4.f))),
-				&Knob, ESlateDrawEffect::None, FMath::Lerp(Left, Right, Eased));
-			const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 12);
+				Geometry.ToPaintGeometry(FVector2f(Width / 2.f - 8.f, Height - 14.f), FSlateLayoutTransform(FVector2f(7.f + Eased * (Width / 2.f - 6.f), 7.f))),
+				SwitchKnob, ESlateDrawEffect::None, FMath::Lerp(Left, Right, Eased));
+			const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 14);
 			TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
 			auto Label = [&](const TCHAR* Text, float CenterX, bool bOn)
 			{
@@ -589,7 +670,43 @@ namespace
 		}
 
 	private:
-		void Flip() { if (OnFlip) { OnFlip(); } }
+		void Flip() { if (OnFlip && !MapButtonsRest()) { OnFlip(); } }
+	};
+
+	constexpr float QuestWidth = 240.f;
+	const FSlateBrush* QuestDot()
+	{
+		static const FSlateBrush* Dot = nullptr;
+		if (!Dot) { Dot = new FSlateRoundedBoxBrush(FLinearColor::White, 4.5f); }
+		return Dot;
+	}
+
+	/** Dark glass with a thin golden edge; its lower right corner is cut off. */
+	class SCutPanel : public SLeafWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SCutPanel) {}
+		SLATE_END_ARGS()
+		void Construct(const FArguments&) { SetVisibility(EVisibility::HitTestInvisible); }
+		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
+		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle&, bool) const override
+		{
+			const FVector2f S(Geometry.GetLocalSize());
+			constexpr float Cut = 17.f;
+			const FVector2f Rim[] = { { 0.f, 0.f }, { S.X, 0.f }, { S.X, S.Y - Cut }, { S.X - Cut, S.Y }, { 0.f, S.Y } };
+			TArray<FSlateVertex> Verts;
+			for (const FVector2f& P : Rim)
+			{
+				const float Down = P.X / FMath::Max(S.X, 1.f) * 0.5f + P.Y / FMath::Max(S.Y, 1.f) * 0.5f;      // a little darker to the lower right
+				Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Geometry.GetAccumulatedRenderTransform(), P, FVector2f(0.5f, 0.5f),
+					FColor(uint8(FMath::Lerp(12.f, 4.f, Down)), uint8(FMath::Lerp(30.f, 13.f, Down)), uint8(FMath::Lerp(46.f, 24.f, Down)), 218)));
+			}
+			FSlateDrawElement::MakeCustomVerts(Out, Layer, FSlateApplication::Get().GetRenderer()->GetResourceHandle(*FCoreStyle::Get().GetBrush("WhiteBrush")), Verts, { 0, 1, 2, 0, 2, 3, 0, 3, 4 }, nullptr, 0, 0);
+			TArray<FVector2f> Edge(Rim, UE_ARRAY_COUNT(Rim));
+			Edge.Add(Rim[0]);
+			FSlateDrawElement::MakeLines(Out, Layer + 1, Geometry.ToPaintGeometry(), Edge, ESlateDrawEffect::None, FLinearColor(0.62f, 0.4f, 0.13f, 0.75f), true, 1.5f);
+			return Layer + 1;
+		}
 	};
 
 	/**
@@ -618,11 +735,12 @@ namespace
 			Owner = InOwner;
 			SetVisibility(EVisibility::SelfHitTestInvisible);
 
-			TSharedRef<SMapView> Small = SNew(SMapView).OnOpen(FSimpleDelegate::CreateLambda([this]() { Mode = EMode::Big; }));
+			TSharedRef<SMapView> Small = SNew(SMapView).OnOpen(FSimpleDelegate::CreateLambda([this]() { Mode = EMode::Big; MapOpenedAt = FPlatformTime::Seconds(); }))
+				.Path([this](TArray<FVector2D>& Out) { PathUv(Out); });
 			TSharedRef<SMapView> Big = SNew(SMapView).Big(true)
 				.Opacity_Lambda([this]() { return Mode == EMode::Ghost ? 0.35f : 1.f; })
 				.OnPick([this](FVector2D Uv) { WalkTo(Uv); })
-				.Target([this](FVector2D& Out) { Out = TargetUv; return Route.Num() > 0; });
+				.Path([this](TArray<FVector2D>& Out) { PathUv(Out); });
 			Small->Owner = Big->Owner = InOwner;
 			Small->Picture = Big->Picture = Picture;
 
@@ -701,43 +819,11 @@ namespace
 					SNew(SVerticalBox)
 					.Visibility_Lambda([this]() { return Mode == EMode::Small ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 					+ SVerticalBox::Slot().AutoHeight()
+					.HAlign(HAlign_Right)
 					[ SNew(SBox).WidthOverride(WidgetSize).HeightOverride(WidgetSize + 18.f) [ Small ] ]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 6, 0, 0)
 					[
-						// the quest: what it is and how far, then [Info] [Auto]
-						SNew(SBox).WidthOverride(WidgetSize)
-						.Visibility_Lambda([this]() { const UServerLink* Server = Link(); return Server && Server->HasQuestLine() ? EVisibility::Visible : EVisibility::Collapsed; })
-						[
-							SNew(SVerticalBox)
-							+ SVerticalBox::Slot().AutoHeight()
-							[
-								SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(FLinearColor(0.02f, 0.03f, 0.04f, 0.8f)).Padding(5)
-								[
-									SNew(STextBlock).AutoWrapText(true).Font(FCoreStyle::GetDefaultFontStyle("Regular", 10))
-									.ColorAndOpacity(FLinearColor(0.94f, 0.77f, 0.43f))
-									.Text_Lambda([this]() { const UServerLink* Server = Link(); return Server ? Server->QuestLabel() : FText(); })
-								]
-							]
-							+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)
-							[
-								SNew(SHorizontalBox)
-								+ SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 2, 0)
-								[
-									SNew(SButton).HAlign(HAlign_Center).ContentPadding(5).IsFocusable(false)
-									.OnClicked_Lambda([this]() { if (UServerLink* Server = Link()) { Server->ShowQuestInfo(); } return FReply::Handled(); })
-									[ SNew(STextBlock).Text(FText::FromString(TEXT("Info"))) ]
-								]
-								+ SHorizontalBox::Slot().FillWidth(1).Padding(2, 0, 0, 0)
-								[
-									SNew(SButton).HAlign(HAlign_Center).ContentPadding(5).IsFocusable(false)
-									.ButtonColorAndOpacity_Lambda([this]() { const UServerLink* Server = Link(); return Server && Server->IsAuto() ? FLinearColor(0.2f, 0.8f, 0.3f) : FLinearColor::White; })
-									.OnClicked_Lambda([this]() { if (UServerLink* Server = Link()) { Server->SetAuto(!Server->IsAuto()); } return FReply::Handled(); })
-									[
-										SNew(STextBlock).Text_Lambda([this]() { const UServerLink* Server = Link(); return FText::FromString(Server && Server->IsAuto() ? TEXT("Auto: ON") : TEXT("Auto")); })
-									]
-								]
-							]
-						]
+						QuestBox()
 					]
 				]
 				+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill).Padding(12.f, 12.f, 0.f, 12.f)
@@ -754,7 +840,7 @@ namespace
 				]
 				+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0.f, 20.f, 20.f, 0.f)
 				[
-					// Close on top, the mode switch under it. The switch is wider than the button: it hangs to the left.
+					// Close on top, the mode switch under it. Both are equally wide.
 					SNew(SVerticalBox)
 					.Visibility_Lambda([this]() { return Mode == EMode::Small ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
@@ -795,6 +881,82 @@ namespace
 		}
 
 	private:
+		/** The quest: its number, name and how far, then [Info] [Auto], on dark glass with a golden edge and a cut corner. */
+		TSharedRef<SWidget> QuestBox()
+		{
+			// a line of UServerLink::QuestLabel: "Quest 1/6: name", how far, "Auto: what it does"
+			auto Piece = [this](int32 Which) -> FString
+			{
+				const UServerLink* Server = Link();
+				TArray<FString> Lines;
+				(Server ? Server->QuestLabel().ToString() : bShot ? FString(TEXT("Quest 1/6: Teeth in the Shallows\n12 / 40\nAuto: walking to Reef Shallows")) : FString()).ParseIntoArrayLines(Lines);
+				FString Number, Name;
+				const bool bNamed = Lines.Num() && Lines[0].Split(TEXT(": "), &Number, &Name);
+				if (Which == 0) { return bNamed ? Number.ToUpper() : FString(TEXT("QUEST")); }
+				if (Which == 1) { return bNamed ? Name : Lines.Num() ? Lines[0] : FString(); }
+				return FString::Join(MakeArrayView(Lines).RightChop(FMath::Min(1, Lines.Num())), TEXT("\n"));
+			};
+			auto Style = [](const FLinearColor& Tone)
+			{
+				FButtonStyle* Made = new FButtonStyle;      // twice, for the whole game
+				auto Face = [&Tone](float Strength) { return FSlateRoundedBoxBrush(FLinearColor(Tone.R * Strength, Tone.G * Strength, Tone.B * Strength, 0.85f), 5.f, Tone.CopyWithNewOpacity(0.65f), 1.5f); };
+				Made->SetNormal(Face(0.16f)).SetHovered(Face(0.28f)).SetPressed(Face(0.42f)).SetNormalPadding(0.f).SetPressedPadding(0.f);
+				return Made;
+			};
+			const FLinearColor Aqua(0.03f, 0.55f, 0.68f), Amber(0.72f, 0.42f, 0.08f);
+			static FButtonStyle* InfoLook = nullptr;
+			static FButtonStyle* AutoLook = nullptr;
+			if (!InfoLook) { InfoLook = Style(Aqua); AutoLook = Style(Amber); }
+			auto Font = [](const char* Weight, int32 Size) { return FCoreStyle::GetDefaultFontStyle(Weight, Size); };
+			const TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[ SNew(STextBlock).Font(Font("Bold", 10)).ColorAndOpacity(FLinearColor(0.95f, 0.6f, 0.12f)).Text_Lambda([Piece]() { return FText::FromString(Piece(0)); }) ]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						// amber; green while the quest runs by itself
+						SNew(SBox).WidthOverride(9.f).HeightOverride(9.f)
+						[
+							SNew(SImage).Image(QuestDot())
+							.ColorAndOpacity_Lambda([this]() { const UServerLink* Server = Link(); return FSlateColor(Server && Server->IsAuto() ? FLinearColor(0.1f, 0.85f, 0.3f) : FLinearColor(1.f, 0.55f, 0.05f)); })
+						]
+					]
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)
+				[ SNew(STextBlock).AutoWrapText(true).Font(Font("Bold", 13)).Text_Lambda([Piece]() { return FText::FromString(Piece(1)); }) ]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 9)
+				[ SNew(STextBlock).AutoWrapText(true).Font(Font("Regular", 11)).ColorAndOpacity(FLinearColor(0.5f, 0.6f, 0.68f)).Text_Lambda([Piece]() { return FText::FromString(Piece(2)); }) ]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 4, 0)
+					[
+						SNew(SButton).ButtonStyle(InfoLook).HAlign(HAlign_Center).ContentPadding(FMargin(4, 8)).IsFocusable(false)
+						.OnClicked_Lambda([this]() { if (UServerLink* Server = Link()) { Server->ShowQuestInfo(); } return FReply::Handled(); })
+						[ SNew(STextBlock).Font(Font("Bold", 11)).ColorAndOpacity(FLinearColor(0.5f, 0.9f, 1.f)).Text(FText::FromString(TEXT("INFO"))) ]
+					]
+					+ SHorizontalBox::Slot().FillWidth(1).Padding(4, 0, 0, 0)
+					[
+						SNew(SButton).ButtonStyle(AutoLook).HAlign(HAlign_Center).ContentPadding(FMargin(4, 8)).IsFocusable(false)
+						.OnClicked_Lambda([this]() { if (UServerLink* Server = Link()) { Server->SetAuto(!Server->IsAuto()); } return FReply::Handled(); })
+						[
+							SNew(STextBlock).Font(Font("Bold", 11))
+							.ColorAndOpacity_Lambda([this]() { const UServerLink* Server = Link(); return FSlateColor(Server && Server->IsAuto() ? FLinearColor(0.25f, 0.95f, 0.4f) : FLinearColor(1.f, 0.8f, 0.42f)); })
+							.Text_Lambda([this]() { const UServerLink* Server = Link(); return FText::FromString(Server && Server->IsAuto() ? TEXT("AUTO: ON") : TEXT("AUTO")); })
+						]
+					]
+				];
+			return SNew(SBox).WidthOverride(QuestWidth)
+				.Visibility_Lambda([this]() { const UServerLink* Server = Link(); return bShot || (Server && Server->HasQuestLine()) ? EVisibility::Visible : EVisibility::Collapsed; })
+				[
+					SNew(SOverlay)
+					+ SOverlay::Slot() [ SNew(SCutPanel) ]
+					+ SOverlay::Slot().Padding(FMargin(13, 11, 13, 13)) [ Lines ]
+				];
+		}
+
 		UServerLink* Link() const
 		{
 			UGameInstance* Game = Owner.IsValid() ? Owner->GetGameInstance() : nullptr;
@@ -817,13 +979,35 @@ namespace
 			if (!Hero || !ReadHero(*Hero, TEXT("TileX"), X) || !ReadHero(*Hero, TEXT("TileY"), Y)) { return; }
 			Route = FindRoute(*Hero->GetWorld(), *Hero, FIntPoint(X, Y), Goal);
 			Walker = Hero;
-			FVector2D Uv;
-			TargetUv = Owner.IsValid() && Owner->Place(FVector(Goal.X * 100.0, Goal.Y * 100.0, 0.0), Uv) ? Uv : FVector2D::ZeroVector;
 			if (Route.Num()) { Order(*Hero, Route[0]); }
 		}
 		bool Walking() const { return Route.Num() > 0; }
 
 	private:
+		/** The rest of the route as places on the picture (0..1), without the hero himself. */
+		void PathUv(TArray<FVector2D>& Out) const
+		{
+			const APawn* Hero = Walker.Get();
+			int32 X = 0, Y = 0;
+			if (!Route.Num() || !Hero || !Owner.IsValid() || !ReadHero(*Hero, TEXT("TileX"), X) || !ReadHero(*Hero, TEXT("TileY"), Y)) { return; }
+			FIntPoint From(X, Y);
+			auto Add = [&](FIntPoint Tile)
+			{
+				FVector2D Uv;
+				if (Tile != From && Owner->Place(FVector(Tile.X * 100.0, Tile.Y * 100.0, 0.0), Uv)) { Out.Add(Uv); }
+			};
+			for (const FIntPoint Corner : Route)
+			{
+				// one order walks aslant first, then straight
+				const FIntPoint Off = Corner - From;
+				const int32 Aslant = FMath::Min(FMath::Abs(Off.X), FMath::Abs(Off.Y));
+				const FIntPoint Turn = From + FIntPoint(FMath::Sign(Off.X), FMath::Sign(Off.Y)) * Aslant;
+				if (Turn != Corner) { Add(Turn); }
+				Add(Corner);
+				From = Corner;
+			}
+		}
+
 		void WalkTo(FVector2D Uv)
 		{
 			APawn* Hero = CurrentHero();
@@ -841,9 +1025,9 @@ namespace
 
 			Route = FindRoute(*Hero->GetWorld(), *Hero, FIntPoint(X, Y), Goal);
 			Walker = Hero;
-			TargetUv = Uv;
 			if (Route.Num())
 			{
+				if (UServerLink* Server = Link()) { Server->WalkedOnMap(); }      // the player leads now
 				Order(*Hero, Route[0]);
 			}
 		}
@@ -851,7 +1035,6 @@ namespace
 		TWeakObjectPtr<UMiniMap> Owner;
 		TWeakObjectPtr<APawn> Walker;
 		TArray<FIntPoint> Route;
-		FVector2D TargetUv = FVector2D::ZeroVector;
 		EMode Mode = EMode::Small;
 	};
 }
@@ -1026,7 +1209,7 @@ static FAutoConsoleCommand MapShot(TEXT("Atlantis.MapShot"), TEXT("Saves a pictu
 	FSlateBrush Painted;
 	const bool bPainted = TakePainted(TEXT("LandCity"), Painted);
 	TSharedRef<SMiniMapRoot> Root = SNew(SMiniMapRoot, nullptr, bPainted ? &Painted : nullptr);
-	Root->Toggle();
+	if (Args[0] != TEXT("quest")) { Root->Toggle(); }      // quest 1 <file>: the small map and the quest box
 	TSharedRef<SWindow> Window = SNew(SWindow).ClientSize(FVector2D(1280, 720)).AutoCenter(EAutoCenter::PrimaryWorkArea)
 		.ActivationPolicy(EWindowActivationPolicy::Never).CreateTitleBar(false).SizingRule(ESizingRule::FixedSize) [ Root ];
 	FSlateApplication::Get().AddWindow(Window);

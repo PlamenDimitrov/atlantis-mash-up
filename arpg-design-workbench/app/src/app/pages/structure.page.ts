@@ -44,6 +44,9 @@ const TREE: TreeNode[] = [
         file: 'pages/game-detail.page.ts',
         desc: 'Shell for one game. Game switcher keeps the current tab and reloads the data for the new game.',
         children: [
+          { name: 'GameOverviewTab', file: 'pages/game-overview.tab.ts', desc: 'Game command center: KPIs, roadmap progress, story, architecture, hosting and systems status cards.' },
+          { name: 'GameRoadmapTab', file: 'pages/game-roadmap.tab.ts', desc: 'Vision and tickable milestone roadmap grouped by phase, with live progress bars.' },
+          { name: 'GameTodosTab', file: 'pages/game-todos.tab.ts', desc: 'Open questions, unbuilt features and open bugs with priority, area filters and decision tracking.' },
           { name: 'GameHeroesTab', file: 'pages/game-heroes.tab.ts', desc: 'Heroes of the game: name, class, primary attribute, description. Add, edit, delete.' },
           { name: 'GameItemsTab', file: 'pages/game-items.tab.ts', desc: 'Items of the game: name, hero, damage range, options. Add, edit, delete.' },
           { name: 'GameSkillsTab', file: 'pages/game-skills.tab.ts', desc: 'Skills per hero. Add and edit in a popup form.' },

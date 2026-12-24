@@ -5,7 +5,7 @@
 /** The painted experience bar and its carved golden numbers: /Game/UI/Hud/T_ExpBar, made by game/unreal_export/build_exp_bar.py. */
 namespace ExpArt
 {
-	enum EPiece { Medallion, Trough, Filling, Glyph, Glow = Glyph + 16, Count = Glow + 16 };
+	enum EPiece { Medallion, Unused, Filling, Glyph, Glow = Glyph + 16, Count = Glow + 16 };
 	/** The numbers in the order of the picture. */
 	inline const TCHAR* Signs() { return TEXT("0123456789,/%XP."); }
 
@@ -22,7 +22,6 @@ namespace ExpArt
 			Pieces = new FSlateBrush[Count];
 			for (int32 i = 0; i < Count; ++i) { Pieces[i].SetResourceObject(Sheet); }
 			Pieces[Medallion].SetUVRegion(Region(0, 0, 256, 256));
-			Pieces[Trough].SetUVRegion(Region(0, 256, 1024, 64));
 			for (int32 i = 0; i < 16; ++i)
 			{
 				Pieces[Glyph + i].SetUVRegion(Region(i * 64.f, 352, 64, 80));

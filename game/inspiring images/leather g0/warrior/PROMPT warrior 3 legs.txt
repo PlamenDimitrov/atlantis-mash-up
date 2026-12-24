@@ -1,0 +1,39 @@
+3. LEATHER STARTER SET (grade 0), "THE DOCK WRESTLER": WARRIOR, PICTURE 3 LEGS
+
+Attach:  game/inspiring images/leather g0/warrior/warrior 1 set.jpg
+             (your finished picture 1: design and colours)
+         game/inspiring images/leather g0/warrior/warrior 2 top.jpg
+             (same style and layout)
+Save as: warrior 3 legs.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with
+much space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as
+the hero wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE
+view the front of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: BELT AND LEATHER SKIRT. A very wide brown belt with one big round dull brass buckle, a coil of
+rope on the right hip. A knee-length skirt of eight broad leather strips over a grey-brown wool cloth,
+dark short trousers under it. The waist is an open ring, so we see the empty inside. Without boots.
+Views: front, side, back.
+
+Row 2: FUR-TOP BOOTS, one pair. Closed boots of brown leather with grey-brown fur at the top edge below
+the knee, crossed leather straps round the shin and a thick flat sole. The boots stand upright and flat.
+Views: front (both boots), side (one boot), back (both boots).
+
+Important: no upper body, no headgear, no gloves, nothing hanging lower than the knee.
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the attached picture: clean
+shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no flat
+low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark chestnut),
+cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and rivets.
+Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat and good
+looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

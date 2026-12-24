@@ -1,4 +1,5 @@
-"""Paints the battle controls after game/inspiring images/game menu controls design.webp: python build_hud_art.py
+"""Paints the battle controls after game/inspiring images/game menu controls design.webp (sword button and joystick after the user's
+HTML redesign of 2026-12-23): python build_hud_art.py
 Writes game/ui/hud/T_Hud.png, 1024 x 1024. HudArt.h knows the cells:
   top half     sword button, joystick base (512 each)
   third row    skill ring, HERO button, joystick knob, dark glass button (256 each)
@@ -35,30 +36,29 @@ def line(d, k, p, w, c):
     for x, y in (p[0], p[-1]): d.ellipse([(x - w/2)*k, (y - w/2)*k, (x + w/2)*k, (y + w/2)*k], fill=c + (255,))
 def arc(cx, cy, r, a0, a1, n=40): return [(cx + r*math.cos(math.radians(a0 + (a1 - a0)*i/n)), cy + r*math.sin(math.radians(a0 + (a1 - a0)*i/n))) for i in range(n + 1)]
 
+def faded(im, part):
+    im = im.copy(); im.putalpha(im.getchannel("A").point(lambda v: round(v*part))); return im
+def dashes(n, r, w, col, count, part=.6):
+    return stack(*(ring(n, r, w, col, col, 360/count*i, 360/count*(i + part)) for i in range(count)))
 def sword(n):
+    """A cream sword on dark amber glass in a thin golden rim. Its blade lies across the way it slides; the two arrows show that way."""
+    q = lambda a, b=0: (50 + (a + b)*.7071, 50 - (a - b)*.7071)                  # a towards HERO (up right), b across
+    along, q = q, lambda a, b=0: (50 - (a - b)*.7071, 50 - (a + b)*.7071)        # the blade: a up left
     def blade(d, k):
-        def q(a, b): return (50 - (a + b)*.7071, 50 + (b - a)*.7071)          # a along the blade (up left), b across
-        poly(d, k, [q(-14, -5), q(29, -5), q(39, 0), q(-14, 0)], (236, 246, 250)); poly(d, k, [q(-14, 5), q(29, 5), q(39, 0), q(-14, 0)], (142, 168, 184))
-        line(d, k, [q(-12, 0), q(30, 0)], .9, (90, 118, 138)); line(d, k, [q(-15, -12.5), q(-15, 12.5)], 5.4, (120, 78, 34)); line(d, k, [q(-14.6, -12), q(-14.6, 12)], 3.4, GOLD)
-        line(d, k, [q(-18, 0), q(-29, 0)], 5.4, (92, 52, 28)); [line(d, k, [q(-20 - 3*i, -2), q(-19 - 3*i, 2)], 1, (176, 112, 62)) for i in range(4)]
-        poly(d, k, [q(-29, 0), q(-32, -4.4), q(-36, 0), q(-32, 4.4)], GOLD); poly(d, k, [q(-15, -3), q(-12, 0), q(-15, 3), q(-18, 0)], AQUA)
-    def ways(d, k):                      # arrows across the blade, where the sword slides: up right to HERO, down left to MOB
-        for s in (1, -1):
-            q = lambda a, b: (50 + s*(a + b)*.7071, 50 - s*(a - b)*.7071)      # a towards the button, b across
-            for a, w, c in ((13.5, 2.6, (214, 126, 40)), (20, 3.4, (255, 178, 66)), (27, 4.2, (255, 226, 150))):
-                line(d, k, [q(a - 5.5, -8), q(a, 0), q(a - 5.5, 8)], w, c)
-    b, s = draw(n, blade), draw(n, ways)
-    rim = stack(ring(n, .86, .10, (92, 64, 34), (44, 30, 18)), ring(n, .85, .065, (255, 224, 156), (168, 112, 50)), ring(n, .765, .014, (120, 92, 56), (220, 170, 100)))
-    out = stack(*(ring(n, .945, .02, AQUA, (60, 170, 210), a, a + 66) for a in (12, 102, 192, 282)))
-    return stack(glow(out, AQUA, n*.018, 1.6), glow(rim, (4, 12, 18), n*.012), disc(n, (44, 62, 76, 236), (8, 14, 22, 244), .85), glow(s, (255, 150, 40), n*.02, 1.1), s, glow(b, (6, 12, 18), n*.01, 1.3), b, rim, out)
+        poly(d, k, [q(-9, -2.7), q(20, -2.7), q(26.5, 0), q(20, 2.7), q(-9, 2.7)], (255, 243, 208)); poly(d, k, [q(-9, 0), q(26.5, 0), q(20, 2.7), q(-9, 2.7)], (232, 200, 138))
+        line(d, k, [q(-9.5, -8.2), q(-9.5, 8.2)], 3.6, (255, 236, 184)); line(d, k, [q(-12, 0), q(-20, 0)], 3.8, (236, 200, 132)); poly(d, k, [q(-19, -3), q(-19, 3), q(-25, 0)], (255, 236, 184))
+    def ways(d, k):
+        for s in (1, -1): line(d, k, [along(s*30, -6), along(s*35.5, 0), along(s*30, 6)], 2.5, (255, 190, 84))
+    b, s = draw(n, blade), draw(n, ways); rim = ring(n, .87, .032, (255, 222, 152), (196, 140, 66))
+    amber = disc(n, (150, 92, 22, 150), (10, 18, 30, 0), .8)
+    return stack(glow(rim, (240, 176, 80), n*.022, 1.2), disc(n, (30, 36, 44, 246), (6, 13, 24, 246), .87), amber, dashes(n, .77, .009, (210, 170, 90), 36), glow(s, (255, 150, 40), n*.012, .8), s, glow(b, (255, 176, 40), n*.022, 1.1), glow(b, (20, 12, 4), n*.006, 1.2), b, rim)
 def stick(n):
-    def ticks(d, k):
-        for i in range(48):
-            a = math.radians(i*7.5); c, s = math.cos(a), math.sin(a); big = i % 6 == 0; r = 32 if big else 36
-            line(d, k, [(50 + 38.5*c, 50 + 38.5*s), (50 + r*c, 50 + r*s)], 1.1 if big else .45, (GOLD if i % 12 == 0 else AQUA))
-        for a in range(0, 360, 90): c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); poly(d, k, [(50 + 27*c, 50 + 27*s), (50 + 23.5*c - 3*s, 50 + 23.5*s + 3*c), (50 + 23.5*c + 3*s, 50 + 23.5*s - 3*c)], AQUA)
-    t = draw(n, ticks); r = stack(ring(n, .95, .035, (120, 196, 214), (52, 100, 122)), *(ring(n, .87, .012, AQUA, AQUA, a, a + 50) for a in (20, 110, 200, 290)))
-    return stack(glow(r, (2, 10, 16), n*.012), disc(n, (40, 60, 72, 120), (10, 22, 32, 165), .94), glow(t, AQUA, n*.008, .6), t, r)
+    """Dark teal glass, a thin ring, a dashed one and four small arrows; it does not turn. 80 % opaque."""
+    def arrows(d, k):
+        for a in range(0, 360, 90):
+            c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); p = lambda r, w: (50 + r*c - w*s, 50 + r*s + w*c); poly(d, k, [p(40.5, 0), p(35, -3.4), p(35, 3.4)], (92, 190, 206))
+    t = draw(n, arrows); rim = ring(n, .95, .02, (54, 158, 178), (28, 104, 124))
+    return faded(stack(glow(rim, (20, 150, 176), n*.016, 1.1), disc(n, (12, 60, 76, 255), (4, 16, 28, 255), .94, (0, 0)), dashes(n, .82, .011, (52, 140, 158), 40), t, rim), .8)
 def skill(n):
     r = stack(ring(n, .9, .10, (20, 48, 70), (8, 20, 32)), ring(n, .885, .06, (150, 226, 255), (44, 126, 190)))
     return stack(glow(ring(n, .9, .05, AQUA, AQUA), (70, 180, 255), n*.03, 1.3), r)
@@ -88,7 +88,7 @@ def mob(n):
         for x in (39.5, 60.5): d.ellipse([(x - 3.4)*k, 50*k, (x + 3.4)*k, 56.8*k], fill=(255, 96, 32, 255))
         P([(50, 57), (45, 65), (55, 65)], (40, 8, 10)); line(d, k, [(37, 73), (63, 73)], 2.4, (60, 16, 18)); [line(d, k, [(x, 67), (x, 82)], 2, (60, 16, 18)) for x in (43, 50, 57)]
     return target(n, (226, 70, 52, 255), (92, 10, 18, 255), ((255, 158, 118), (150, 36, 30)), f)
-def knob(n): return stack(disc(n, (92, 116, 130, 255), (22, 34, 44, 255), .8), ring(n, .84, .09, (255, 222, 156), (170, 112, 52)), ring(n, .60, .02, (150, 176, 188), (50, 66, 78)))
+def knob(n): r = ring(n, .86, .05, (214, 172, 100), (150, 106, 50)); return faded(stack(glow(r, (24, 150, 178), n*.03, 1.1), disc(n, (52, 150, 188, 255), (5, 42, 62, 255), .85), r), .88)
 def button(n): return stack(disc(n, (66, 82, 92, 225), (16, 24, 32, 235), .93), ring(n, .95, .075, (30, 38, 44), (12, 16, 20)), ring(n, .94, .045, (168, 184, 190), (70, 84, 92)))
 
 def glyph(name, n):

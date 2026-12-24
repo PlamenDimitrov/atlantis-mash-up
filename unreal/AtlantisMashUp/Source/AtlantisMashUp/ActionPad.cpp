@@ -1,6 +1,8 @@
 #include "ActionPad.h"
 
+#include "BossBook.h"
 #include "HudArt.h"
+#include "MobSpells.h"
 #include "SkillMenu.h"
 #include "TapShield.h"
 
@@ -15,7 +17,7 @@
 namespace
 {
 	// After game/inspiring images/game menu controls design.webp, in the bottom right corner: the sword, large, for the thumb;
-	// three skills in an arc round it; HERO up right of the sword and MOB down left, at the ends of the way it slides; the learned passives along the bottom.
+	// above the exp bar; three skills in an arc round it; HERO up right of the sword and MOB down left, at the ends of the way it slides; the learned passives along the bottom.
 	// Functions, not constants: Live Coding keeps the old value of a constant.
 	FVector2f PadArea() { return FVector2f(858.f, 522.f); }
 	FVector2f SwordPlace() { return FVector2f(680.f, 348.f); }
@@ -27,6 +29,8 @@ namespace
 	constexpr float SwordRadius = 144.f, TargetRadius = 48.f, SkillRadius = 59.f, RowRadius = 33.f, SwipeBeyond = 60.f;
 	constexpr int32 RowPlaces = 6;
 	FVector2f RowAt(int32 i) { return FVector2f(456.f - 74.f * i, 482.f); }      // from the MOB button leftwards
+	constexpr int32 DebuffPlaces = 5;
+	FVector2f DebuffAt(int32 i) { return FVector2f(382.f - 74.f * i, 408.f); }   // just above the passives, clear of the skill button
 
 	class SActionPad : public SLeafWidget
 	{
@@ -97,6 +101,15 @@ namespace
 				if (Learned[i].Icon) { Pen.Picture(Layer + 1, RowAt(i), RowRadius * 1.2f, Learned[i].Icon); }
 				Pen.Badge(Layer + 2, RowAt(i) + FVector2f(RowRadius * 0.7f, RowRadius * 0.62f), Learned[i].Rank, false);
 			}
+			// what monsters' spells left on the hero: the sign, what is still to come of it as a dark part, and the seconds
+			TArray<MobSpells::FDebuff> Debuffs;
+			MobSpells::Debuffs(Debuffs);
+			for (int32 i = 0; i < Debuffs.Num() && i < DebuffPlaces; ++i)
+			{
+				const float Left = float(Debuffs[i].Until - FPlatformTime::Seconds());
+				Pen.Picture(Layer, DebuffAt(i), RowRadius, MobSpells::Icon(Debuffs[i].Effect), FLinearColor(1.f, 1.f, 1.f, Left < 1.f ? 0.55f + 0.45f * FMath::Abs(FMath::Sin(Left * 9.f)) : 1.f));
+				Pen.Text(Layer + 2, DebuffAt(i) + FVector2f(0.f, RowRadius * 0.8f), 0.5f, Left >= 1.f ? FString::FromInt(FMath::CeilToInt(Left)) : FString::Printf(TEXT("%.1f"), FMath::Max(Left, 0.f)), 15);
+			}
 			// whom the sword goes for; the one a swipe has reached grows
 			auto Target = [&](const FVector2f& At, EPart Face, const TCHAR* Name, bool bReached)
 			{
@@ -134,6 +147,12 @@ namespace
 			for (int32 i = 0; i < SkillPlaces; ++i)    // an empty place still takes the tap: the hero must not walk under it
 			{
 				if (FVector2f::Distance(P, SkillPlace(i)) <= SkillRadius) { return FReply::Handled(); }
+			}
+			TArray<MobSpells::FDebuff> Debuffs;
+			MobSpells::Debuffs(Debuffs);
+			for (int32 i = 0; i < Debuffs.Num() && i < DebuffPlaces; ++i)      // the boss book tells what the spell does
+			{
+				if (FVector2f::Distance(P, DebuffAt(i)) <= RowRadius) { BossBook::Open(Debuffs[i].Spell); return FReply::Handled(); }
 			}
 			for (int32 i = 0; i < RowPlaces; ++i)      // a passive has nothing to press: it opens the skill menu
 			{
@@ -204,7 +223,7 @@ TSharedRef<SWidget> ActionPad::Create(TFunction<void(EAction)> Pressed, TFunctio
 	TSharedRef<SActionPad> Pad = SNew(SActionPad);
 	Pad->Pressed = MoveTemp(Pressed);
 	Pad->Skill = MoveTemp(Skill);
-	return SNew(SBox).HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 24.f, 24.f))
+	return SNew(SBox).HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(0.f, 0.f, 24.f, 58.f))
 		.Visibility(EVisibility::SelfHitTestInvisible)
 		[ Pad ];
 }

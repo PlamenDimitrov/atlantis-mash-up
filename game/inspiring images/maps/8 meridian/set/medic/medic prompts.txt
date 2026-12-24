@@ -1,0 +1,130 @@
+MEDIC: CLOCKWORK SET, "The Rewinder"  (grade 7, MERIDIAN, levels 600 to 700)
+
+THE IDEA
+In Meridian the Medic's future machines work again, and she learns the secret of the clock: to heal is to turn
+time back. She does not close wounds, she rewinds them to the second before they happened.
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+Save them in this folder as: medic 1 set, medic 2 top, medic 3 legs, medic 4 weapons.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: blender/medic/g1/sheet.png
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a fit, friendly young woman with long black hair in two braids. Same
+body, face and hair. Replace all the clothes with the new Clockwork set called "The Rewinder". Always keep:
+small medicine bottles on the belt, one small healing cross somewhere on the set. She wears NO headphones, NO
+ear pieces and NO brimmed hat: ignore the ones in the attached picture.
+
+The set:
+- Headpiece: A white porcelain halo behind her head like a clock dial, tilted back a little so it can be seen
+from above, with gold hour lines, two gold hands and a gold cross at twelve, fixed on a thin gold band; ears
+and face free, the two braids stay.
+- Armor: Smooth white porcelain nurse's top from the future with gold seams over a midnight blue suit, a
+softly glowing gold cross on the chest; on the back a round gold clock movement with a big winding key
+sticking out.
+- Gloves: Midnight blue gloves with white porcelain forearm plates, a small round dial on the left one with
+its hand pointing backwards.
+- Pants (with belt and short skirt): White and gold belt with a small gold hourglass and three glowing
+bottles, short midnight blue skirt panels with gold gear edges, midnight blue trousers.
+- Boots: Smooth white porcelain boots with gold soles and small gold gear knee plates.
+
+The headgear is the most important shape: it must be easy to recognise from above. Clothes stay close to the
+body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: midnight blue cloth, white porcelain plates, bright polished gold. Glow: warm white gold,
+like starlight, very little, only in a few small places. Pattern: clock faces, clock hands, fine gears and
+stars. All clock faces and dials have hour lines only, no numbers and no letters. Clean, polished and perfect,
+no cracks, no rust. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. The only text is FRONT, SIDE, BACK: no item labels, no pointer lines,
+no guide lines, no frame. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 2: HEADGEAR, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 3 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Clockwork picture.
+
+Row 1: Headpiece: A white porcelain halo behind her head like a clock dial, tilted back a little so it can be
+seen from above, with gold hour lines, two gold hands and a gold cross at twelve, fixed on a thin gold band;
+ears and face free, the two braids stay. Views: front, side, back. Without hair or head.
+
+Row 2: Armor: Smooth white porcelain nurse's top from the future with gold seams over a midnight blue suit, a
+softly glowing gold cross on the chest; on the back a round gold clock movement with a big winding key
+sticking out. Views: front, side, back. It ends at the waist, without belt and skirt.
+
+Row 3: Gloves: Midnight blue gloves with white porcelain forearm plates, a small round dial on the left one
+with its hand pointing backwards. Views: back of the hand, side, palm. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: midnight blue cloth, white porcelain plates, bright polished gold. Glow: warm white gold,
+like starlight, very little, only in a few small places. Pattern: clock faces, clock hands, fine gears and
+stars. All clock faces and dials have hour lines only, no numbers and no letters. Clean, polished and perfect,
+no cracks, no rust. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names and item names. No modern or automatic
+guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Clockwork picture.
+
+Row 1: Pants (with belt and short skirt): White and gold belt with a small gold hourglass and three glowing
+bottles, short midnight blue skirt panels with gold gear edges, midnight blue trousers. Views: front, side,
+back. They end below the knee, without boots.
+
+Row 2: Boots: Smooth white porcelain boots with gold soles and small gold gear knee plates. Views: front,
+side, back. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: midnight blue cloth, white porcelain plates, bright polished gold. Glow: warm white gold,
+like starlight, very little, only in a few small places. Pattern: clock faces, clock hands, fine gears and
+stars. All clock faces and dials have hour lines only, no numbers and no letters. Clean, polished and perfect,
+no cracks, no rust. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names and item names. No modern or automatic
+guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 4: RELIC (SHORT STAFF) AND DRONE
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/medic/medic g1 weapon.webp (for size and grip)
+        game/inspiring images/medic/medic g1 drone.webp (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no hands. Each item is complete and not cut off.
+
+Row 1: Clockwork Hourglass Relic: short white porcelain staff with a gold hourglass on top, the warm gold
+glowing sand resting in the upper half, a small gold cross on the very top. One-handed short staff, a straight
+grip with one big clear shape on top. Views: front, side, back.
+
+Row 2: Clockwork Cuckoo Drone: round white porcelain clock-house with a small pointed midnight blue roof, a
+glowing gold clock face as its eye, a little gold bird peeking out of a door on top, two clean ring rotors at
+the sides. Flies beside her, no hands touch it. Compact body, about as big as her head and shoulders. Views:
+front, side, back.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: midnight blue cloth, white porcelain plates, bright polished gold. Glow: warm white gold,
+like starlight, very little, only in a few small places. Pattern: clock faces, clock hands, fine gears and
+stars. All clock faces and dials have hour lines only, no numbers and no letters. Clean, polished and perfect,
+no cracks, no rust. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names and item names. No modern or automatic
+guns. An original design, not copied from any game.

@@ -1,0 +1,56 @@
+def dome(m, c, n, up, r, h, isl, wf, K=8, f=(.95, .75)):        # low round cap: base sunk, bulge, middle
+    c, n = np.array(c, float), nrm(n); up = nrm(np.array(up, float) - n*np.dot(up, n)); s = np.cross(up, n); P = lambda q, z, k: tuple(c + n*z + (up*math.cos(2*math.pi*k/K) + s*math.sin(2*math.pi*k/K))*q)
+    R = ((r, -.4, .97), (r*f[1], h*.72, f[1]*.92), (0, h, 0)); m.grid([[P(q, z, k) for k in range(K + 1)] for q, z, _ in R], [[uv(isl, .5 + .5*t*math.sin(2*math.pi*k/K), .5 - .5*t*math.cos(2*math.pi*k/K)) for k in range(K + 1)] for *_, t in R], wf, tuple(c - n*r*2))
+
+# ---- short cape: hangs over her right arm, on the left it ends under the shell
+UA, UB, NC = -.86, .46, 16
+def cape(m, far):
+    W, R, U = {}, [], []; n = 6 if far else NC; EDGE_ = (0, .035, .012, -.03)
+    for t in ((0, 1) if far else (0, .3, .62, .86, 1)):
+        r, q = [], []
+        for i in range(n + 1):
+            us = lerp(UA, UB, i/n); a = .05; h = lerp(.80, .93, sst(.05, .62, abs(us))) + (0 if far else EDGE_[i % 4]); v = lerp(a, h, t)
+            p = cape_pt(us, v, .45 + (0 if far else .5*t*math.sin(i*math.pi/2 + .8))); W[p] = cape_w(us, v, p[2]); r.append(p); q.append(uv("cape", i/n, t))
+        R.append(r); U.append(q)
+    m.grid(R, U, lambda p: W[p], lambda p: (p[0]*.6, 1.5, p[2] - 4), back=lambda u, v: uv("capein", u, v))
+
+# ---- nautilus on her left shoulder: a low spiral dome that looks out, up and a little forward
+CRW = lambda p: {"clavicle_l": .55, "upperarm_l": .45}
+SG_, SR = 1.9, 10.4        # growth in one turn, radius at the lip
+def srad(th): return SR*SG_**(th/(2*math.pi) - 1)        # th 0 .. 2 pi from the small end to the lip
+SC, SN = np.array((22.2, -1.4, 136.9)), nrm((.66, -.40, .64)); SU = nrm(np.array((0, 0, 1.)) - SN*SN[2]); SF = np.cross(SN, SU)        # SU up to the neck, SF to the front
+S0_ = math.radians(70)        # the lip lies behind and above
+def sdir(th): q = th - S0_; return SU*math.cos(q) + SF*math.sin(q)
+def suv(r, th): q = th - S0_; return uv("shell", .5 + r/22*math.sin(q), .5 - r/22*math.cos(q))
+def shell(m, far):
+    K = 8 if far else 18; T = [2*math.pi*i/K for i in range(K + 1)]; rows = ((1, 0), (0, 3.6)) if far else ((1, -1.6), (1, .3), (.90, 2.2), (.68, 3.5), (.53, 3.1), (.30, 4.5), (0, 5.0))
+    P = lambda f, h, t: tuple(SC + sdir(t)*srad(t)*f + SN*h)
+    m.grid([[P(f, h, t) for t in T] for f, h in rows], [[suv(srad(t)*f*(.97 if h > 0 or far else .90), t) for t in T] for f, h in rows], CRW, tuple(SC - SN*4), back=None)
+    if far: return
+    m.grid([[P(1, -1.6, t) for t in T], [tuple(SC - SN*1.6)]*(K + 1)], [[uv("shbk", i/K, 0) for i in range(K + 1)], [uv("shbk", .5, 1)]*(K + 1)], CRW, tuple(SC + SN*4))
+    a, b = [[P(f, h, t) for f, h in rows] for t in (0, 2*math.pi)]; m.grid([a, b], [[uv("shbk", j/6, .2) for j in range(7)], [uv("shbk", j/6, .9) for j in range(7)]], CRW, tuple(SC + sdir(2*math.pi - .5)*6))
+
+def armor(lod):
+    m = Mesh(); far = lod == 2; wool = lambda z: .45*(1 - sst(136.5, 138.5, z))
+    if far: zs, FA, BA = [100, 121, 133, 141.6], [-90, -30, 30, 90], [90, 180, 270]
+    else: zs, FA, BA = [99, 105, 110, 114.5, 118.5, 122.5, 126.5, 130.5, 134, 136.8, 139.2, 141.6], [-90, -70, -50, -32, -16, 0, 16, 32, 50, 70, 90], [90, 118, 150, 180, 210, 242, 270]
+    m.grid([[torso(a, z, wool(z)) for a in FA] for z in zs], [[tuv(a, z) for a in FA] for z in zs], w_tor, lambda p: (0, 0, p[2]), "+t")
+    m.grid([[torso(a, z, wool(z)) for a in BA] for z in zs], [[buv_t(a, z) for a in BA] for z in zs], w_tor, lambda p: (0, 0, p[2]), "+t")
+    cape(m, far); shell(m, far)
+    # scallop collar round the back of the neck, inside the hair
+    A = [40, 110, 250, 320] if far else [36, 48, 62, 76, 92, 110, 130, 155, 180, 205, 230, 250, 268, 284, 298, 312, 324]; e = lambda a: min(a, 360 - a); X = [36, 62, 110, 180]
+    top = lambda i, a: (float(np.interp(e(a), X, (8.6, 8.9, 8.6, 7.8))), float(np.interp(e(a), X, (142.6, 145.6, 145.6, 145.2))) + (0 if far else .35 if i % 2 else -.35)); C_ = []
+    for f in ((0, 1) if far else (0, .5, 1)): C_.append([(lambda r, z: (r*math.sin(math.radians(a)), 1.7 - r*math.cos(math.radians(a)), z))(lerp(5.3, top(i, a)[0], f), lerp(138.2, top(i, a)[1], f)) for i, a in enumerate(A)])
+    m.grid(C_, [[uv("collarb", (a - 36)/288, 1 - v) for a in A] for v in np.linspace(0, 1, len(C_))], lambda p: {"neck_01": .5, "spine_05": .5}, lambda p: (0, 1.7, p[2]), back=lambda u, v: uv("collar", u, 1 - v))
+    if not far: dome(m, tn(0, 136.4, .2), (0, -1, .15), (0, 0, 1), 1.75, 1.5, "pearl", w_tor)
+    for m.s in (1, -1):
+        D = np.linspace(-180, 180, 4 if far else 9); R = [(8, .1), (28.5, 0)] if far else [(-5, .1), (0, .1), (8, .1), (16, .1), (24.5, 0), (28.5, 0)]
+        m.grid([[arm_pt(s, d, o) for d in D] for s, o in R], [[uv("arm", .5 + d/360, (s + 5)/35) for d in D] for s, o in R], w_arm, lambda p: path(arm_s(p)), "arm")
+        k = lambda d: max(0, math.cos(math.radians(d)))        # sleeve with a gold edge, flares on the outer side only
+        D = np.linspace(-180, 180, 4 if far else 11); R = [(-4, .6, 0), (12.5, 1.5, 1)] if far else [(-5.5, .55, 0), (1, .8, .4), (6.5, .9, .7), (11.0, 1.1, .97), (10.7, .3, 1)]
+        m.grid([[arm_pt(s + (1.8*k(d) if s > 8 else 0), d, .25 + (o - .25)*(.45 + .55*k(d)) + (.6*k(d) if s > 8 and o > .5 else 0)) for d in D] for s, o, v in R], [[uv("cap", .5 + d/360, v) for d in D] for s, o, v in R], w_arm, lambda p: path(arm_s(p)), "cap")
+    # right shoulder: one pointed plate of stiff navy cloth, its tip stands out
+    m.s = -1; D = [-85, 0, 85] if far else [-92, -62, -30, 0, 30, 62, 92]; R = ((-3, 1), (9.5, 3)) if far else ((-5.0, 1.0), (0, 1.8), (5, 2.5), (9.0, 3.1)); k = lambda d: max(0, 1 - abs(d)/80)
+    m.grid([[arm_pt(s + (4.0*k(d) - 1.0)*t, d, o + 1.9*k(d)**1.5*t**2 - .5*(abs(d) > 80)) for d in D] for t, (s, o) in zip(np.linspace(0, 1, len(R)), R)], [[uv("shoul", (d + 92)/184, t) for d in D] for t in np.linspace(0, 1, len(R))], lambda p: (lambda w: {"clavicle_l": .55*w.get("upperarm_l", 0) + w.get("clavicle_l", 0), "upperarm_l": .45*w.get("upperarm_l", 0) + w.get("lowerarm_l", 0)})(w_arm(p)), lambda p: path(arm_s(p)), back=lambda u, v: uv("capein", .3 + .3*u, .2 + .3*v))
+    m.s = 1; return m
+

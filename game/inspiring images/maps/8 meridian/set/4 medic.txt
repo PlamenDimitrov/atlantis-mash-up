@@ -1,0 +1,110 @@
+MEDIC: CLOCKWORK SET  (grade 7, MERIDIAN, levels 600 to 700)
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: blender/medic/g1/sheet.png
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a fit, friendly young woman with long black hair in two braids. Same
+body, face and hair. Replace all the clothes with the new Clockwork set. Always keep: big round headphones,
+small medicine bottles on the belt, a small healing cross somewhere on the set.
+
+The set:
+- Headphones: Smooth white porcelain headphones with a glowing gold ring, clearly from the future.
+- Armor: Smooth white future armor with gold seams over a midnight blue suit, a softly glowing gold cross on
+the chest.
+- Gloves: Dark blue gloves with white forearm plates and one small round glowing dial.
+- Pants (with belt and short skirt): White and gold belt with glowing bottles, short midnight blue skirt
+panels, dark blue trousers.
+- Boots: Smooth white boots with gold soles and knee plates.
+
+Clothes stay close to the body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: midnight blue cloth, white porcelain plates, bright polished gold. Glow: warm white gold,
+like starlight, only in a few small places. Pattern: clock faces, clock hands, fine gears and stars.
+Background: plain flat green, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. No text except the view names. No modern or automatic guns. An original design, not copied from
+any game.
+
+==============================================================================
+PICTURE 2: HELM, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 3 rows and 3 columns, with much space between the items. No person, no
+body, no skin: only the empty clothes, exactly as in the attached Clockwork picture.
+
+Row 1: Headphones: Smooth white porcelain headphones with a glowing gold ring, clearly from the future. Views:
+front, side, back.
+
+Row 2: Armor: Smooth white future armor with gold seams over a midnight blue suit, a softly glowing gold cross
+on the chest. Views: front, side, back. It ends at the waist, without belt and skirt.
+
+Row 3: Gloves: Dark blue gloves with white forearm plates and one small round glowing dial. Views: back of the
+hand, side, palm. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: midnight blue cloth, white porcelain plates, bright polished gold. Glow: warm white gold,
+like starlight, only in a few small places. Pattern: clock faces, clock hands, fine gears and stars.
+Background: plain flat green, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. No text except the view names. No modern or automatic guns. An original design, not copied from
+any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 2 rows and 3 columns, with much space between the items. No person, no
+body, no skin: only the empty clothes, exactly as in the attached Clockwork picture.
+
+Row 1: Pants (with belt and short skirt): White and gold belt with glowing bottles, short midnight blue skirt
+panels, dark blue trousers. Views: front, side, back. They end below the knee, without boots.
+
+Row 2: Boots: Smooth white boots with gold soles and knee plates. Views: front, side, back. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: midnight blue cloth, white porcelain plates, bright polished gold. Glow: warm white gold,
+like starlight, only in a few small places. Pattern: clock faces, clock hands, fine gears and stars.
+Background: plain flat green, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. No text except the view names. No modern or automatic guns. An original design, not copied from
+any game.
+
+==============================================================================
+PICTURE 4: RELIC (SHORT STAFF) AND DRONE
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/medic/medic g1 weapon.webp (for size and grip)
+        game/inspiring images/medic/medic g1 drone.webp (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 2 rows and 3 columns, with much space between the items. No person, no
+hands. Each item is complete and not cut off.
+
+Row 1: Clockwork Relic: short white and gold staff with a floating-looking glowing ball held inside two gold
+rings, small cross on top. One-handed short staff, a straight grip with one round shape on top. Views: front,
+side, back.
+
+Row 2: Clockwork Future Drone: smooth white porcelain ball with a gold ring around the middle, one round
+glowing eye, two clean ring rotors, fully repaired. Flies beside her, no hands touch it. Compact round body,
+about as big as her head and shoulders. Views: front, side, back.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: midnight blue cloth, white porcelain plates, bright polished gold. Glow: warm white gold,
+like starlight, only in a few small places. Pattern: clock faces, clock hands, fine gears and stars.
+Background: plain flat green, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. No text except the view names. No modern or automatic guns. An original design, not copied from
+any game.

@@ -1,0 +1,120 @@
+WARRIOR: EMBER SET, "The Walking Arena"  (grade 3, CINDER FORUM, levels 200 to 300)
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+Save them in this folder as: warrior 1 set, warrior 2 top, warrior 3 legs, warrior 4 weapons.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: game/inspiring images/warrior/warrior-grade1-set.jpg
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a very broad, muscular man with long brown hair and a short brown
+beard. Same body, face and hair. Replace all the clothes with the new Ember set called "The Walking Arena".
+Always keep: face and beard fully visible, bare upper arms, a cape.
+
+The set:
+- Helm: Black iron open-face helmet whose crest is a piece of the arena itself: a curved, half broken row of
+five round arches running from front to back, orange light inside the arches.
+- Armor (with cape): Chest plate like cracked black volcanic stone held together by three thick bronze clamps,
+one glowing crack across it; the left shoulder is a big stepped piece of arena seats, the right shoulder is
+one plain round iron plate; short crimson cape cut like a torn arena banner with two pointed tails.
+- Gloves: Right forearm wrapped in heavy bronze chain, left forearm in a smooth black iron tube with one
+glowing crack, black leather hand wraps.
+- Pants (with belt and skirt): Broad belt with a buckle shaped like a closed arena gate, skirt of four wide
+black iron plates over crimson cloth.
+- Boots: Short, wide black iron boots shaped like column bases, with grooves up the shin and a bronze ring at
+the top.
+
+The headgear is the most important shape: it must be easy to recognise from above. Clothes stay close to the
+body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: charcoal black iron, dark bronze edges, deep crimson cloth. Glow: orange, like lava in
+cracks, only in a few small places. Pattern: broken arena arches, laurel leaves and lava cracks. Background:
+plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. The only text is FRONT, SIDE, BACK: no item labels, no pointer lines, no guide lines, no frame.
+No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 2: HEADGEAR, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 3 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Ember picture.
+
+Row 1: Helm: Black iron open-face helmet whose crest is a piece of the arena itself: a curved, half broken row
+of five round arches running from front to back, orange light inside the arches. Views: front, side, back.
+Without hair or head.
+
+Row 2: Armor (with cape): Chest plate like cracked black volcanic stone held together by three thick bronze
+clamps, one glowing crack across it; the left shoulder is a big stepped piece of arena seats, the right
+shoulder is one plain round iron plate; short crimson cape cut like a torn arena banner with two pointed
+tails. Views: front, side, back. It ends at the waist, without belt and skirt.
+
+Row 3: Gloves: Right forearm wrapped in heavy bronze chain, left forearm in a smooth black iron tube with one
+glowing crack, black leather hand wraps. Views: back of the hand, side, palm. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: charcoal black iron, dark bronze edges, deep crimson cloth. Glow: orange, like lava in
+cracks, only in a few small places. Pattern: broken arena arches, laurel leaves and lava cracks. Background:
+plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. No text except the view names and item names. No modern or automatic guns. An original design,
+not copied from any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Ember picture.
+
+Row 1: Pants (with belt and skirt): Broad belt with a buckle shaped like a closed arena gate, skirt of four
+wide black iron plates over crimson cloth. Views: front, side, back. They end below the knee, without boots.
+
+Row 2: Boots: Short, wide black iron boots shaped like column bases, with grooves up the shin and a bronze
+ring at the top. Views: front, side, back. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: charcoal black iron, dark bronze edges, deep crimson cloth. Glow: orange, like lava in
+cracks, only in a few small places. Pattern: broken arena arches, laurel leaves and lava cracks. Background:
+plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. No text except the view names and item names. No modern or automatic guns. An original design,
+not copied from any game.
+
+==============================================================================
+PICTURE 4: SWORD AND SHIELD
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/warrior/Gemini_Generated_Image_a25a167624f8bba0.jpeg (for size and grip)
+        blender/warrior/shield-water/sheet.png (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no hands. Each item is complete and not cut off.
+
+Row 1: Ember Gatebreaker: short, very wide sword made from one bar of an arena gate, black iron, square broken
+tip, a row of three glowing holes down the blade, bronze ring pommel. One-handed sword with a straight round
+grip for one fist. It is also worn in the left hand. Views: flat side, thin edge, other flat side.
+
+Row 2: Ember Gate: shield shaped like a small arena gate with a round top, thick black iron bars over a
+glowing orange plate, bronze arch around it. Worn on the left forearm, about as wide as his chest. Views:
+front, side, back with two leather arm straps.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: charcoal black iron, dark bronze edges, deep crimson cloth. Glow: orange, like lava in
+cracks, only in a few small places. Pattern: broken arena arches, laurel leaves and lava cracks. Background:
+plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. No text except the view names and item names. No modern or automatic guns. An original design,
+not copied from any game.

@@ -12,18 +12,16 @@ import { statusClass } from '../shared/helpers';
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     @if (game(); as g) {
-      <a class="back" routerLink="/games">‹ Games</a>
-      <div class="page-head">
-        <h1>{{ g.name }}</h1>
-        <div class="row">
+      <div class="gd-top">
+        <div class="gd-title-row">
+          <a class="back gd-back" routerLink="/games">‹ Games</a>
+          <h1 class="gd-title">{{ g.name }}</h1>
           <span class="badge" [class]="'badge ' + statusClass(g.status)">{{ g.status }}</span>
-          <span class="tiny muted">{{ g.platforms.join(', ') || 'platform unknown' }}</span>
+          <span class="tiny muted gd-plat">{{ g.platforms.join(', ') || 'platform unknown' }}</span>
         </div>
-      </div>
 
-      <div class="card">
-        <label class="field" style="margin:0">
-          <span class="lbl">Switch game</span>
+        <label class="gd-switch">
+          <span class="tiny muted">Switch</span>
           <select aria-label="Switch game" (change)="switchTo($any($event.target).value)">
             @for (r of store.games(); track r.id) {
               <option [value]="r.id" [selected]="r.id === g.id">{{ r.name }}</option>
@@ -32,9 +30,9 @@ import { statusClass } from '../shared/helpers';
         </label>
       </div>
 
-      <nav class="subtabs" aria-label="Game sections">
+      <nav class="subtabs wrap" aria-label="Game sections">
         @for (t of tabs; track t.path) {
-          <a [routerLink]="['/games', g.id, t.path]" routerLinkActive="active">{{ t.label }}</a>
+          <a [routerLink]="['/games', g.id, t.path]" routerLinkActive="active" [class.primary-tab]="t.primary">{{ t.label }}</a>
         }
       </nav>
 
@@ -44,6 +42,18 @@ import { statusClass } from '../shared/helpers';
       <a routerLink="/games">Back to Games</a>
     } @else {
       <p class="muted">Loading…</p>
+    }
+  `,
+  styles: `
+    .gd-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; }
+    .gd-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+    .gd-back { min-height: 28px; font-weight: 600; }
+    .gd-title { margin: 0; font-size: 19px; line-height: 1.2; }
+    .gd-switch { display: inline-flex; align-items: center; gap: 6px; margin: 0; flex: 0 1 220px; }
+    .gd-switch select { min-height: 34px; padding: 4px 10px; font-size: 13px; border-radius: 10px; }
+    @media (max-width: 640px) {
+      .gd-switch { flex: 1 1 100%; }
+      .gd-plat { display: none; }
     }
   `
 })
@@ -56,18 +66,26 @@ export class GameDetailPage {
   readonly statusClass = statusClass;
 
   readonly tabs = [
-    { path: 'heroes', label: 'Heroes' },
-    { path: 'items', label: 'Items' },
-    { path: 'skills', label: 'Skills' },
-    { path: 'types', label: 'Types' },
-    { path: 'pvp-modes', label: 'PVP Modes' },
-    { path: 'stat-progress', label: 'Stats Progress' },
-    { path: 'talent-tree', label: 'Talent Tree' },
-    { path: 'quests', label: 'Quests' },
-    { path: 'pots', label: 'Pots' },
-    { path: 'currency-system', label: 'Currency System' },
-    { path: 'daily-engagement', label: 'Daily Engagement' },
-    { path: 'details', label: 'Details' }
+    { path: 'overview', label: 'Overview', primary: true },
+    { path: 'roadmap', label: 'Roadmap', primary: true },
+    { path: 'todos', label: 'TODOs', primary: true },
+    { path: 'heroes', label: 'Heroes', primary: false },
+    { path: 'items', label: 'Items', primary: false },
+    { path: 'skills', label: 'Skills', primary: false },
+    { path: 'types', label: 'Types', primary: false },
+    { path: 'pvp-modes', label: 'PVP Modes', primary: false },
+    { path: 'stat-progress', label: 'Stats', primary: false },
+    { path: 'talent-tree', label: 'Talent Tree', primary: false },
+    { path: 'quests', label: 'Quests', primary: false },
+    { path: 'pots', label: 'Pots', primary: false },
+    { path: 'currency-system', label: 'Currency', primary: false },
+    { path: 'economy', label: 'Economy', primary: false },
+    { path: 'guild', label: 'Guild', primary: false },
+    { path: 'events', label: 'Events', primary: false },
+    { path: 'leaderboard', label: 'Leaderboard', primary: false },
+    { path: 'daily-weekly-targets', label: 'Daily/Weekly', primary: false },
+    { path: 'daily-engagement', label: 'Daily', primary: false },
+    { path: 'details', label: 'Details', primary: false }
   ];
 
   readonly game = computed(() => this.store.gameById(Number(this.id())));

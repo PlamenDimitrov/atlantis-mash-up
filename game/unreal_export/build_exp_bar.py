@@ -1,8 +1,7 @@
 """Paints the experience bar at the bottom of the screen: python build_exp_bar.py
 Writes game/ui/hud/T_ExpBar.png, 1024 x 512. SExpBar in PlayerHud.cpp knows the cells:
-  0,0      256 x 256   the medallion of the level
-  0,256   1024 x 64    the empty bar: a trough in a bronze rim, pointed at its right end
-  0,320   1024 x 32    the filling, teal to yellow
+  0,0      256 x 256   the round of the level
+  0,320   1024 x 32    the filling, dark amber over gold to teal
   0,352   16 x 64 x 80 carved numbers: GLYPHS;  0,432 the same as their glow, white: tinted in the game
 The numbers are our own: drawn with a flat pen, as Greek and Roman stone letters were."""
 import math, os
@@ -43,29 +42,16 @@ def carved(m):
     gold = Image.fromarray(np.dstack([c, a*255]).clip(0, 255).astype(np.uint8), "RGBA")
     return stack(glow(gold, (3, 22, 28), K*.9, 2.6), gold)
 def medallion(n):
-    k = n/100; keys = Image.new("RGBA", (n, n)); d = ImageDraw.Draw(keys)
-    for i in range(24):                                             # a Greek key round the rim, and four sea stones
-        if i % 6 == 0: continue
-        q = lambda r, a: (50*k + r*k*math.cos(math.radians(i*15 + a)), 50*k + r*k*math.sin(math.radians(i*15 + a)))
-        d.line([q(37.4, -5), q(42.6, -5), q(42.6, 4), q(39, 4), q(39, -1)], fill=(70, 40, 14, 255), width=round(1.15*k), joint="curve")
-    gems = Image.new("RGBA", (n, n)); d = ImageDraw.Draw(gems)
-    for a in range(0, 360, 90):
-        x, y = 50 + 40*math.cos(math.radians(a)), 50 + 40*math.sin(math.radians(a))
-        for r, c in ((5.6, (84, 50, 20)), (4.5, (20, 150, 160)), (2.6, (130, 246, 236))): d.polygon([((x + dx*r)*k, (y + dy*r)*k) for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0))], fill=c + (255,))
-    rim = stack(ring(n, .93, .24, (74, 46, 20), (38, 24, 12)), ring(n, .91, .20, (255, 226, 150), (176, 112, 46)), ring(n, .72, .025, (120, 76, 30), (255, 220, 140)))
-    return stack(glow(ring(n, .93, .06, (0, 0, 0), (0, 0, 0)), (60, 230, 220), n*.014, 1.5), disc(n, (18, 122, 134, 255), (3, 26, 38, 255), .74), rim, keys, gems)
-def bar(w, h):
-    im = Image.new("RGBA", (w*3, h*3)); d = ImageDraw.Draw(im); W, H = w*3, h*3
-    def shape(m, c): tip = H*.42; d.polygon([(0, m), (W - tip - m*.4, m), (W - 12 - m*1.1, H/2), (W - tip - m*.4, H - m), (0, H - m)], fill=c)
-    shape(12, (40, 24, 10, 255)); shape(17, (236, 184, 98, 255)); shape(24, (110, 68, 28, 255)); shape(29, (4, 20, 28, 238))
-    g = np.asarray(im).astype(float); y = np.linspace(1.18, .72, H)[:, None, None]; g[..., :3] = (g[..., :3]*y).clip(0, 255); return Image.fromarray(g.astype(np.uint8), "RGBA").resize((w, h), Image.LANCZOS)
+    """Dark sea glass in a golden rim."""
+    rim = ring(n, .88, .055, (255, 220, 146), (180, 126, 58)); thin = ring(n, .79, .012, (40, 140, 160), (24, 90, 108))
+    return stack(glow(rim, (222, 160, 76), n*.02, 1.3), disc(n, (20, 82, 104, 255), (2, 8, 22, 255), .87), thin, rim)
 def filling(w, h):
-    x = np.linspace(0, 1, w)[None, :, None]; y = np.linspace(0, 1, h)[:, None, None]; s = np.array([[4, 74, 92], [8, 128, 134], [70, 168, 116], [246, 190, 52]], float); p = x*3; i = np.minimum(p.astype(int), 2)[0, :, 0]; f = p - i[None, :, None]
+    x = np.linspace(0, 1, w)[None, :, None]; y = np.linspace(0, 1, h)[:, None, None]; s = np.array([[104, 50, 8], [164, 98, 16], [186, 150, 48], [16, 128, 138]], float); p = x*3; i = np.minimum(p.astype(int), 2)[0, :, 0]; f = p - i[None, :, None]
     c = s[i][None]*(1 - f) + s[i + 1][None]*f; light = np.where(y < .42, 1.28 - y*.4, .98 - (y - .42)*.65); c = c*light + np.where(y < .42, 26, 0)
     return Image.fromarray(np.dstack([np.broadcast_to(c, (h, w, 3)), np.full((h, w), 255)]).clip(0, 255).astype(np.uint8), "RGBA")
 
 if __name__ == "__main__":
-    W = Image.new("RGBA", (1024, 512)); W.paste(medallion(768).resize((252, 252), Image.LANCZOS), (2, 2)); W.paste(bar(1024, 64), (0, 256)); W.paste(filling(1024, 32), (0, 320)); wide = []
+    W = Image.new("RGBA", (1024, 512)); W.paste(medallion(768).resize((252, 252), Image.LANCZOS), (2, 2)); W.paste(filling(1024, 32), (0, 320)); wide = []
     for i, g in enumerate(GLYPHS):
         m = mask(g); b = m.getbbox(); wide.append(round((b[2] - b[0])/K + 3)); n = carved(m); W.paste(n.resize((64, 80), Image.LANCZOS), (64*i, 352))
         W.paste(glow(stack(n), (255, 255, 255), K*2.6, 1.7).resize((64, 80), Image.LANCZOS), (64*i, 432))

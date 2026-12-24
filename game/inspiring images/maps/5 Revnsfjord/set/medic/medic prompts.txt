@@ -1,0 +1,118 @@
+MEDIC: FROST SET, "The Rune Seer"  (grade 4, RAVNSFJORD, levels 300 to 400)
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+Save them in this folder as: medic 1 set, medic 2 top, medic 3 legs, medic 4 weapons.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: blender/medic/g1/sheet.png
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a fit, friendly young woman with long black hair in two braids. Same
+body, face and hair. Replace all the clothes with the new Frost set called "The Rune Seer". Always keep: small
+medicine bottles on the belt, one small healing cross somewhere on the set. She wears NO headphones, NO ear
+pieces and NO brimmed hat: ignore the ones in the attached picture.
+
+The set:
+- Headpiece: A deep pointed hood of dark lambskin with thick white fur lining, resting loose on her head, an
+iron ring sewn on its edge with five small rune tablets hanging over the brow; the two braids come out at the
+front, the face is fully visible.
+- Armor: Short brown leather poncho over a grey wool top, cut in a round shape, a big iron brooch with a
+healing cross made of four runes, fur on the inside edge.
+- Gloves: Grey knitted arm warmers with dark leather palms, three rune stones on a cord round the left wrist.
+- Pants (with belt and short skirt): Belt with a drinking horn, two ice blue bottles and a bundle of dried
+herbs, short skirt of woven grey bands with fur below, warm trousers.
+- Boots: Soft felt boots with turned-up toes and wide knotwork bands.
+
+The headgear is the most important shape: it must be easy to recognise from above. Clothes stay close to the
+body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather, pale bone. Glow: very
+light ice blue, only in the runes, only in a few small places. Pattern: runes, ship planks and knotwork. No
+gold, no blue cloth. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. The only text is FRONT, SIDE, BACK: no item labels, no pointer lines,
+no guide lines, no frame. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 2: HEADGEAR, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 3 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Frost picture.
+
+Row 1: Headpiece: A deep pointed hood of dark lambskin with thick white fur lining, resting loose on her head,
+an iron ring sewn on its edge with five small rune tablets hanging over the brow; the two braids come out at
+the front, the face is fully visible. Views: front, side, back. Without hair or head.
+
+Row 2: Armor: Short brown leather poncho over a grey wool top, cut in a round shape, a big iron brooch with a
+healing cross made of four runes, fur on the inside edge. Views: front, side, back. It ends at the waist,
+without belt and skirt.
+
+Row 3: Gloves: Grey knitted arm warmers with dark leather palms, three rune stones on a cord round the left
+wrist. Views: back of the hand, side, palm. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather, pale bone. Glow: very
+light ice blue, only in the runes, only in a few small places. Pattern: runes, ship planks and knotwork. No
+gold, no blue cloth. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names and item names. No modern or automatic
+guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Frost picture.
+
+Row 1: Pants (with belt and short skirt): Belt with a drinking horn, two ice blue bottles and a bundle of
+dried herbs, short skirt of woven grey bands with fur below, warm trousers. Views: front, side, back. They end
+below the knee, without boots.
+
+Row 2: Boots: Soft felt boots with turned-up toes and wide knotwork bands. Views: front, side, back. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather, pale bone. Glow: very
+light ice blue, only in the runes, only in a few small places. Pattern: runes, ship planks and knotwork. No
+gold, no blue cloth. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names and item names. No modern or automatic
+guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 4: RELIC (SHORT STAFF) AND DRONE
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/medic/medic g1 weapon.webp (for size and grip)
+        game/inspiring images/medic/medic g1 drone.webp (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no hands. Each item is complete and not cut off.
+
+Row 1: Frost Horn of Healing: short staff of pale wood, on top a curved white drinking horn with iron bands,
+filled with solid ice blue light, a small cross on the front. One-handed short staff, a straight grip with one
+big clear shape on top. Views: front, side, back.
+
+Row 2: Frost Longship Drone: tiny flying longship of pale wood and iron with a round belly, a friendly dragon
+head with ice blue eyes, three oars on each side as wings, a round lantern in place of the mast. Flies beside
+her, no hands touch it. Compact body, about as big as her head and shoulders. Views: front, side, back.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather, pale bone. Glow: very
+light ice blue, only in the runes, only in a few small places. Pattern: runes, ship planks and knotwork. No
+gold, no blue cloth. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names and item names. No modern or automatic
+guns. An original design, not copied from any game.

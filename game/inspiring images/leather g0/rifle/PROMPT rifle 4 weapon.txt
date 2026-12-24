@@ -1,0 +1,42 @@
+8. LEATHER STARTER SET (grade 0), "THE TINKER'S APPRENTICE": RIFLE, PICTURE 4 WEAPON
+
+Attach:  game/inspiring images/leather g0/rifle/rifle 1 set.jpg
+             (your finished picture 1: colours and materials)
+         game/inspiring images/rifle/Gemini_Generated_Image_88446782ce1e1857.jpeg
+             (only size, grip and the way it is held)
+Save as: rifle 4 weapon.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. One row and 3 columns with much space
+between the views. No person and no hands. From the second attached picture take only the size, the grip
+and the way the weapon is held, not its look. Take colours and materials from the first attached
+picture.
+
+SLINGSHOT RIFLE, a homemade long two-handed wooden gun that shoots stones with a slingshot, about as
+long as the attached rifle and held in the same way. Stock: light brown wood with a leather shoulder pad
+and a carved curved neck, with a trigger grip for the right hand and a simple wooden trigger with a
+round guard. Body: one long straight wooden rail with a groove on top. Fore-end: straight, round,
+wrapped in cream rope where the left hand holds it. At the front end the rail grows into a big thick
+natural Y-shaped branch, a strong slingshot fork that stands upright, about four times as wide as the
+rail, with bark left on it and leather wound round both tips. Two thick flat brown rubber bands run from
+the tips of the fork back along both sides of the rail to a leather pouch that lies on the rail above
+the trigger. In the pouch sits one round grey stone, ready to shoot. The bands lie close along the rail.
+Lying flat, the fork at the front pointing left. Views: left side, top, front (looking at the fork).
+
+Important: no metal barrel, no scope, no second fork, no arrows, no crossbow bow, no thin strings, no
+carrying strap.
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the attached picture: clean
+shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no flat
+low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark chestnut),
+cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and rivets.
+Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat and good
+looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

@@ -7,6 +7,8 @@ picture and one one-sided material per project. The Mage's wooden staff goes to 
 grade 0 weapon. The drone replaces /Game/Props/MedicDrone/SM_MedicDrone_HQ, shields and the
 revolver become /Game/Items/<Hero>HQ/SM_<Hero>_<Shield|Revolver>, the Medic's
 Skeleton Archer /Game/Characters/Mobs/SkeletonArcher/SKM_SkeletonArcher.
+GRADES = (2, 3, 4, 5) imports the later sets instead (Styx, Ember, Frost, Shogun: g<n>, weapon-g<n> and shield-, sidearm- or
+drone-g<n>). Their second hand is SM_<Hero>_<Shield|Revolver>_G<n> or /Game/Props/MedicDrone/SM_MedicDrone_HQ_G<n>.
 """
 import os
 
@@ -36,6 +38,14 @@ PROJECTS = {"Mage": {"head": ("mage_head", "Head", ("head", "helm_g1")),
                       "weapon-water": ("medic_weapon-water", "WeaponWater", ("weapon_g1",)),
                       "skeleton-archer": ("skeleton_archer", "SkeletonArcher", ("skeleton_archer",)),
                       "drone": ("medic_drone", "Drone", ("drone",))}}[HERO]
+SECOND = {"Rifle": "sidearm", "Medic": "drone"}.get(HERO, "shield")
+if "GRADES" in globals():
+    PROJECTS = {}
+    for n in GRADES:
+        low = HERO.lower()
+        PROJECTS[f"g{n}"] = (f"{low}_g{n}", f"G{n}", tuple(f"{p}_g{n}" for p in ("head" if HERO == "Rifle" else "helm", "armor", "pants", "gloves", "boots")))
+        PROJECTS[f"weapon-g{n}"] = (f"{low}_weapon-g{n}", f"Weapon_G{n}", (f"weapon_g{n}",))
+        PROJECTS[f"{SECOND}-g{n}"] = (f"{low}_{SECOND}-g{n}", f"{SECOND.capitalize()}_G{n}", (f"{SECOND}_g{n}",))
 FILES = {}      # (hero, piece): the project's own name for a piece, where it differs
 E, L = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
 gear = {}      # the helpers of import_gear.py, without the import it runs
@@ -87,7 +97,10 @@ def paint(folder, texture, name):
 
 def still(piece, folder, material):
     """The things without a skeleton: the drone, the shields and the revolver."""
-    name, where = {"drone": ("SM_MedicDrone_HQ", "/Game/Props/MedicDrone")}.get(piece, (f"SM_{HERO}_{piece.capitalize()}", DEST))
+    kind, _, grade = piece.partition("_g")
+    kind = {"sidearm": "revolver"}.get(kind, kind)
+    name, where = {"drone": ("SM_MedicDrone_HQ", "/Game/Props/MedicDrone")}.get(kind, (f"SM_{HERO}_{kind.capitalize()}", DEST))
+    name += f"_G{grade}" if grade else ""
     flat = unreal.FbxImportUI()
     for key, value in (("import_mesh", True), ("import_as_skeletal", False), ("automated_import_should_detect_type", False),
                        ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH), ("import_materials", False), ("import_textures", False)):
@@ -122,7 +135,7 @@ for folder, (texture, material_name, pieces) in PROJECTS.items():
     if not pieces:
         continue
     material = paint(folder, texture, material_name)
-    if pieces[0] in ("drone", "shield", "revolver"):
+    if pieces[0].split("_")[0] in ("drone", "shield", "revolver", "sidearm"):
         done.append(still(pieces[0], folder, material))
         continue
     for piece in pieces:

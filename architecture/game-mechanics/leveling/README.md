@@ -28,7 +28,7 @@ Two starting maps up to level 100, then one for every 100 levels: the list is in
 
 ## What we know from the code today
 
-- The highest level is 400 (`MAX_LEVEL` in `HeroStore.java`).
+- The highest level is 750 (raised from 400 for the last arena; `MAX_LEVEL` in `HeroStore.java`).
 - Each level needs 1.2 times the exp of the one before, with a ceiling. This was not made for the pace above and needs a new exp table.
 - Nothing limits how many levels a hero gains in a day.
 - The `MobSpot` message holds monster levels up to 255 only.

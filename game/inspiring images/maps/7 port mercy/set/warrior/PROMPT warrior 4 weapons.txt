@@ -1,0 +1,44 @@
+1. MAP 7, PORT MERCY, Deep Water set: WARRIOR, WEAPONS
+
+Attach:  game/inspiring images/maps/7 port mercy/set/warrior/warrior 1 set.jpg  (design and colours)
+         game/inspiring images/warrior/Gemini_Generated_Image_a25a167624f8bba0.jpeg  (only size and grip)
+         blender/warrior/shield-water/sheet.png  (only size and grip)
+Save as: warrior 4 weapons.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: DEEP WATER SHARK CUTLASS, a one-handed sword. Blade: broad, curved, dark steel, widest near the tip
+like a pirate's cutlass, about four times as long as the grip. Along the back edge sits one row of seven big
+ivory shark teeth, all pointing the same way. The cutting edge is one clean teal glowing line. Guard: a
+brass basket shaped like an open shark jaw that closes round the front of the fist, with a small shark eye
+on each side. Grip: straight and round, wrapped in tan rope, with room for exactly one big fist. Pommel: a
+round brass ball with a small coral pink growth. The sword stands upright, tip up. Views: flat side, thin
+edge from the front, other flat side.
+
+Row 2: DEEP WATER HELM WHEEL, a round shield shaped like a ship's steering wheel. A closed round disc of
+dark wood planks, with a thick wooden ring on it and eight wide flat spokes. Eight short, thick handles
+stick out of the rim, evenly spaced. In the middle a big brass hub with a round porthole glowing teal. Brass
+bands on the rim, barnacles and one coral pink growth at the lower left. About as wide as his chest,
+slightly domed. The back is flat dark planks with two leather arm straps, one above the other, for the left
+forearm. Views: front, side, back.
+
+Important: no holes between the spokes (the disc behind them is closed), no second blade, no chain hanging
+down.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: very dark navy cloth and oilskin, old
+worn brass with darker edges, dark ship's wood, tan rope. Coral pink only as small growths. Ghostly teal
+glow only where it is named. Old and worn with a few barnacles, but with big clean shapes.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.

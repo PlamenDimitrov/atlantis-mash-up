@@ -92,6 +92,28 @@ bool AutoFight::Takes(uint32 Mob, const FVector& Feet)
 		&& !(Until && FPlatformTime::Seconds() < *Until);
 }
 
+uint32& AutoFight::Chosen() { static uint32* It = new uint32(0); return *It; }
+
+/** On the way to a monster auto picked: one that is by now at least 1.5 tiles closer (it came back, or walked up), or 0. */
+static uint32 CloserMob(const TArray<Mobs::FView>& Shown, const Mobs::FView& Target, const FVector& Here, int32 Reach, double Now, TFunctionRef<bool(const Mobs::FView&)> Fits)
+{
+	if (Target.Id != AutoFight::Chosen()) { return 0; }
+	const int32 Dx = FMath::RoundToInt((Target.Feet.X - Here.X) / 100.0), Dy = FMath::RoundToInt((Target.Feet.Y - Here.Y) / 100.0);
+	if (Dx * Dx + Dy * Dy <= Reach * (Reach + 1)) { return 0; }      // already fighting it
+	// one given up is not taken again for a while, or two monsters round a wall would send him to and fro
+	static TMap<uint32, double>* Left = new TMap<uint32, double>;
+	for (auto It = Left->CreateIterator(); It; ++It) { if (Now > It->Value) { It.RemoveCurrent(); } }
+	double Nearest = FVector::Dist2D(Here, Target.Feet) - 150.0;
+	uint32 Best = 0;
+	for (const Mobs::FView& Mob : Shown)
+	{
+		const double Away = FVector::Dist2D(Here, Mob.Feet);
+		if (Away < Nearest && Mob.Id != Target.Id && !Mobs::IsFriend(Mob.Id) && !Left->Contains(Mob.Id) && Fits(Mob)) { Best = Mob.Id; Nearest = Away; }
+	}
+	if (Best) { Left->Add(Target.Id, Now + 8.0); AutoFight::Chosen() = Best; }
+	return Best;
+}
+
 bool WalkedByHand(const APlayerController& Controller)
 {
 	const FBoolProperty* Stick = FindFProperty<FBoolProperty>(Controller.GetClass(), TEXT("bStickActive"));
@@ -128,6 +150,11 @@ void UServerLink::TickFight(double Now)
 		H.FoughtAt = Now;
 		H.bReturning = false;
 		if (!H.bSpot) { H.bSpot = true; H.Spot = Here; H.SpotMap = ActiveMapId; }
+		if (const uint32 Closer = CloserMob(Shown, *Target, Own->GetActorLocation(), AttackReach, Now, [](const Mobs::FView& Mob) { return AutoFight::Takes(Mob.Id, Mob.Feet); }))
+		{
+			Focus(Closer, 0, true);
+			return;
+		}
 		if (H.Mob != TargetMob || H.Tile != Here || H.Percent != Target->Percent)
 		{
 			H.Mob = TargetMob;
@@ -282,6 +309,19 @@ void UServerLink::StopAuto(const TCHAR* Why)
 	if (APawn* Own = Hero(); Own && Why) { HeroFx::Note(*Own, Why, FLinearColor(1.f, 0.75f, 0.3f), 60.f); }
 }
 
+void UServerLink::Manual(const TCHAR* Why)
+{
+	if (!bAuto && !AutoFight::IsOn()) { return; }
+	if (AutoFight::IsOn()) { AutoFight::Toggle(); }
+	StopAuto(Why);
+}
+
+void UServerLink::WalkedOnMap()
+{
+	Manual(TEXT("Auto off: walking by the map"));
+	if (bAttacking) { Focus(0, 0, false); }
+}
+
 void UServerLink::TickAuto(double Now)
 {
 	if (!bAuto || Now < AutoNextAt) { return; }
@@ -369,5 +409,14 @@ void UServerLink::TickAuto(double Now)
 		const int32 Skill = SkillOfHero();
 		if (Skill >= 0 && Skill < UE_ARRAY_COUNT(SkillReadyAt) && SkillReadyAt[Skill] <= FPlatformTime::Seconds()) { Pad(ActionPad::EAction::ThrowGrenade); }
 	}
-	if (!bAttacking) { AttackNext(*Own); }
+	if (!bAttacking) { AttackNext(*Own); return; }
+	TArray<Mobs::FView> Shown;
+	Mobs::Visible(Shown);
+	const Mobs::FView* Fought = Shown.FindByPredicate([this](const Mobs::FView& Mob) { return Mob.Id == TargetMob; });
+	const uint32 Closer = !Fought ? 0 : CloserMob(Shown, *Fought, Own->GetActorLocation(), AttackReach, Now, [Prefer](const Mobs::FView& Mob)
+	{
+		uint8 Kind = 0;
+		return !Prefer || (Mobs::TypeOf(Mob.Id, Kind) && Kind == Prefer);
+	});
+	if (Closer) { Focus(Closer, 0, true); }
 }

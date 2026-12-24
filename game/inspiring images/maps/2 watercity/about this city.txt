@@ -1,0 +1,15 @@
+WATER CITY (Poseidonia)  (levels 0 to 100)
+
+WHAT OUR GAME IS ABOUT
+The giant bronze clock of Atlantis broke and each piece fell into a different century. The heroes travel from age to age, beat what guards each piece and rebuild the clock.
+
+STORY OF THIS CITY
+A sunken Greek city, safe under its dome on the sea floor. The Rifle and the Mage start here. The Kraken is its boss.
+
+LOOK
+Blue and teal water, coral, marble ruins under the sea, glowing deep-sea animals.
+
+MONSTERS: ALL DONE, no pictures or models needed
+  12 mobs    Reef Piranha, Spikeback Puffer, Razor Barracuda, Lancer Swordfish, Venom Lionfish, Thornback Ray, Trench Moray, Ironshell Crab, Hammerhead Crusher, Storm Eel, Abyss Angler, Magma Gulper
+  1 elite    Old Ironjaw
+  1 boss     Kraken

@@ -1,0 +1,63 @@
+9. LEATHER STARTER SET (grade 0), "THE HERB GATHERER": MEDIC, PICTURE 1 SET
+
+Attach:  game/inspiring images/maps/6 Hinokawa/set/medic/Gemini_Generated_Image_0908c7b5901cbd91 (3).jpeg
+             (the person and the painting style)
+         blender/medic/g0/sheet.png
+             (only the idea of the old leather clothes)
+Save as: medic 1 set.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Character turnaround sheet for 3D modeling, wide 16:9 picture, highest resolution. The SAME hero three
+times in one row: FRONT view, SIDE view (facing left), BACK view. Same height, whole body, standing
+straight, arms a little away from the body, empty hands.
+
+From the first attached picture take the person and the painting style: a fit, friendly adult woman with
+long black hair in two braids. Same body, face and hair. Ignore the red samurai clothes. From the second
+attached picture take only the idea of simple brown leather clothes; make them new, richer and nicer, in
+the painting style of the first picture. The new starter set is called "THE HERB GATHERER". Always keep:
+small medicine bottles on the belt, one small healing cross; NO headphones, NO ear pieces and NO brimmed
+hat.
+
+The set:
+
+- LINEN HEADSCARF: A cream linen scarf folded into a wide band over the top of the hair, knotted at the
+back with two short ends, with a thin brown leather edge. Two big green leaves and one small dried
+yellow flower are tucked in on the left side. Ears and face are free, both braids stay in front.
+
+- HEALER'S BODICE: A brown leather bodice, laced at the front, over a cream linen blouse with a closed
+round neckline and short sleeves that end above the elbow. One small stitched red cloth cross on the
+left side of the chest. One soft leather pad on the right shoulder. On the back crossed straps and a
+flat little leather satchel with one button, close to the body.
+
+- GATHERER'S GLOVES: Fingerless gloves of soft brown leather, cream bandages wound round the forearms up
+to below the elbow, a small bundle of green herbs tied to the left forearm.
+
+- HERB BELT AND SKIRT: A wide brown leather belt with a round dull brass buckle. On her left hip three
+corked bottles of plain brown glass, on her right hip a leather pouch with green leaves showing. A skirt
+to just above the knee made of four broad brown leather panels with a cream linen apron at the front,
+dark brown close-fitting trousers under it.
+
+- WALKING BOOTS: Brown leather boots to below the knee with two straps and dull brass buckles, a folded
+cream linen edge at the top and a flat sole.
+
+These clothes must also fit under and next to armor of other sets. So: everything stays close to the
+body, the top ends at the belt, the skirt or trousers start high at the waist, the sleeves end above the
+elbow, the gloves end below the elbow and the boots end below the knee. No cape, no long coat, nothing
+that hangs lower than the knee, nothing big on the back.
+
+The headgear is the most important shape: it must be easy to recognise from above.
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the first attached picture:
+clean shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no
+flat low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark
+chestnut), cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and
+rivets. Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat
+and good looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

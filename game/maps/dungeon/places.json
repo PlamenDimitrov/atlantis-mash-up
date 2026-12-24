@@ -1,490 +1,362 @@
 {
  "spawn": [
-  151,
-  196
+  233,
+  225
+ ],
+ "gate": [
+  237,
+  237
  ],
  "exit": [
-  33,
-  43
+  25,
+  13
+ ],
+ "camp": [
+  229.5,
+  229.5
+ ],
+ "tents": [
+  -90,
+  0,
+  90,
+  132,
+  -132
+ ],
+ "tunnels": [
+  {
+   "x": 168,
+   "y0": 152,
+   "y1": 184
+  },
+  {
+   "x": 127,
+   "y0": 70,
+   "y1": 109
+  }
+ ],
+ "areas": [
+  {
+   "area": "Crystal Caverns",
+   "x": 189,
+   "y": 229
+  },
+  {
+   "area": "Crystal Caverns",
+   "x": 147,
+   "y": 229
+  },
+  {
+   "area": "Crystal Caverns",
+   "x": 189,
+   "y": 189
+  },
+  {
+   "area": "Crystal Caverns",
+   "x": 147,
+   "y": 189
+  },
+  {
+   "area": "Colonnade Crypts",
+   "x": 107,
+   "y": 229
+  },
+  {
+   "area": "Colonnade Crypts",
+   "x": 65,
+   "y": 229
+  },
+  {
+   "area": "Colonnade Crypts",
+   "x": 107,
+   "y": 189
+  },
+  {
+   "area": "Colonnade Crypts",
+   "x": 65,
+   "y": 189
+  },
+  {
+   "area": "Styx Passage",
+   "x": 25,
+   "y": 189
+  },
+  {
+   "area": "Styx Passage",
+   "x": 25,
+   "y": 147
+  },
+  {
+   "area": "Styx Passage",
+   "x": 65,
+   "y": 147
+  },
+  {
+   "area": "Styx Passage",
+   "x": 25,
+   "y": 107
+  },
+  {
+   "area": "Tartarus Maze",
+   "x": 189,
+   "y": 147
+  },
+  {
+   "area": "Tartarus Maze",
+   "x": 189,
+   "y": 107
+  },
+  {
+   "area": "Tartarus Maze",
+   "x": 229,
+   "y": 147
+  },
+  {
+   "area": "Forges of Hephaestus",
+   "x": 229,
+   "y": 107
+  },
+  {
+   "area": "Forges of Hephaestus",
+   "x": 229,
+   "y": 65
+  },
+  {
+   "area": "Forges of Hephaestus",
+   "x": 189,
+   "y": 65
+  },
+  {
+   "area": "Forges of Hephaestus",
+   "x": 147,
+   "y": 65
+  },
+  {
+   "area": "Forges of Hephaestus",
+   "x": 189,
+   "y": 25
+  },
+  {
+   "area": "Forges of Hephaestus",
+   "x": 147,
+   "y": 25
+  },
+  {
+   "area": "Hades Sanctum",
+   "x": 107,
+   "y": 65
+  },
+  {
+   "area": "Hades Sanctum",
+   "x": 65,
+   "y": 107
+  },
+  {
+   "area": "Hades Sanctum",
+   "x": 65,
+   "y": 65
+  },
+  {
+   "area": "Hades Sanctum",
+   "x": 25,
+   "y": 65
+  },
+  {
+   "area": "Hades Sanctum",
+   "x": 107,
+   "y": 25
+  },
+  {
+   "area": "Hades Sanctum",
+   "x": 65,
+   "y": 25
+  },
+  {
+   "area": "Colonnade Crypts",
+   "x": 25,
+   "y": 229
+  },
+  {
+   "area": "Tartarus Maze",
+   "x": 127,
+   "y": 127
+  },
+  {
+   "area": "Forges of Hephaestus",
+   "x": 229,
+   "y": 25
+  },
+  {
+   "area": "Hades Sanctum",
+   "x": 25,
+   "y": 25
+  }
  ],
  "places": [
   {
-   "mob": "bronze_hoplite",
-   "tier": 0,
-   "x": 89,
-   "y": 81,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "bronze_hoplite",
-   "tier": 0,
-   "x": 71,
-   "y": 157,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "bronze_hoplite",
-   "tier": 0,
-   "x": 33,
-   "y": 157,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "bronze_hoplite",
-   "tier": 0,
-   "x": 33,
-   "y": 100,
-   "radius": 3,
-   "count": 7
-  },
-  {
    "mob": "crystal_satyr",
    "tier": 0,
-   "x": 165,
-   "y": 157,
-   "radius": 3,
+   "x": 189,
+   "y": 229,
+   "radius": 4,
    "count": 6
   },
   {
-   "mob": "crystal_satyr",
-   "tier": 0,
-   "x": 165,
-   "y": 119,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "crystal_satyr",
-   "tier": 0,
-   "x": 127,
-   "y": 157,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "crystal_satyr",
-   "tier": 0,
-   "x": 127,
-   "y": 138,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "drowned_oarsman",
-   "tier": 0,
-   "x": 223,
-   "y": 81,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "drowned_oarsman",
-   "tier": 0,
-   "x": 185,
-   "y": 62,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "drowned_oarsman",
-   "tier": 0,
-   "x": 165,
-   "y": 100,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "drowned_oarsman",
-   "tier": 0,
-   "x": 165,
-   "y": 81,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "labyrinth_scarab",
-   "tier": 0,
-   "x": 223,
-   "y": 100,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "labyrinth_scarab",
-   "tier": 0,
-   "x": 203,
-   "y": 157,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "labyrinth_scarab",
-   "tier": 0,
-   "x": 185,
-   "y": 138,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "labyrinth_scarab",
-   "tier": 0,
-   "x": 185,
-   "y": 119,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "maze_spectre",
-   "tier": 0,
-   "x": 127,
-   "y": 62,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "maze_spectre",
-   "tier": 0,
-   "x": 71,
-   "y": 81,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "maze_spectre",
-   "tier": 0,
-   "x": 33,
-   "y": 62,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "maze_spectre",
-   "tier": 0,
-   "x": 13,
-   "y": 100,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "minotaur_slave",
-   "tier": 0,
-   "x": 147,
-   "y": 100,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "minotaur_slave",
-   "tier": 0,
-   "x": 147,
-   "y": 62,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "minotaur_slave",
-   "tier": 0,
-   "x": 109,
-   "y": 138,
-   "radius": 3,
-   "count": 6
-  },
-  {
-   "mob": "minotaur_slave",
-   "tier": 0,
-   "x": 109,
-   "y": 81,
-   "radius": 3,
-   "count": 7
-  },
-  {
-   "mob": "chainbreaker",
+   "mob": "scarab_matriarch",
    "tier": 1,
    "x": 147,
-   "y": 81,
+   "y": 189,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "labyrinth_scarab",
+   "tier": 0,
+   "x": 107,
+   "y": 229,
+   "radius": 4,
+   "count": 7
+  },
+  {
+   "mob": "crypt_captain",
+   "tier": 1,
+   "x": 65,
+   "y": 189,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "drowned_oarsman",
+   "tier": 0,
+   "x": 65,
+   "y": 147,
+   "radius": 4,
+   "count": 6
+  },
+  {
+   "mob": "lantern_ferryman",
+   "tier": 1,
+   "x": 25,
+   "y": 107,
    "radius": 1,
    "count": 1
   },
   {
    "mob": "chainbreaker",
    "tier": 1,
-   "x": 127,
-   "y": 81,
+   "x": 189,
+   "y": 107,
    "radius": 1,
    "count": 1
   },
   {
-   "mob": "chainbreaker",
-   "tier": 1,
-   "x": 89,
-   "y": 138,
-   "radius": 1,
-   "count": 1
+   "mob": "minotaur_slave",
+   "tier": 0,
+   "x": 229,
+   "y": 147,
+   "radius": 4,
+   "count": 7
   },
   {
-   "mob": "chainbreaker",
-   "tier": 1,
-   "x": 89,
-   "y": 119,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "clockwork_centurion",
-   "tier": 1,
-   "x": 89,
-   "y": 100,
-   "radius": 1,
-   "count": 1
+   "mob": "bronze_hoplite",
+   "tier": 0,
+   "x": 229,
+   "y": 65,
+   "radius": 4,
+   "count": 6
   },
   {
    "mob": "clockwork_centurion",
-   "tier": 1,
-   "x": 71,
-   "y": 119,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "clockwork_centurion",
-   "tier": 1,
-   "x": 51,
-   "y": 157,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "clockwork_centurion",
-   "tier": 1,
-   "x": 51,
-   "y": 119,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "crypt_captain",
-   "tier": 1,
-   "x": 203,
-   "y": 138,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "crypt_captain",
-   "tier": 1,
-   "x": 203,
-   "y": 119,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "crypt_captain",
-   "tier": 1,
-   "x": 203,
-   "y": 100,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "crypt_captain",
-   "tier": 1,
-   "x": 185,
-   "y": 157,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "furnace_cyclops",
-   "tier": 1,
-   "x": 71,
-   "y": 138,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "furnace_cyclops",
-   "tier": 1,
-   "x": 71,
-   "y": 100,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "furnace_cyclops",
-   "tier": 1,
-   "x": 51,
-   "y": 138,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "furnace_cyclops",
-   "tier": 1,
-   "x": 51,
-   "y": 100,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "gear_hound",
-   "tier": 1,
-   "x": 109,
-   "y": 62,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "gear_hound",
-   "tier": 1,
-   "x": 89,
-   "y": 62,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "gear_hound",
-   "tier": 1,
-   "x": 51,
-   "y": 81,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "gear_hound",
-   "tier": 1,
-   "x": 13,
-   "y": 81,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "lantern_ferryman",
-   "tier": 1,
-   "x": 203,
-   "y": 81,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "lantern_ferryman",
-   "tier": 1,
-   "x": 203,
-   "y": 62,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "lantern_ferryman",
-   "tier": 1,
-   "x": 185,
-   "y": 100,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "lantern_ferryman",
-   "tier": 1,
-   "x": 185,
-   "y": 81,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "oracle_of_hades",
-   "tier": 1,
-   "x": 109,
-   "y": 43,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "oracle_of_hades",
-   "tier": 1,
-   "x": 89,
-   "y": 43,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "oracle_of_hades",
-   "tier": 1,
-   "x": 33,
-   "y": 81,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "oracle_of_hades",
-   "tier": 1,
-   "x": 13,
-   "y": 62,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "scarab_matriarch",
-   "tier": 1,
-   "x": 165,
-   "y": 138,
-   "radius": 1,
-   "count": 1
-  },
-  {
-   "mob": "scarab_matriarch",
    "tier": 1,
    "x": 147,
-   "y": 157,
+   "y": 65,
    "radius": 1,
    "count": 1
   },
   {
-   "mob": "scarab_matriarch",
+   "mob": "furnace_cyclops",
    "tier": 1,
-   "x": 147,
-   "y": 138,
+   "x": 189,
+   "y": 25,
    "radius": 1,
    "count": 1
   },
   {
-   "mob": "scarab_matriarch",
+   "mob": "maze_spectre",
+   "tier": 0,
+   "x": 107,
+   "y": 65,
+   "radius": 4,
+   "count": 7
+  },
+  {
+   "mob": "oracle_of_hades",
    "tier": 1,
-   "x": 147,
-   "y": 119,
+   "x": 65,
+   "y": 107,
    "radius": 1,
    "count": 1
+  },
+  {
+   "mob": "gear_hound",
+   "tier": 1,
+   "x": 65,
+   "y": 65,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "maze_spectre",
+   "tier": 0,
+   "x": 25,
+   "y": 65,
+   "radius": 4,
+   "count": 6
+  },
+  {
+   "mob": "oracle_of_hades",
+   "tier": 1,
+   "x": 107,
+   "y": 25,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "maze_spectre",
+   "tier": 0,
+   "x": 65,
+   "y": 25,
+   "radius": 4,
+   "count": 7
   },
   {
    "mob": "cerberon",
    "tier": 2,
-   "x": 232,
-   "y": 128,
+   "x": 25,
+   "y": 229,
    "radius": 1,
    "count": 1
   },
   {
    "mob": "gear_gorgon",
    "tier": 2,
-   "x": 118,
-   "y": 109,
+   "x": 127,
+   "y": 127,
    "radius": 1,
    "count": 1
   },
   {
    "mob": "labyrinth_overseer",
    "tier": 2,
-   "x": 23,
-   "y": 128,
+   "x": 229,
+   "y": 25,
    "radius": 1,
    "count": 1
   },
   {
    "mob": "talos",
    "tier": 2,
-   "x": 61,
-   "y": 52,
+   "x": 25,
+   "y": 25,
    "radius": 1,
    "count": 1
   }

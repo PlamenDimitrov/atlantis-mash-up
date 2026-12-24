@@ -47,6 +47,120 @@ namespace
 		{ TEXT("MagmaGulper"), TEXT("Magma Gulper"), false, 0.95, 132.f, ShotFx::EStrike::FireBite, true },
 		{ TEXT("OldIronjaw"), TEXT("Old Ironjaw (Elite)"), false, 1.0, 225.f, ShotFx::EStrike::Bite, true },
 		{ TEXT("Kraken"), TEXT("Kraken (Boss)"), false, 1.0, 403.f, ShotFx::EStrike::WaterJet, true },
+		// The Under-Labyrinth, server ids 30 to 47
+		{ TEXT("CrystalSatyr"), TEXT("Crystal Satyr"), false, 1.0, 180.f, ShotFx::EStrike::Shock },
+		{ TEXT("LabyrinthScarab"), TEXT("Labyrinth Scarab"), false, 1.0, 131.f, ShotFx::EStrike::Claws, true },
+		{ TEXT("DrownedOarsman"), TEXT("Drowned Oarsman"), false, 1.0, 190.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("MinotaurSlave"), TEXT("Minotaur Slave"), false, 1.0, 230.f, ShotFx::EStrike::RockPound },
+		{ TEXT("BronzeHoplite"), TEXT("Bronze Hoplite"), false, 1.0, 228.f, ShotFx::EStrike::Spear },
+		{ TEXT("MazeSpectre"), TEXT("Maze Spectre"), false, 1.0, 222.f, ShotFx::EStrike::Claws },
+		{ TEXT("ScarabMatriarch"), TEXT("Scarab Matriarch (Elite)"), false, 1.0, 219.f, ShotFx::EStrike::Spines, true },
+		{ TEXT("CryptCaptain"), TEXT("Crypt Captain (Elite)"), false, 1.0, 230.f, ShotFx::EStrike::Sword },
+		{ TEXT("LanternFerryman"), TEXT("Lantern Ferryman (Elite)"), false, 1.0, 250.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("Chainbreaker"), TEXT("Chainbreaker (Elite)"), false, 1.0, 270.f, ShotFx::EStrike::RockPound },
+		{ TEXT("ClockworkCenturion"), TEXT("Clockwork Centurion (Elite)"), false, 1.0, 250.f, ShotFx::EStrike::Sword },
+		{ TEXT("FurnaceCyclops"), TEXT("Furnace Cyclops (Elite)"), false, 1.0, 280.f, ShotFx::EStrike::LavaBoulder },
+		{ TEXT("GearHound"), TEXT("Gear Hound (Elite)"), true, 1.0, 138.f, ShotFx::EStrike::FireBite },
+		{ TEXT("OracleOfHades"), TEXT("Oracle of Hades (Elite)"), false, 1.0, 240.f, ShotFx::EStrike::Shock },
+		{ TEXT("Cerberon"), TEXT("Cerberon (Boss)"), false, 1.0, 231.f, ShotFx::EStrike::FireBreath, true },
+		{ TEXT("GearGorgon"), TEXT("The Gear Gorgon (Boss)"), false, 1.0, 300.f, ShotFx::EStrike::Spines, true },
+		{ TEXT("LabyrinthOverseer"), TEXT("Labyrinth Overseer (Boss)"), false, 1.0, 320.f, ShotFx::EStrike::Axe },
+		{ TEXT("Talos"), TEXT("Talos, the Bronze Giant (Boss)"), false, 1.0, 420.f, ShotFx::EStrike::RockPound },
+		// Meridian, server ids 48 to 65
+		{ TEXT("WindUpSoldier"), TEXT("Wind-Up Soldier"), false, 1.0, 213.f, ShotFx::EStrike::Spear },
+		{ TEXT("GearRat"), TEXT("Gear Rat"), false, 1.0, 170.f, ShotFx::EStrike::Claws },
+		{ TEXT("Lamplighter"), TEXT("Lamplighter"), false, 1.0, 230.f, ShotFx::EStrike::FireBite },
+		{ TEXT("PorcelainDancer"), TEXT("Porcelain Dancer"), false, 1.0, 199.f, ShotFx::EStrike::Sword },
+		{ TEXT("ChimneyStalker"), TEXT("Chimney Stalker"), false, 1.0, 193.f, ShotFx::EStrike::Claws },
+		{ TEXT("BrassConstable"), TEXT("Brass Constable"), false, 1.0, 220.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("ToyGeneral"), TEXT("Toy General (Elite)"), false, 1.0, 293.f, ShotFx::EStrike::Sword },
+		{ TEXT("ClockSpider"), TEXT("Clock Spider (Elite)"), false, 1.0, 200.f, ShotFx::EStrike::Claws, true },
+		{ TEXT("OrganPlayer"), TEXT("The Organ Player (Elite)"), false, 1.0, 283.f, ShotFx::EStrike::Shock },
+		{ TEXT("IronCoachman"), TEXT("Iron Coachman (Elite)"), false, 1.0, 255.f, ShotFx::EStrike::Sword },
+		{ TEXT("GlassAlchemist"), TEXT("Glass Alchemist (Elite)"), false, 1.0, 230.f, ShotFx::EStrike::Shock },
+		{ TEXT("PendulumExecutioner"), TEXT("Pendulum Executioner (Elite)"), false, 1.0, 260.f, ShotFx::EStrike::Axe },
+		{ TEXT("TwinDuellist"), TEXT("Twin Duellist (Elite)"), false, 1.0, 221.f, ShotFx::EStrike::Sword },
+		{ TEXT("TowerGuard"), TEXT("Tower Guard (Elite)"), false, 1.0, 368.f, ShotFx::EStrike::Spear },
+		{ TEXT("PuppetMistress"), TEXT("The Puppet Mistress (Boss)"), false, 1.0, 395.f, ShotFx::EStrike::Claws },
+		{ TEXT("MidnightBell"), TEXT("The Midnight Bell (Boss)"), false, 1.0, 450.f, ShotFx::EStrike::RockPound, true },
+		{ TEXT("OtherHero"), TEXT("The Other Hero (Boss)"), false, 1.0, 300.f, ShotFx::EStrike::Sword },
+		{ TEXT("TheClockmaker"), TEXT("The Clockmaker (Boss)"), false, 1.0, 507.f, ShotFx::EStrike::Axe },
+		// Port Mercy, server ids 66 to 83
+		{ TEXT("HarborDeckhand"), TEXT("Harbor Deckhand"), false, 1.0, 190.f, ShotFx::EStrike::Spear, true },
+		{ TEXT("BilgeBrute"), TEXT("Bilge Brute"), false, 1.0, 220.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("BarnacleDiver"), TEXT("Barnacle Diver"), false, 1.0, 200.f, ShotFx::EStrike::Spear },
+		{ TEXT("PowderMonkey"), TEXT("Powder Monkey"), false, 1.0, 148.f, ShotFx::EStrike::FireBite },
+		{ TEXT("AetherMusketeer"), TEXT("Aether Musketeer"), false, 1.0, 194.f, ShotFx::EStrike::Shock, true },
+		{ TEXT("IroncladBosun"), TEXT("Ironclad Bosun"), false, 1.0, 225.f, ShotFx::EStrike::Axe },
+		{ TEXT("HarpoonerQueen"), TEXT("Harpooner Queen (Elite)"), false, 1.0, 245.f, ShotFx::EStrike::Spear, true },
+		{ TEXT("CannonCarrier"), TEXT("Cannon Carrier (Elite)"), false, 1.0, 282.f, ShotFx::EStrike::Boulder, true },
+		{ TEXT("DrownedSurgeon"), TEXT("Drowned Surgeon (Elite)"), false, 1.0, 245.f, ShotFx::EStrike::Sword },
+		{ TEXT("CoralHulk"), TEXT("Coral Hulk (Elite)"), false, 1.0, 304.f, ShotFx::EStrike::RockPound },
+		{ TEXT("SirenOfTheWreck"), TEXT("Siren of the Wreck (Elite)"), false, 1.0, 249.f, ShotFx::EStrike::Shock },
+		{ TEXT("AnchorKnight"), TEXT("Anchor Knight (Elite)"), false, 1.0, 260.f, ShotFx::EStrike::Axe },
+		{ TEXT("QuartermasterHook"), TEXT("Quartermaster Hook (Elite)"), false, 1.0, 245.f, ShotFx::EStrike::Sword },
+		{ TEXT("FirstMateVance"), TEXT("First Mate Vance (Elite)"), false, 1.0, 256.f, ShotFx::EStrike::Sword },
+		{ TEXT("CustomsJudge"), TEXT("The Customs Judge (Boss)"), false, 1.0, 332.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("OldBarnacle"), TEXT("Old Barnacle (Boss)"), false, 1.0, 400.f, ShotFx::EStrike::Claws, true },
+		{ TEXT("TheFigurehead"), TEXT("The Figurehead (Boss)"), false, 1.0, 405.f, ShotFx::EStrike::Spear },
+		{ TEXT("CaptainDreadtide"), TEXT("Captain Dreadtide (Boss)"), false, 1.0, 422.f, ShotFx::EStrike::Axe },
+		// Cinder Forum, server ids 84 to 101
+		{ TEXT("CinderImp"), TEXT("Cinder Imp"), false, 1.0, 140.f, ShotFx::EStrike::RockPound },
+		{ TEXT("AshLegionary"), TEXT("Ash Legionary"), false, 1.0, 206.f, ShotFx::EStrike::Sword },
+		{ TEXT("EmberHound"), TEXT("Ember Hound"), true, 1.0, 105.f, ShotFx::EStrike::FireBite },
+		{ TEXT("LavaSlinger"), TEXT("Lava Slinger"), false, 1.0, 180.f, ShotFx::EStrike::LavaBoulder },
+		{ TEXT("ArenaNetter"), TEXT("Arena Netter"), false, 1.0, 221.f, ShotFx::EStrike::Spear },
+		{ TEXT("HellfireCrusader"), TEXT("Hellfire Crusader"), false, 1.0, 219.f, ShotFx::EStrike::Sword },
+		{ TEXT("PitChampion"), TEXT("Pit Champion (Elite)"), false, 1.0, 269.f, ShotFx::EStrike::Sword },
+		{ TEXT("AshCenturion"), TEXT("Ash Centurion (Elite)"), false, 1.0, 258.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("MagmaBull"), TEXT("Magma Bull (Elite)"), true, 1.0, 187.f, ShotFx::EStrike::RockPound },
+		{ TEXT("VestalOfEmbers"), TEXT("Vestal of Embers (Elite)"), false, 1.0, 230.f, ShotFx::EStrike::Shock },
+		{ TEXT("ChariotBreaker"), TEXT("Chariot Breaker (Elite)"), false, 1.0, 280.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("ForgeGolem"), TEXT("Forge Golem (Elite)"), false, 1.0, 273.f, ShotFx::EStrike::RockPound },
+		{ TEXT("AshLion"), TEXT("Ash Lion (Elite)"), true, 1.0, 181.f, ShotFx::EStrike::Claws },
+		{ TEXT("PraetorianOfCinders"), TEXT("Praetorian of Cinders (Elite)"), false, 1.0, 309.f, ShotFx::EStrike::Spear },
+		{ TEXT("Beastmaster"), TEXT("The Beastmaster (Boss)"), false, 1.0, 300.f, ShotFx::EStrike::Claws },
+		{ TEXT("SalamanderQueen"), TEXT("Salamander Queen (Boss)"), false, 1.0, 147.f, ShotFx::EStrike::FireBreath, true },
+		{ TEXT("ForgeMasterIgnis"), TEXT("Forge Master Ignis (Boss)"), false, 1.0, 346.f, ShotFx::EStrike::RockPound },
+		{ TEXT("GladiatorOfAsh"), TEXT("Gladiator of Ash (Boss)"), false, 1.0, 432.f, ShotFx::EStrike::Sword },
+		// Ravnsfjord, server ids 102 to 119
+		{ TEXT("IceWolf"), TEXT("Ice Wolf"), true, 1.0, 110.f, ShotFx::EStrike::Bite },
+		{ TEXT("FjordReaver"), TEXT("Fjord Reaver"), false, 1.0, 207.f, ShotFx::EStrike::Axe },
+		{ TEXT("FrozenOarsman"), TEXT("Frozen Oarsman"), false, 1.0, 200.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("RavenShaman"), TEXT("Raven Shaman"), false, 1.0, 218.f, ShotFx::EStrike::Shock },
+		{ TEXT("ShieldMaiden"), TEXT("Shield Maiden"), false, 1.0, 208.f, ShotFx::EStrike::Spear },
+		{ TEXT("FrostTroll"), TEXT("Frost Troll"), false, 1.0, 239.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("AlphaDirewolf"), TEXT("Alpha Direwolf (Elite)"), true, 1.0, 152.f, ShotFx::EStrike::Bite },
+		{ TEXT("BerserkerBjorn"), TEXT("Berserker Bjorn (Elite)"), false, 1.0, 266.f, ShotFx::EStrike::Axe },
+		{ TEXT("RuneCarver"), TEXT("Rune Carver (Elite)"), false, 1.0, 237.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("DraugrCaptain"), TEXT("Draugr Captain (Elite)"), false, 1.0, 274.f, ShotFx::EStrike::Sword },
+		{ TEXT("RavenMother"), TEXT("Raven Mother (Elite)"), false, 1.0, 265.f, ShotFx::EStrike::Spines },
+		{ TEXT("IceBear"), TEXT("Ice Bear (Elite)"), true, 1.0, 205.f, ShotFx::EStrike::Claws },
+		{ TEXT("MammothRider"), TEXT("Mammoth Rider (Elite)"), true, 1.0, 329.f, ShotFx::EStrike::Spear },
+		{ TEXT("HearthGuard"), TEXT("Hearth Guard (Elite)"), false, 1.0, 259.f, ShotFx::EStrike::Axe },
+		{ TEXT("HelsFerrywoman"), TEXT("Hel's Ferrywoman (Boss)"), false, 1.0, 366.f, ShotFx::EStrike::Shock },
+		{ TEXT("FrostGiant"), TEXT("The Frost Giant (Boss)"), false, 1.0, 400.f, ShotFx::EStrike::RockPound },
+		{ TEXT("JarlRagnar"), TEXT("Jarl Ragnar (Boss)"), false, 1.0, 340.f, ShotFx::EStrike::Sword },
+		{ TEXT("FrostSerpent"), TEXT("Frost Serpent (Boss)"), false, 1.0, 526.f, ShotFx::EStrike::Bite, true },
+		// Hinokawa, server ids 120 to 137
+		{ TEXT("AshigaruGunner"), TEXT("Ashigaru Gunner"), false, 1.0, 208.f, ShotFx::EStrike::Boulder, true },
+		{ TEXT("LanternGhost"), TEXT("Lantern Ghost"), false, 1.0, 199.f, ShotFx::EStrike::FireBite, true },
+		{ TEXT("Ronin"), TEXT("Ronin"), false, 1.0, 190.f, ShotFx::EStrike::Sword },
+		{ TEXT("KitsuneInquisitor"), TEXT("Kitsune Inquisitor"), false, 1.0, 203.f, ShotFx::EStrike::Shock },
+		{ TEXT("Kappa"), TEXT("Kappa"), false, 1.0, 174.f, ShotFx::EStrike::Spear },
+		{ TEXT("SteamOni"), TEXT("Steam Oni"), false, 1.0, 241.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("MatchlockCaptain"), TEXT("Matchlock Captain (Elite)"), false, 1.0, 270.f, ShotFx::EStrike::Boulder, true },
+		{ TEXT("TenguSwordmaster"), TEXT("Tengu Swordmaster (Elite)"), false, 1.0, 240.f, ShotFx::EStrike::Sword },
+		{ TEXT("SpiderBride"), TEXT("Spider Bride (Elite)"), false, 1.0, 274.f, ShotFx::EStrike::Claws, true },
+		{ TEXT("BellMonk"), TEXT("Bell Monk (Elite)"), false, 1.0, 270.f, ShotFx::EStrike::ClubPound },
+		{ TEXT("NineTailFox"), TEXT("Nine-Tail Fox (Elite)"), true, 1.0, 295.f, ShotFx::EStrike::FireBite },
+		{ TEXT("BambooShinobi"), TEXT("Bamboo Shinobi (Elite)"), false, 1.0, 220.f, ShotFx::EStrike::Axe },
+		{ TEXT("ClockworkSamurai"), TEXT("Clockwork Samurai (Elite)"), false, 1.0, 280.f, ShotFx::EStrike::Spear },
+		{ TEXT("ThunderDrummer"), TEXT("Thunder Drummer (Elite)"), false, 1.0, 260.f, ShotFx::EStrike::Shock },
+		{ TEXT("BoneGiant"), TEXT("The Bone Giant (Boss)"), false, 1.0, 495.f, ShotFx::EStrike::Sword },
+		{ TEXT("RiverDragon"), TEXT("River Dragon (Boss)"), false, 1.0, 339.f, ShotFx::EStrike::WaterJet, true },
+		{ TEXT("LadyOfTheRedMoon"), TEXT("Lady of the Red Moon (Boss)"), false, 1.0, 335.f, ShotFx::EStrike::Shock },
+		{ TEXT("DemonShogun"), TEXT("The Demon Shogun (Boss)"), false, 1.0, 442.f, ShotFx::EStrike::Axe },
 	};
 	/** Seconds from the server's hit to the moment the attack clip strikes (its middle, at the speed it is played). */
 	constexpr float StrikeAfter = 0.41f;
@@ -73,6 +187,7 @@ namespace
 		double LandsAt = 0;                // when that shot arrives
 		bool bDead = false;
 		double Heard = 0, AttackUntil = 0;
+		double StrikesAt = 0;              // when the attack clip of a spell starts, 0: no spell
 		double StartAt = 0, MovedAt = 0;   // when a new walk may begin, and when it last moved
 		EAnim Anim = EAnim::None;
 	};
@@ -308,6 +423,15 @@ float Mobs::Strike(APawn& Own, uint32 Attacker, const FVector& Target, bool bMis
 	return ShotFx::Strike(Own, Breeds[Mob->Type - 1].Strike, Actor->GetActorLocation(), Target, bMiss, Actor->GetActorScale3D().Z, StrikeAfter);
 }
 
+void Mobs::Cast(uint32 Id, const FVector& At, float Seconds)
+{
+	FMob* Mob = All.Find(Id);
+	AActor* Actor = Mob && !Mob->bDead ? Mob->Actor.Get() : nullptr;
+	if (!Actor) { return; }
+	Actor->SetActorRotation(FRotator(0, (At - Actor->GetActorLocation()).Rotation().Yaw, 0));
+	Mob->StrikesAt = FPlatformTime::Seconds() + FMath::Max(0.f, Seconds - StrikeAfter);
+}
+
 void Mobs::Tick(float DeltaTime)
 {
 	const double Now = FPlatformTime::Seconds();
@@ -380,6 +504,13 @@ void Mobs::Tick(float DeltaTime)
 			}
 			Here.Z = FMath::FInterpTo(Here.Z, Ground(*World, Here, Actor).Z + Lift, DeltaTime, 12.f);
 			Actor->SetActorLocation(Here);
+			if (Mob.StrikesAt > 0 && Now >= Mob.StrikesAt)
+			{
+				Mob.StrikesAt = 0;
+				Mob.Anim = EAnim::Idle;            // so the clip starts again even when it already is the attack
+				Play(Mob, EAnim::Attack);
+				Mob.AttackUntil = Now + 0.9;
+			}
 			if (Now >= Mob.AttackUntil)
 			{
 				// The short grace keeps the walk clip running over a late report.

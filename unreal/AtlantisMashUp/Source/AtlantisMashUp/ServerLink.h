@@ -171,6 +171,10 @@ public:
 	void CloseQuestInfo();
 	bool IsAuto() const { return bAuto; }
 	void SetAuto(bool bOn);
+	/** The player takes over: auto attack and the quest auto both go off. */
+	void Manual(const TCHAR* Why);
+	/** The player sent the hero somewhere on the map: Manual, and a fight that is going on ends, or it would pull him back. */
+	void WalkedOnMap();
 private:
 	void StopAuto(const TCHAR* Why);
 	void TickAuto(double Now);

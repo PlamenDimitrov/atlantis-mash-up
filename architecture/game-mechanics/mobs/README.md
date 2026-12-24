@@ -98,7 +98,7 @@ or up right takes the next hero, down or down left the next monster, and a tap o
 
 ## Gold
 
-`mob.gold_max` (`V16`, first guess `level * 3`) caps a kill's drop: a random 0 to the cap for the killer. The server sends `GoldDrop` (tile, amount, pick delay) to that player only and adds the gold to `hero.gold` 1.9 s later (1.5 s on the floor, 0.4 s flying). The client draws it (`HeroFx::DropGold`): coins burst out, lie on the floor, fly to the hero, "+N gold". A lost message only loses the animation, not the gold.
+`mob.gold_max` (`V16`, first guess `level * 3`) caps a kill's drop: a random 0 to the cap for the killer. The server sends `GoldDrop` (tile, amount, pick delay) to that player only and adds the gold to `hero.gold` 1.9 s later (1.5 s on the floor, 0.4 s flying). The client draws it (`HeroFx::DropGold`): coins burst out, lie on the floor and fly to the hero; then "+N gold" shows beside the bag button (`Gains.h`, which also shows the experience gained above the exp bar). A lost message only loses the animation, not the gold.
 
 ## Experience, levels and attributes (`V17`)
 
@@ -106,7 +106,7 @@ A kill gives `mob.exp_reward` (first guess `level * 5`) to the killer. Level 1 n
 
 ## Tiers and spots (`V20`)
 
-`mob.tier`: 0 mob (the lowest, all twelve today), 1 elite, 2 boss. The server sends one `MobSpot` per place on the hero's map after `Welcome` (position, level range, highest tier); the minimap and the big map draw the user's marks there: mob an aqua target, elite crossed swords, boss a crown (1.2 times as large). Pictures in `game/ui/map-marks/`, imported by `import_map_marks.py`; the admin map has copies in `admin-ui/public/map/`. Monsters are made and wander only on open ground (every tile within two steps walkable) and are made at least four tiles apart where the area allows.
+`mob.tier`: 0 mob (the lowest, all twelve today), 1 elite, 2 boss. The server sends one `MobSpot` per place on the hero's map after `Welcome` (position, level range, highest tier); the minimap and the big map draw the user's marks there: mob an aqua target, elite crossed swords, boss a crown (1.45 times as large). Pictures in `game/ui/map-marks/`, imported by `import_map_marks.py`; the admin map has copies in `admin-ui/public/map/`. Monsters are made and wander only on open ground (every tile within two steps walkable) and are made at least four tiles apart where the area allows.
 
 ## Ranged kinds and spot levels (`V21`)
 
@@ -124,7 +124,7 @@ This replaces the spot levels, spawn counts, respawn times and rewards written a
 
 - Each of the twelve normal monsters has its **own camp of 11** (`V32`) (radius 3 tiles, wandering 2), **back after 2 seconds** (`V32`). Camps are at least 12 tiles apart, so a hero standing in one can farm it for hours.
 - At most **3 normal monsters go for one hero** at the same time (one that is hit fights back anyway), and a kill **heals 8 %** of the hero's health.
-- **Attacking goes on by itself only in AUTO** (the button beside the bag, see `../skills/README.md`): when the focused monster dies, the client takes the nearest living one near the farm spot. In MANUAL the hero stops after the monster he was sent at. This needs the game open; nothing farms for a hero that is logged out.
+- **Attacking goes on by itself only in AUTO** (the button beside the bag, see `../skills/README.md`): when the focused monster dies, the client takes the nearest living one near the farm spot, and changes to a clearly closer one (1.5 tiles) while still walking there; a monster the player tapped is kept. In MANUAL the hero stops after the monster he was sent at. This needs the game open; nothing farms for a hero that is logged out.
 - Camp levels 1, 3, 6 (Woodlands), 10, 14, 18 (Labyrinth), 23, 28 (Cyclopean), 33, 38, 43, 46 (volcano). Experience per kill is a thirtieth of the level's need, so about 30 kills are a level on arrival at a camp. Health is about four hits.
 - **One elite:** Elder Chimera (id 14, tier 1, level 40, 5000 health, reaches 2 tiles since `V41`) at tile 236, 204, east of the volcano; back after 15 s. **One boss:** Cetus, back after 30 s. Everything else is tier 0.
 - Water City (`V42`) copies these numbers, see below. All numbers are first guesses to be tuned in play; Cetus is still far too strong for a low hero.
@@ -136,12 +136,48 @@ Ids 16 to 29, each with the level, strength and rewards of the Land City monster
 - Camps: Reef Piranha 1, Spikeback Puffer 3 (Shallow Reefs); Razor Barracuda 6, Lancer Swordfish 10 (Triton Corridors); Venom Lionfish 14, Thornback Ray 18, Trench Moray 23, Ironshell Crab 28 (Hippokampos Grove); Hammerhead 33, Storm Eel 38 (Eastern Rise); Abyss Angler 43, Magma Gulper 46 (Gorgon Depths). Elite: Old Ironjaw 40. Boss: Kraken 50.
 - Models in `blender/mobs/`, clips by `build_water_mob_clips.py`, import by `import_water_mobs.py`. Each has its own skeleton and its own four clips (`bOwnClips` in `Mobs.cpp`).
 
-## Under-Labyrinth (map 3, `V44`)
+## Under-Labyrinth (map 3, `V44`, places `V49`)
 
-The user's rule: far more elites than on other maps, like the dungeon of MU Immortal.
+The user's rule (23 Dec 2026): the whole square, places at least 41 tiles apart, every kind in one place only, except the last mob (Maze Spectre, 3) and the last elite (Oracle of Hades, 2).
 
-- **24 spots** of 6 or 7 mobs (back after 2 s), **32 elites** (8 kinds, 4 of each, back after 30 s), **4 bosses** (back after 5 min). Ids 30 to 35 mobs, 36 to 43 elites, 44 to 47 bosses. Levels 105 to 200 as on the drawings; health, damage and rewards are first guesses, not balanced.
-- `game/unreal_export/build_under_labyrinth.py` makes the walk map and `game/maps/dungeon/places.json`. One room per place; six districts from the camp to Talos, who stands before the way out. After a change, move the places in `mob_spot` with a new migration.
+- **8 spots** of 6 or 7 mobs (back after 2 s), **9 elites** (back after 30 s), **4 bosses** (back after 5 min). Ids 30 to 35 mobs, 36 to 43 elites, 44 to 47 bosses. Levels 105 to 200 as on the drawings; health, damage and rewards are first guesses, not balanced.
+- Change the layout in `game/unreal_export/blueprint_under_labyrinth.py` (`game/maps/dungeon/blueprint.png`); `build_under_labyrinth.py` makes the walk map and `places.json` from it and prints the rows for a new `mob_spot` migration. The portals and the spawn tile are in `World.PORTALS` and `WalkMaps.java`.
+- Two tunnels (walk map bit 32, Caverns - Maze and Gorgon - Forges): shortcuts where a hero only walks, at half speed. They make the way from the camp to Talos 40 % shorter.
+- The level `L_Dungeon` is made from that walk map: `build_dungeon_level.py`, `export_dungeon_level.py` (Blender), then in the editor `import_dungeon_level.py` and `build_level_dungeon.py`. Lamp light is painted into the corners' colours, so the level has one weak sun and no lamps. The pieces have no collision; a hidden slab carries the hero.
 - **One kind can stand in several places:** table `mob_spot`. A kind without rows there uses the one place in its own `mob` row.
-- Not built: the 3D level, the monsters in the client (`Breeds` in `Mobs.cpp` ends at id 29) and portals to and from the map.
 - Models are in `/Game/Characters/Mobs/`. The two scarabs, Cerberon and the Gear Gorgon have their own skeleton and clips (`import_water_mobs.py`), the Gear Hound is on `SK_Quadruped`, the others on Manny (`import_painted_mobs.py`).
+
+## Meridian (map 8, `V50`, 2026-12-23)
+
+The city of clocks, levels 600 to 700. Built the same way as the Under-Labyrinth.
+
+- The city is a clock face: twelve squares on the outer street, walked clockwise from the station, a round canal, six squares on the inner street, the Clockmaker in the middle. Two slow steam tunnels cut the way to him from about 1030 to 460 tiles.
+- **8 groups of mobs** (five of 7; the last mob, the Brass Constable, three of 10 for parties), **9 elites** (the Tower Guard twice, the Twin Duellists stand as two), **4 bosses**. Ids 48 to 53 mobs, 54 to 61 elites, 62 to 65 bosses. A kind has one level, so all three Constable groups are 685. Health, damage and rewards go on along the Under-Labyrinth's line: first guesses, not balanced.
+- Change the layout in `blueprint_meridian.py`, then `build_meridian.py` (walk map, places, `allocation.png`, rows for a new migration), `build_meridian_level.py`, `export_dungeon_level.py -- --map meridian`, and in the editor `import_dungeon_level.py` and `build_level_dungeon.py` with `MAP = "meridian"`. Big map: `paint_maps.py meridian`, `import_maps.py`.
+- The Clock Spider and the Midnight Bell have their own skeleton and clips; the others are on Manny.
+
+## Port Mercy, Cinder Forum, Ravnsfjord, Hinokawa (maps 4 to 7, `V52`, 2026-12-23)
+
+| Map | Levels | Ids | Mobs, elites, bosses | Start |
+|---|---|---|---|---|
+| 4 Port Mercy | 500 to 600 | 66 to 83 | 6, 8, 4 | (20, 17) |
+| 5 Cinder Forum | 200 to 300 | 84 to 101 | 6, 8, 4 | (24, 24) |
+| 6 Ravnsfjord | 300 to 400 | 102 to 119 | 6, 8, 4 | (220, 31) |
+| 7 Hinokawa | 400 to 500 | 120 to 137 | 6, 8, 4 | (32, 26) |
+
+- Each map has 21 places at least 41 tiles apart: the last mob stands three times (groups of 10, for parties), the last elite twice. Health and damage lie on the line from the Under-Labyrinth to Meridian; first guesses, not balanced.
+- The kinds, places and spells are in `game/maps/<map>/mobs.json`; the layout in `blueprint_<map>.py` or `plan_<map>.py`. Rebuild like Meridian, with `MAP = "cinderforum"`, `"ravnsfjord"` or `"hinokawa"`.
+- Port Mercy keeps the walk map of `watercity2`; its land is `build_port_mercy_level.py` (`MAP = "watercity2"`), then its harbour: `build_props_port_mercy.py`, `import_port_mercy.py`, `dress_port_mercy.py`. Do not run the old `import_client_world.py`: it puts the bare sand back.
+- Own skeleton and clips: Old Barnacle, Salamander Queen, Frost Serpent, Lantern Ghost, Spider Bride, River Dragon. The six gunmen are on Manny with their own gun clips (`clips_gunners.py`). A gun shot effect is missing; they use other hit effects.
+
+## Spells and debuffs (`V51`, 2026-12-23)
+
+- Table `mob_spell`: two for an elite, three for a boss (the third only below half health), none for a normal mob (taken away in `V53`, 2026-12-24). **The numbers are first guesses, not balanced.**
+- `World.java`: the monster stops, the ground it will hit is marked (`MobCast`), and after the warning it hits every hero who still stands there. It never misses; stepping out is the defence. Normal mobs of one spot cast at least 2.5 s apart. The world reads the table at start: restart the server after a change.
+- Effects on a hero (`Debuff`, one of each kind): poison, burn, bleed (damage each second), stun, root, slow, sunder (less armor). After a stun or root, 5 s without another. A safe zone, death or a new map clears them. Minions are not hit by spells yet.
+- The game: `MobSpells.cpp` (state), marks in `CombatOverlay.cpp`, signs above the passives in `ActionPad.cpp`, the book in `BossBook.cpp` (`GET /game/api/monsters`). Pictures: `build_boss_book_art.py`, then `import_boss_book.py`.
+
+## Spots and levels (the user's rule, 2026-12-23; not built)
+
+- A **bonus or penalty on damage by level gap**: a hero far below a monster's level cannot farm it in comfort, even with buffs, so everyone uses the spots of their own level.
+- The **last spots of a map are extra big**, because people of many levels gather there to reach the next map: on a map for 100 to 200, strong heroes farm the last spot from about 150, weaker ones from about 180.

@@ -1,0 +1,84 @@
+CLOCKWORK SET  (grade 7)
+Drops only in MERIDIAN, levels 600 to 700. Age: city of clocks, about 1800.
+
+IDEA
+The last and finest set: made from the parts of the great clock itself. Everything fits, everything turns. The
+Medic's machines from the future work again.
+
+LOOK
+Colours: midnight blue cloth, white porcelain plates, bright polished gold.
+Glow: warm white gold, like starlight.
+Pattern: clock faces, clock hands, fine gears and stars.
+Different from the other sets: The richest and cleanest set. White porcelain is used by no other grade.
+
+FROM REAL HISTORY
+Officer uniforms of about 1800 (tall shako hat, braided jacket), the officer's sabre, the British Baker rifle
+with brass fittings and the Austrian air rifle with a tank in the stock (Girardoni).
+
+ITEMS  (the same 7 places for every hero as in grade 1)
+
+WARRIOR
+  [ ] Helm: Gold and white porcelain helmet, open face, a high crest shaped like half a clock face with
+      hands as spikes
+  [ ] Armor (with cape): White porcelain breastplate with gold edges and a round clock on the chest, big
+      gold shoulder plates made of layered gears; midnight blue cape with gold stars
+  [ ] Gloves: Porcelain forearm guards with small clock dials, midnight blue gloves
+  [ ] Pants (with belt and skirt): Gold belt with a clock buckle, midnight blue skirt under white and gold
+      plates
+  [ ] Boots: Tall white porcelain shin guards with gold gears at the knees, dark blue boots
+  [ ] Sword: Clockwork Sabre: long, slightly curved officer's sabre of bright steel, gold hand guard with a
+      small gear, a line of glowing hour marks on the blade
+  [ ] Shield: Clockwork Shield: round shield that is a big clock face, white with gold hour marks (lines, no
+      numbers), two gold hands, gear teeth around the rim
+
+RIFLE
+  [ ] Helm (with goggles): Midnight blue officer's shako hat with a gold front plate and short plume,
+      goggles made of gold watch lenses
+  [ ] Armor (with back pack): Midnight blue braided jacket top with a white porcelain chest plate; on the
+      back an open gold clock movement with turning gears
+  [ ] Gloves: Dark blue gloves with white cuffs and small gold gears
+  [ ] Pants (with belt and skirt): Gold belt with a pocket watch and cartridge box, short blue coat tails,
+      white trousers
+  [ ] Boots: High black riding boots with gold edges and porcelain knee plates
+  [ ] Long weapon: Clockwork Long Rifle: slim flintlock long rifle with a dark wood stock, long blue steel
+      barrel, gold fittings, a round gold spring drum with visible gears at the lock, a thin brass telescope
+      on top
+  [ ] Side arm: Clockwork Pistol: one-handed duelling pistol with a dark wood grip, gold lock and a small
+      winding key at the side
+
+MAGE
+  [ ] Circlet: Thin gold circlet with a small star and two fine clock hands
+  [ ] Armor (with cape): Star mage's top in midnight blue with a white porcelain collar and shoulder plates
+      like crescent moons; short cape with a painted star map
+  [ ] Gloves: Midnight blue fingerless gloves with gold rings and watch bracelets
+  [ ] Pants (with belt and long skirt): Gold chain belt with a small clock, long midnight blue skirt open at
+      the front, gold star lines at the hem, dark leggings
+  [ ] Boots: White and gold ankle boots with small stars
+  [ ] Staff: Clockwork Staff: slim gold and dark blue staff with a globe of gold rings on top (armillary
+      sphere), a glowing star in the centre
+  [ ] Small shield: Clockwork Star Disc: small round shield like an old star dial (astrolabe), gold rings on
+      midnight blue, a star in the centre
+
+MEDIC
+  [ ] Headphones: Smooth white porcelain headphones with a glowing gold ring, clearly from the future
+  [ ] Armor: Smooth white future armor with gold seams over a midnight blue suit, a softly glowing gold
+      cross on the chest
+  [ ] Gloves: Dark blue gloves with white forearm plates and one small round glowing dial
+  [ ] Pants (with belt and short skirt): White and gold belt with glowing bottles, short midnight blue skirt
+      panels, dark blue trousers
+  [ ] Boots: Smooth white boots with gold soles and knee plates
+  [ ] Relic (short staff): Clockwork Relic: short white and gold staff with a floating-looking glowing ball
+      held inside two gold rings, small cross on top
+  [ ] Drone: Clockwork Future Drone: smooth white porcelain ball with a gold ring around the middle, one
+      round glowing eye, two clean ring rotors, fully repaired
+
+[x] picture ready    [ ] picture needed
+
+PROMPTS
+  1 warrior.txt
+  2 rifle.txt
+  3 mage.txt
+  4 medic.txt
+
+Save the pictures in this folder as: <hero> 1 set, <hero> 2 top, <hero> 3 legs, <hero> 4 weapons.
+Names and looks are proposals, free to change.

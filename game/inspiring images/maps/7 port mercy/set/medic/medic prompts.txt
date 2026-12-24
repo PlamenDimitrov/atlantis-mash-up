@@ -1,0 +1,128 @@
+MEDIC: DEEP WATER SET, "The Angel of Mercy"  (grade 6, PORT MERCY, levels 500 to 600)
+
+THE IDEA
+Port Mercy got its name from the rescue boats that saved sailors in every storm. The Medic is the last rescuer
+of the port: lifebuoy, lifeboat rope and messages in bottles. She is the only thing in the drowned city that
+still saves lives.
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+Save them in this folder as: medic 1 set, medic 2 top, medic 3 legs, medic 4 weapons.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: blender/medic/g1/sheet.png
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a fit, friendly young woman with long black hair in two braids. Same
+body, face and hair. Replace all the clothes with the new Deep Water set called "The Angel of Mercy". Always
+keep: small medicine bottles on the belt, one small healing cross somewhere on the set. She wears NO
+headphones, NO ear pieces and NO brimmed hat: ignore the ones in the attached picture.
+
+The set:
+- Headpiece: A small white and coral pink striped lifebuoy ring worn tilted on the back of her head like a
+halo, tied with a navy rope that crosses the hair; ears and face free, the two braids stay.
+- Armor: Navy sailor's top with a large square white sailor collar with two coral stripes, a light brass chest
+plate with a cross made of two crossed oars; small brass porthole on each shoulder; on the back a flat brass
+rescue chest with a rope handle.
+- Gloves: Gloves wrapped in white bandage like sailor's rope, a brass wrist plate and a small coil of rescue
+line on the right forearm.
+- Pants (with belt and short skirt): Rope belt with three small corked bottles with rolled paper messages and
+teal medicine inside, short navy coat tails, white sailor trousers, loose at the thigh and tucked into the
+boots.
+- Boots: Folded navy sea boots with brass buckles and a small coral pink star at the side.
+
+The headgear is the most important shape: it must be easy to recognise from above. Clothes stay close to the
+body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, very little,
+only in a few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Old, worn and overgrown
+with coral and barnacles, but still big clean readable shapes. Background: plain light grey, one colour, no
+floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes that read
+well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not transparent.
+All views show exactly the SAME object: same size, same colours, same details. The only text is FRONT, SIDE,
+BACK: no item labels, no pointer lines, no guide lines, no frame. No modern or automatic guns. An original
+design, not copied from any game.
+
+==============================================================================
+PICTURE 2: HEADGEAR, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 3 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Deep Water picture.
+
+Row 1: Headpiece: A small white and coral pink striped lifebuoy ring worn tilted on the back of her head like
+a halo, tied with a navy rope that crosses the hair; ears and face free, the two braids stay. Views: front,
+side, back. Without hair or head.
+
+Row 2: Armor: Navy sailor's top with a large square white sailor collar with two coral stripes, a light brass
+chest plate with a cross made of two crossed oars; small brass porthole on each shoulder; on the back a flat
+brass rescue chest with a rope handle. Views: front, side, back. It ends at the waist, without belt and skirt.
+
+Row 3: Gloves: Gloves wrapped in white bandage like sailor's rope, a brass wrist plate and a small coil of
+rescue line on the right forearm. Views: back of the hand, side, palm. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, very little,
+only in a few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Old, worn and overgrown
+with coral and barnacles, but still big clean readable shapes. Background: plain light grey, one colour, no
+floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes that read
+well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not transparent.
+All views show exactly the SAME object: same size, same colours, same details. No text except the view names
+and item names. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Deep Water picture.
+
+Row 1: Pants (with belt and short skirt): Rope belt with three small corked bottles with rolled paper messages
+and teal medicine inside, short navy coat tails, white sailor trousers, loose at the thigh and tucked into the
+boots. Views: front, side, back. They end below the knee, without boots.
+
+Row 2: Boots: Folded navy sea boots with brass buckles and a small coral pink star at the side. Views: front,
+side, back. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, very little,
+only in a few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Old, worn and overgrown
+with coral and barnacles, but still big clean readable shapes. Background: plain light grey, one colour, no
+floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes that read
+well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not transparent.
+All views show exactly the SAME object: same size, same colours, same details. No text except the view names
+and item names. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 4: RELIC (SHORT STAFF) AND DRONE
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/medic/medic g1 weapon.webp (for size and grip)
+        game/inspiring images/medic/medic g1 drone.webp (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no hands. Each item is complete and not cut off.
+
+Row 1: Deep Water Lifebuoy Relic: short staff of ship's wood, on top a small white and coral pink life ring
+around a glowing teal pearl with a brass cross, rope wound round the neck. One-handed short staff, a straight
+grip with one big clear shape on top. Views: front, side, back.
+
+Row 2: Deep Water Jellyfish Drone: round coral pink jellyfish bell of brass and solid glass with a soft teal
+glow inside, short rope tentacles hanging below, two small brass propellers at the sides, one round porthole
+eye. Flies beside her, no hands touch it. Compact body, about as big as her head and shoulders. Views: front,
+side, back.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, very little,
+only in a few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Old, worn and overgrown
+with coral and barnacles, but still big clean readable shapes. Background: plain light grey, one colour, no
+floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes that read
+well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not transparent.
+All views show exactly the SAME object: same size, same colours, same details. No text except the view names
+and item names. No modern or automatic guns. An original design, not copied from any game.

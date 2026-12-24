@@ -100,7 +100,20 @@ public class World {
             new Portal(1, 199, 47, 1, 76, 170),     // the city -> the Cyclopean plateau
             new Portal(1, 78, 170, 1, 201, 47),     // and back
             new Portal(1, 108, 116, 2, Portal.SPAWN, Portal.SPAWN),     // the lake -> Water City
-            new Portal(2, 43, 40, 1, 111, 116));                        // Water City's safe zone -> back to the lake
+            new Portal(2, 43, 40, 1, 111, 116),                         // Water City's safe zone -> back to the lake
+            new Portal(1, 221, 47, 3, Portal.SPAWN, Portal.SPAWN),      // the city -> the camp of The Under-Labyrinth
+            new Portal(3, 237, 237, 1, 221, 50),                        // the camp -> back to the city
+            new Portal(3, 25, 13, 1, 221, 50),                         // the way out at the deepest hall
+            new Portal(4, 18, 25, 1, 221, 50),                          // Port Mercy's quay -> Land City
+            new Portal(4, 197, 201, 1, 221, 50),                        // the way out in Captain Dreadtide's hall
+            new Portal(5, 14, 28, 1, 221, 50),                          // Cinder Forum's temple court -> Land City
+            new Portal(5, 213, 213, 1, 221, 50),                        // the way out in the arena
+            new Portal(6, 235, 35, 1, 221, 50),                         // Ravnsfjord's harbour -> Land City
+            new Portal(6, 38, 238, 1, 221, 50),                         // the way out in the Frost Serpent's basin
+            new Portal(7, 15, 26, 1, 221, 50),                          // Hinokawa's shrine -> Land City
+            new Portal(7, 221, 210, 1, 221, 50),                        // the way out in the Demon Shogun's court
+            new Portal(8, 242, 230, 1, 221, 50),                        // Meridian's station -> Land City
+            new Portal(8, 127, 116, 1, 221, 50));                       // the way out in The Clockmaker's hall
 
     // Same keeper IDs and server tiles as CityNpc.cpp.
     private record Keeper(int map, int x, int y) {}
@@ -116,6 +129,9 @@ public class World {
         boolean alive = true;
         double progress;
         long restUntil, nextAttack, diedAt, respawnAt, targetHero;
+        long[] spellReady;                      // by place, null until it meets a hero
+        Cast cast;                              // the spell it is casting: it stands still until that lands
+        Member prey;                            // the arena: the hero it was made for
 
         MobInst(long id, HeroStore.MobType type, HeroStore.MobSpot spot) {
             this.id = id;
@@ -125,6 +141,44 @@ public class World {
 
         int percent() {
             return alive ? Math.max(1, (int) Math.ceil(hp * 100.0 / type.maxHp())) : 0;
+        }
+    }
+
+    /** A spell on its way: from the monster's tile, aimed at (x, y). */
+    private record Cast(HeroStore.MobSpell spell, int fromX, int fromY, int x, int y, long lands) {
+        /** Whether a hero on this tile is hit. A little more than the drawn mark: a hero is not a point. */
+        boolean hits(int hx, int hy) {
+            double reach = spell.size() / 10.0 + 0.3, dx = hx - fromX, dy = hy - fromY, away = Math.hypot(dx, dy);
+            if (spell.shape() == 1) {
+                return Math.hypot(hx - x, hy - y) <= reach;
+            }
+            if (spell.shape() == 2 || away < 0.7) {
+                return away <= reach;
+            }
+            double ax = x - fromX, ay = y - fromY, length = Math.max(0.01, Math.hypot(ax, ay));
+            double along = (dx * ax + dy * ay) / length, across = Math.abs(dx * ay - dy * ax) / length;
+            return spell.shape() == 3 ? along >= 0 && along <= reach && across <= spell.width() / 20.0 + 0.3
+                    : away <= reach && along >= away * Math.cos(Math.toRadians(spell.width() / 2.0)) - 0.01;
+        }
+    }
+
+    // What a spell leaves on a hero (HeroStore.MobSpell.effect, the Debuff message)
+    private static final int POISON = 1, BURN = 2, BLEED = 3, STUN = 4, ROOT = 5, SLOW = 6, SUNDER = 7;
+    private static final long HOLD_REST_MS = 5000;      // after a stun or a root a hero cannot be held again for this long
+
+    /** One effect on a hero. tick: damage each second, 0 for the others. */
+    private static final class Debuff {
+        final int spell, value, tick, mobType;
+        final long until;
+        long nextTick;
+
+        Debuff(int spell, int value, int tick, int mobType, long until, long nextTick) {
+            this.spell = spell;
+            this.value = value;
+            this.tick = tick;
+            this.mobType = mobType;
+            this.until = until;
+            this.nextTick = nextTick;
         }
     }
 
@@ -150,6 +204,36 @@ public class World {
 
     /** What a player was last told about a monster. */
     private record ToldMob(int x, int y, int goalX, int goalY, int percent, int state, long at) {}
+
+    /** One hero of an arena run. */
+    private static final class Member {
+        final long heroId;
+        final int heroClass;
+        int level, place, backMap, backX, backY;       // back: where he came from, and where he goes afterwards
+        List<HeroStore.MobType> kinds, elites, bosses;
+        HeroStore.MobSpot spot;                         // where he starts
+        boolean bossDown;
+        long exp, awaySince, nextSpawn;
+
+        Member(long heroId, int heroClass) {
+            this.heroId = heroId;
+            this.heroClass = heroClass;
+        }
+    }
+
+    /** One arena run, from its lobby on. Its monsters are the ones on its map. */
+    private static final class Run {
+        final int mapId, tier;
+        final List<Member> members = new ArrayList<>();
+        int phase = Arena.LOBBY, wave, kills;
+        long until, fightFrom;
+
+        Run(int mapId, int tier, long until) {
+            this.mapId = mapId;
+            this.tier = tier;
+            this.until = until;
+        }
+    }
 
     private record Ticket(long accountId, long expires) {}
 
@@ -207,6 +291,8 @@ public class World {
         Protocol.UseSkill waiting;              // a spell asked for during a turn: it goes first when he is free
         long waitingUntil;
         boolean hpDirty;
+        final Map<Integer, Debuff> debuffs = new HashMap<>();      // by effect: one of each kind
+        long holdFreeAt;                        // when he can be stunned or rooted again
         final Map<Long, ToldMob> toldMobs = new HashMap<>();
         boolean seqSeen, dirty, changed;
         final Map<Long, Told> told = new HashMap<>();
@@ -243,8 +329,14 @@ public class World {
     private long ticks;
     private long nextMinionId = MINION_ID_BASE;
     private final List<SpotLive> spots;
+    private final Arena arena;
+    private final Map<Integer, Run> runs = new java.util.TreeMap<>();     // by map id
+    private final Map<Integer, HeroStore.MobType> kinds;                // every kind of monster
+    private long nextMobId;
+    private final Map<Integer, List<HeroStore.MobSpell>> spells;        // by monster kind, the first one first
 
-    World(HeroStore store, WalkMaps maps, ItemService items, EventLog events, SkillTree tree) {
+    World(HeroStore store, WalkMaps maps, ItemService items, EventLog events, SkillTree tree, Arena arena) {
+        this.arena = arena;
         this.tree = tree;
         this.items = items;
         this.events = events;
@@ -252,9 +344,11 @@ public class World {
         this.maps = maps;
         this.quests = store.quests();
         this.teleports = store.teleports();
+        this.spells = store.mobSpells().stream().collect(java.util.stream.Collectors.groupingBy(HeroStore.MobSpell::mobId));
         long next = MOB_ID_BASE;
         Map<Integer, HeroStore.MobType> types = store.mobTypes().stream()
                 .collect(java.util.stream.Collectors.toMap(HeroStore.MobType::id, t -> t));
+        kinds = types;
         List<HeroStore.MobSpot> places = store.mobSpots();
         spots = places.stream().map(p -> new SpotLive(types.get(p.mobId()).mapId(), p.x(), p.y(), types.get(p.mobId()).tier())).toList();
         for (HeroStore.MobSpot spot : places) {
@@ -265,6 +359,7 @@ public class World {
                 publish(mob);
             }
         }
+        nextMobId = next;
         log.info("{} monsters spawned", mobs.size());
         loop.scheduleAtFixedRate(this::safeTick, TICK_MS, TICK_MS, TimeUnit.MILLISECONDS);
     }
@@ -386,6 +481,13 @@ public class World {
         session.x = session.goalX = at[0];
         session.y = session.goalY = at[1];
         session.dirty = at[0] != hero.x() || at[1] != hero.y();
+        Run run = runOf(hero.id());
+        if (run != null && run.phase != Arena.LOBBY) {      // he was thrown out of the line: back into the fight
+            session.mapId = run.mapId;
+            at = freeForHero(hero.id(), run.mapId, arenaStart(session)[0], arenaStart(session)[1]);
+            session.x = session.goalX = at[0];
+            session.y = session.goalY = at[1];
+        }
         publish(session);
         welcome(session);
         applyStored(session, hero);
@@ -401,6 +503,7 @@ public class World {
             }
         }, loop);
         readSkills(session, 0);
+        tellArena(session);
         log.info("Hero {} is online over {} at {},{}", hero.name(), session.connection.transport(), hero.x(), hero.y());
     }
 
@@ -512,6 +615,7 @@ public class World {
                 case Protocol.Ping ping -> { }
                 case Protocol.Teleport tp -> debugTeleport(session, tp);
                 case Protocol.MapTravel travel -> mapTravel(session, travel.mapId());
+                case Protocol.ArenaAsk ask -> arenaAsk(session, ask.action());
                 case Protocol.VaultRequest request -> vault(session, request);
                 case Protocol.InventoryRequest request -> sendInventory(session);
                 case Protocol.MoveItem move -> changeItems(session,
@@ -708,15 +812,15 @@ public class World {
     private void sendVitals(Session s) {
         if (s.hp == s.curHp && s.sentMaxHp == s.maxHp && s.sentMana == s.mana && s.sentMaxMana == s.maxMana
                 && s.sentRange == s.attackRange && s.sentSpeed == (int) s.attackSpeed && s.sentDmg == s.dmgMax
-                && s.sentArmor == s.armor && s.sentGear == s.gear && s.sentGold == s.gold && s.sentRare == s.rare) {
+                && s.sentArmor == armorOf(s) && s.sentGear == s.gear && s.sentGold == s.gold && s.sentRare == s.rare) {
             return;
         }
         s.hp = s.curHp;
         s.connection.send(Protocol.vitals(s.hp, s.maxHp, s.mana, s.maxMana, s.attackRange, (int) s.attackSpeed,
-                s.dmgMin, s.dmgMax, s.armor, s.gear, s.gold, s.rare));
+                s.dmgMin, s.dmgMax, armorOf(s), s.gear, s.gold, s.rare));
         s.sentRare = s.rare;
         s.sentDmg = s.dmgMax;
-        s.sentArmor = s.armor;
+        s.sentArmor = armorOf(s);
         s.sentGear = s.gear;
         s.sentGold = s.gold;
         s.sentRange = s.attackRange;
@@ -726,9 +830,9 @@ public class World {
         s.sentMaxMana = s.maxMana;
     }
 
-    /** Debug menu: the hero asks to be moved to a map and tile. Maps 1 to 4 only; a blocked tile becomes the map's spawn. */
+    /** Debug menu: the hero asks to be moved to a map and tile. Only maps with land; a blocked tile becomes the map's spawn. */
     private void debugTeleport(Session s, Protocol.Teleport tp) {
-        if (tp.mapId() < 1 || tp.mapId() > 4) {
+        if (Arena.isRun(tp.mapId()) || maps.spawn(tp.mapId()) == null) {
             return;
         }
         s.mapId = tp.mapId();
@@ -760,6 +864,10 @@ public class World {
         }
         s.seqSeen = true;
         s.ackSeq = move.seq();
+        if (held(s)) {      // stunned or rooted: he stays, and the next State says so
+            s.changed = true;
+            return;
+        }
         int ahead = Math.max(Math.abs(move.fromX() - s.x), Math.abs(move.fromY() - s.y));
         if (ahead > 0 && ahead <= s.snapBudget && maps.clear(s.mapId, s.x, s.y, move.fromX(), move.fromY())
                 && !heroOn(s.heroId, s.mapId, move.fromX(), move.fromY())) {   // never across a river or wall
@@ -799,7 +907,7 @@ public class World {
             if (s.heroId == 0) {
                 continue;
             }
-            s.snapBudget = Math.min(SNAP_TILES, s.snapBudget + TILES_PER_SECOND * TICK_MS / 1000);
+            s.snapBudget = Math.min(SNAP_TILES, s.snapBudget + TILES_PER_SECOND * pace(s) * TICK_MS / 1000);
             walk(s);
             if (ticks % 2 == 0 && (s.changed || now - s.sent >= 1000)) { // at most 10 per second
                 s.connection.send(Protocol.state(s.ackSeq, s.x, s.y, s.goalX, s.goalY, gaitOf(s)));
@@ -812,6 +920,9 @@ public class World {
         }
         bots.forEach((id, bot) -> wander(id, bot, now));
         fight(now);
+        if (ticks % 4 == 0) {
+            arenaTick(now);
+        }
         if (ticks % 2 == 0) {
             tellAboutOthers(now);
             tellAboutMobs(now);
@@ -893,6 +1004,18 @@ public class World {
 
     // ---- monsters and fights ----
 
+    /** No blocked tile touches this one. */
+    private boolean clearOfWalls(int mapId, int x, int y) {
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (!maps.walkable(mapId, x + dx, y + dy)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /** Open ground: every tile within two steps is walkable, so no monster stands against the lava, the river or a rock. */
     private boolean open(int mapId, int x, int y) {
         for (int dx = -2; dx <= 2; dx++) {
@@ -929,6 +1052,8 @@ public class World {
         m.y = m.goalY = m.homeY = y;
         m.hp = t.maxHp();
         m.alive = true;
+        m.cast = null;
+        m.spellReady = null;
         m.targetHero = 0;
         m.progress = 0;
         m.restUntil = System.currentTimeMillis() + random.nextInt(4000);
@@ -951,7 +1076,7 @@ public class World {
         return dx * dx + dy * dy <= range * (range + 1);
     }
 
-    private static long swing(double attackSpeed) {
+    static long swing(double attackSpeed) {
         return Math.round(SWING_MS * 100 / Math.max(10, attackSpeed));
     }
 
@@ -968,6 +1093,12 @@ public class World {
             if (!m.alive || !hot.contains(m.type.mapId())) {
                 continue;
             }
+            if (m.cast != null) {
+                if (now >= m.cast.lands) {
+                    landSpell(m, now);
+                }
+                continue;
+            }
             if ((ticks + m.id) % 4 == 0) {
                 think(m, now);
             }
@@ -977,6 +1108,7 @@ public class World {
             if (s.heroId == 0) {
                 continue;
             }
+            debuffTick(s, now);
             if (s.waiting != null && now >= s.nextAttack) {
                 Protocol.UseSkill use = s.waiting;
                 s.waiting = null;
@@ -1039,7 +1171,7 @@ public class World {
             m.targetHero = 0;
             target = nearestFoe(m, AGGRO_TILES);
             // a camp is many monsters: only a few of them go for a hero (one it hits fights back anyway)
-            if (target != null && m.type.tier() == 0 && attackers(target.id) >= MOST_ATTACKERS) {
+            if (target != null && m.type.tier() == 0 && attackers(target.id) >= (m.prey != null ? 2 * MOST_ATTACKERS : MOST_ATTACKERS)) {
                 target = null;
             }
             if (target != null && distance(m.homeX, m.homeY, target.x, target.y) <= LEASH_TILES) {
@@ -1049,6 +1181,9 @@ public class World {
             }
         }
         if (target != null) {
+            if (target.hero != null && now >= m.nextAttack && beginSpell(m, target.hero, now)) {
+                return;
+            }
             if (reaches(m.type.attackRange(), m.x, m.y, target.x, target.y)) {
                 m.goalX = m.x;
                 m.goalY = m.y;
@@ -1103,9 +1238,13 @@ public class World {
                 : dx != 0 ? new int[][] {{dx, 0}, {dx, 1}, {dx, -1}} : new int[][] {{0, dy}, {1, dy}, {-1, dy}};
         int[] way = null;
         for (int[] t : tries) {
-            if (maps.step(m.type.mapId(), m.x, m.y, m.x + t[0], m.y + t[1]) && !mobOn(m, m.type.mapId(), m.x + t[0], m.y + t[1])) {
-                way = t;
-                break;
+            int x = m.x + t[0], y = m.y + t[1];
+            if (maps.step(m.type.mapId(), m.x, m.y, x, y) && !mobOn(m, m.type.mapId(), x, y)) {
+                if (clearOfWalls(m.type.mapId(), x, y)) {
+                    way = t;
+                    break;
+                }
+                way = way == null ? t : way;   // beside a wall only when nothing else leads there: its body would stick into it
             }
         }
         if (way == null) {   // shut in: wait
@@ -1123,7 +1262,7 @@ public class World {
     }
 
     /** A normal hit is between this part of the most and the most: 16,700 to 20,000. */
-    private static final double LOWEST_HIT = 0.835;
+    static final double LOWEST_HIT = 0.835;
 
     private record Blow(int amount, DamageKind kind) {}
 
@@ -1169,20 +1308,147 @@ public class World {
 
     private void strike(MobInst m, Session hero, int look, long now) {
         boolean hit = random.nextInt(100) < m.type.hitChance();
-        int amount = hit ? (int) Math.max(1, Math.round(damageRoll(random, m.type.dmgMin(), m.type.dmgMax(), hero.armor)
+        int amount = hit ? (int) Math.max(1, Math.round(damageRoll(random, m.type.dmgMin(), m.type.dmgMax(), armorOf(hero))
                 * (1 - Math.min(60, bonus(hero, "GUARD")) / 100))) : 0;
+        wound(hero, m.type.id(), m.id, amount, 2 | (hit ? 0 : 1) | look, DamageKind.NORMAL, now);
+    }
+
+    /** A hero loses health and everyone near sees it. attacker 0: a spell or what it left, no monster swings for it. True: he lives. */
+    private boolean wound(Session hero, int mobType, long attacker, int amount, int flags, DamageKind kind, long now) {
         hero.curHp = Math.max(0, hero.curHp - amount);
         hero.lastCombat = now;
-        hero.hpDirty = true;
         int percent = hero.maxHp <= 0 ? 0 : (int) (hero.curHp * 100 / hero.maxHp);
-        tellDamage(m.type.mapId(), m.x, m.y, Protocol.damage(m.id, hero.heroId, amount, 2 | (hit ? 0 : 1) | look, percent, 0));
+        tellDamage(hero.mapId, hero.x, hero.y, Protocol.damage(attacker, hero.heroId, amount, flags, percent, kind.ordinal()));
         store.saveHp(hero.heroId, hero.curHp);
         hero.hpDirty = false;
         if (hero.curHp <= 0) {
-            heroDied(hero, m.type.id());
-        } else {
-            sendVitals(hero);
+            heroDied(hero, mobType);
+            return false;
         }
+        sendVitals(hero);
+        return true;
+    }
+
+    // ---- the monsters' spells and what they leave on a hero ----
+
+    /** Begins the monster's strongest spell that is ready and in reach. The place it will hit is fixed now: a hero can step out of it. */
+    private boolean beginSpell(MobInst m, Session hero, long now) {
+        List<HeroStore.MobSpell> own = spells.get(m.type.id());
+        if (own == null) {
+            return false;
+        }
+        if (m.spellReady == null) {     // not at once when it meets a hero
+            m.spellReady = new long[own.size()];
+            for (int i = 0; i < own.size(); i++) {
+                m.spellReady[i] = now + 1500 + 2500L * i + random.nextInt(4000);
+            }
+        }
+        for (int i = own.size() - 1; i >= 0; i--) {
+            HeroStore.MobSpell spell = own.get(i);
+            if (now < m.spellReady[i] || m.percent() > spell.belowHp() || !reaches(spell.castTiles(), m.x, m.y, hero.x, hero.y)) {
+                continue;
+            }
+            m.spellReady[i] = now + spell.cooldownMs();
+            boolean same = hero.x == m.x && hero.y == m.y;      // a line needs a direction
+            m.cast = new Cast(spell, m.x, m.y, same && spell.shape() > 2 ? Math.min(255, m.x + 1) : hero.x, hero.y, now + spell.warnMs());
+            m.nextAttack = m.cast.lands + swing(m.type.attackSpeed()) / 2;
+            m.goalX = m.x;
+            m.goalY = m.y;
+            m.progress = 0;
+            tellDamage(m.type.mapId(), m.x, m.y, Protocol.mobCast(m.id, spell.id(), spell.shape(), m.x, m.y, m.cast.x, m.cast.y,
+                    spell.size(), spell.width(), spell.effect(), spell.warnMs()));
+            return true;
+        }
+        return false;
+    }
+
+    /** The spell lands: it never misses, but only who still stands in it is hit. */
+    private void landSpell(MobInst m, long now) {
+        Cast cast = m.cast;
+        m.cast = null;
+        for (Session s : new ArrayList<>(sessions.values())) {
+            if (s.heroId == 0 || s.mapId != m.type.mapId() || s.curHp <= 0 || maps.safe(s.mapId, s.x, s.y) || !cast.hits(s.x, s.y)) {
+                continue;
+            }
+            double hit = damageRoll(random, m.type.dmgMin(), m.type.dmgMax(), armorOf(s)) * (1 - Math.min(60, bonus(s, "GUARD")) / 100);
+            if (wound(s, m.type.id(), 0, (int) Math.max(1, Math.round(hit * cast.spell.damage() / 100)), 2 | 4, DamageKind.NORMAL, now)) {
+                afflict(s, m.type.id(), cast.spell, hit, now);
+            }
+        }
+    }
+
+    private void afflict(Session s, int mobType, HeroStore.MobSpell spell, double hit, long now) {
+        int effect = spell.effect();
+        if (effect == 0) {
+            return;
+        }
+        if (effect == STUN || effect == ROOT) {
+            if (now < s.holdFreeAt) {
+                return;
+            }
+            s.holdFreeAt = now + spell.effectMs() + HOLD_REST_MS;
+            s.waiting = null;
+        }
+        boolean ticks = effect <= BLEED;
+        int tick = ticks ? (int) Math.max(1, Math.round(hit * spell.effectValue() / 100)) : 0;
+        Debuff old = s.debuffs.get(effect);
+        // the same kind again: it lasts from now on, the stronger one counts, and the next tick is not put off
+        s.debuffs.put(effect, new Debuff(spell.id(), Math.max(spell.effectValue(), old == null ? 0 : old.value), Math.max(tick, old == null ? 0 : old.tick),
+                mobType, now + spell.effectMs(), old == null ? now + 1000 : old.nextTick));
+        s.connection.send(Protocol.debuff(effect, spell.id(), s.debuffs.get(effect).value, spell.effectMs()));
+        sendVitals(s);      // less armor
+    }
+
+    /** Poison, burns and wounds hurt once a second; what is over goes. A safe zone cleans everything. */
+    private void debuffTick(Session s, long now) {
+        if (s.debuffs.isEmpty()) {
+            return;
+        }
+        if (s.curHp <= 0 || maps.safe(s.mapId, s.x, s.y)) {
+            cleanse(s);
+            return;
+        }
+        for (Map.Entry<Integer, Debuff> e : new ArrayList<>(s.debuffs.entrySet())) {
+            Debuff d = e.getValue();
+            if (d.tick > 0 && now >= d.nextTick && d.nextTick <= d.until) {
+                d.nextTick += 1000;
+                if (!wound(s, d.mobType, 0, d.tick, 2 | 4, DamageKind.POISON, now)) {
+                    return;     // killed: he is clean and back at the spawn
+                }
+            }
+            if (now >= d.until && (d.tick == 0 || d.nextTick > d.until)) {
+                s.debuffs.remove(e.getKey());
+                sendVitals(s);
+            }
+        }
+    }
+
+    private void cleanse(Session s) {
+        s.debuffs.forEach((effect, d) -> s.connection.send(Protocol.debuff(effect, d.spell, 0, 0)));
+        s.debuffs.clear();
+        sendVitals(s);
+    }
+
+    private static boolean stunned(Session s) {
+        return s.debuffs.containsKey(STUN);
+    }
+
+    private static boolean held(Session s) {
+        return stunned(s) || s.debuffs.containsKey(ROOT);
+    }
+
+    private static int debuff(Session s, int effect) {
+        Debuff d = s.debuffs.get(effect);
+        return d == null ? 0 : d.value;
+    }
+
+    /** How much of his speed a slowed hero has left. */
+    private static double pace(Session s) {
+        return 1 - debuff(s, SLOW) / 100.0;
+    }
+
+    private static int armorOf(Session s) {
+        return (int) Math.round(s.armor * (1 - debuff(s, SUNDER) / 100.0));
     }
 
     /** Back to the map's spawn point with full health; every monster forgets it. */
@@ -1190,6 +1456,7 @@ public class World {
         ev(s, "DEATH", mobType, 0, 0);
         log.info("Hero {} was killed", s.heroId);
         s.targetMob = 0;
+        cleanse(s);
         s.curHp = s.maxHp;
         s.hpDirty = true;
         for (MobInst m : mobs.values()) {
@@ -1197,7 +1464,7 @@ public class World {
                 m.targetHero = 0;
             }
         }
-        int[] spawn = maps.spawn(s.mapId);
+        int[] spawn = Arena.isRun(s.mapId) ? arenaStart(s) : maps.spawn(s.mapId);      // in the arena he is back at once
         if (spawn != null) {
             spawn = freeForHero(s.heroId, s.mapId, spawn[0], spawn[1]);
             s.x = s.goalX = spawn[0];
@@ -1223,7 +1490,7 @@ public class World {
         if (!reaches(s.attackRange, s.x, s.y, m.x, m.y)) {
             return;     // the client walks closer
         }
-        if (now < s.nextAttack) {
+        if (now < s.nextAttack || stunned(s)) {
             return;     // one thing at a time: still busy with the last hit, shot or spell
         }
         // the rifle hero's revolver (worn as second hand, 4 bits from bit 24 of the gear): a heavy extra shot between two of
@@ -1543,7 +1810,9 @@ public class World {
         m.diedAt = now;
         m.respawnAt = now + m.type.respawnSeconds() * 1000L + random.nextInt(m.type.respawnSeconds() * 100 + 1);
         log.info("Hero {} killed monster {} (type {})", killer, m.id, m.type.id());
-        respawns.add(m);
+        if (m.prey == null) {
+            respawns.add(m);
+        }
         dropGold(m, killer);
         dropRare(m, killer);
         dropStone(m, killer);
@@ -1556,6 +1825,10 @@ public class World {
             slayer.curHp = Math.min(slayer.maxHp, slayer.curHp + Math.max(1, (long) (slayer.maxHp * (KILL_HEAL_PERCENT + bonus(slayer, "KILL_HEAL")) / 100)));
             slayer.hpDirty = true;
             sendVitals(slayer);
+        }
+        if (m.prey != null) {
+            arenaKill(m);
+            return;
         }
         int exp = m.type.expReward();
         if (exp > 0) {
@@ -1732,7 +2005,7 @@ public class World {
     }
 
     /** Tells the player of this hero where it stands; gained is the experience it has just got. */
-    private void sendProgress(long heroId, HeroStore.Progress p, Throwable error, int gained) {
+    private void sendProgress(long heroId, HeroStore.Progress p, Throwable error, long gained) {
         if (error != null) {
             log.error("Could not change or read the progress of hero {}", heroId, error);
             return;
@@ -1749,7 +2022,7 @@ public class World {
                 }
                 long next = p.level() >= HeroStore.Progress.MAX_LEVEL ? 0 : HeroStore.Progress.needed(p.level());
                 s.connection.send(Protocol.progress(p.level(), p.exp(), next, p.strength(),
-                        p.agility(), p.energy(), p.points(), gained,
+                        p.agility(), p.energy(), p.points(), Math.min(gained, 0xFFFFFFFFL),
                         s.stored.doubleChance(), s.stored.trueStrikeChance(), s.stored.fatalChance()));
             }
         }
@@ -1793,7 +2066,7 @@ public class World {
     private void useSkill(Session s, Protocol.UseSkill use) {
         long now = System.currentTimeMillis();
         HeroStore.LearnedSkill skill = s.skills.get(use.skill());
-        if (skill == null || skill.passive() || s.curHp <= 0 || maps.safe(s.mapId, s.x, s.y)
+        if (skill == null || skill.passive() || s.curHp <= 0 || stunned(s) || maps.safe(s.mapId, s.x, s.y)
                 || now < s.skillReady.getOrDefault(use.skill(), 0L)) {
             return;
         }
@@ -2038,7 +2311,14 @@ public class World {
             s.progress = 0;
             return;
         }
-        s.progress += tilesPerSecond(gaitOf(s)) * TICK_MS / 1000;
+        if (held(s)) {
+            s.goalX = s.x;
+            s.goalY = s.y;
+            s.progress = 0;
+            s.changed = true;
+            return;
+        }
+        s.progress += tilesPerSecond(gaitOf(s)) * pace(s) * TICK_MS / 1000;
         while (s.x != s.goalX || s.y != s.goalY) {
             int dx = Integer.signum(s.goalX - s.x);
             int dy = Integer.signum(s.goalY - s.y);
@@ -2102,6 +2382,8 @@ public class World {
         s.hp = -1; // the vitals follow again, after a new welcome
         s.connection.send(Protocol.welcome(s.heroId, s.heroClass, s.mapId, s.x, s.y));
         mobSpots(s.mapId).forEach(s.connection::send);
+        long now = System.currentTimeMillis();
+        s.debuffs.forEach((effect, d) -> s.connection.send(Protocol.debuff(effect, d.spell, d.value, Math.max(1, d.until - now))));
     }
 
     /** One message for each place where monsters were made on this map: the level range and the highest tier there. */
@@ -2119,8 +2401,15 @@ public class World {
         online.put(s.heroId, new Live(s.heroId, s.mapId, s.x, s.y, s.connection.transport()));
     }
 
+    /** Where the hero is for the database: never on a run's map, it is gone after the run. */
+    private int[] kept(Session s) {
+        Member me = Arena.isRun(s.mapId) ? memberOf(s.heroId) : null;
+        return me != null ? new int[] {me.backMap, me.backX, me.backY} : new int[] {Arena.isRun(s.mapId) ? 1 : s.mapId, s.x, s.y};
+    }
+
     private void save(Session s) {
-        store.savePosition(s.heroId, s.mapId, s.x, s.y);
+        int[] at = kept(s);
+        store.savePosition(s.heroId, at[0], at[1], at[2]);
         if (s.hpDirty) {
             store.saveHp(s.heroId, s.curHp);
             s.hpDirty = false;
@@ -2136,7 +2425,8 @@ public class World {
             online.remove(s.heroId);
             Body body = bodies.get(s.heroId);
             if (body != null) { // it stays where the player left it
-                bodies.put(s.heroId, new Body(body.heroClass, body.gear, body.rare, s.mapId, s.x, s.y));
+                int[] at = kept(s);
+                bodies.put(s.heroId, new Body(body.heroClass, body.gear, body.rare, at[0], at[1], at[2]));
             }
         }
         sessions.remove(s.key);
@@ -2146,6 +2436,308 @@ public class World {
 
     private void reject(GameConnection connection, int reason) {
         connection.send(Protocol.rejected(reason));
+    }
+
+    // ---- the arena (Arena.java has the numbers) ----
+
+    private Run runOf(long heroId) {
+        return runs.values().stream().filter(r -> r.members.stream().anyMatch(m -> m.heroId == heroId)).findFirst().orElse(null);
+    }
+
+    private Member memberOf(long heroId) {
+        Run run = runOf(heroId);
+        return run == null ? null : run.members.stream().filter(m -> m.heroId == heroId).findFirst().orElseThrow();
+    }
+
+    private int[] arenaStart(Session s) {
+        Member me = memberOf(s.heroId);
+        return Arena.STARTS[me == null ? 0 : me.place];
+    }
+
+    /** The lobby of a tier that still takes heroes. */
+    private Run lobby(int tier) {
+        return runs.values().stream().filter(r -> r.phase == Arena.LOBBY && r.tier == tier && r.members.size() < Arena.MOST_PLAYERS).findFirst().orElse(null);
+    }
+
+    /** The arena window: 0 asks how it stands, 1 joins or opens a lobby, 2 leaves the lobby or the fight. */
+    private void arenaAsk(Session s, int action) {
+        long now = System.currentTimeMillis();
+        Run run = runOf(s.heroId);
+        if (action == 1 && run == null && s.level > 0) {
+            run = lobby(Arena.tier(s.level));
+            if (run == null) {
+                for (int id = Arena.FIRST_MAP; id < Arena.FIRST_MAP + Arena.RUNS && run == null; id++) {
+                    if (!runs.containsKey(id)) {
+                        run = new Run(id, Arena.tier(s.level), now + arena.lobbyMs);
+                        runs.put(id, run);
+                    }
+                }
+            }
+            if (run != null) {
+                run.members.add(new Member(s.heroId, s.heroClass));
+                if (run.members.size() == Arena.MOST_PLAYERS) {
+                    run.until = Math.min(run.until, now + 5000);     // full: nobody to wait for
+                }
+                tellLobby(run.tier);
+                return;
+            }
+        } else if (action == 2 && run != null) {
+            leaveArena(s, run);
+        }
+        tellArena(s);
+    }
+
+    private void leaveArena(Session s, Run run) {
+        Member me = memberOf(s.heroId);
+        run.members.remove(me);
+        if (run.phase == Arena.LOBBY) {
+            if (run.members.isEmpty()) {
+                runs.remove(run.mapId);
+            }
+            tellLobby(run.tier);
+        } else {
+            goBack(s, me);
+            tellRun(run);
+        }
+    }
+
+    private void goBack(Session s, Member me) {
+        if (Arena.isRun(s.mapId)) {
+            cleanse(s);
+            arrive(s, me.backMap, new int[] {me.backX, me.backY});
+            save(s);
+        }
+    }
+
+    private void arenaTick(long now) {
+        for (Run run : new ArrayList<>(runs.values())) {
+            try {
+                playRun(run, now);
+            } catch (RuntimeException e) {
+                log.error("Arena run {} failed and is closed", run.mapId, e);
+                closeRun(run);
+            }
+        }
+    }
+
+    private void playRun(Run run, long now) {
+        for (Member me : new ArrayList<>(run.members)) {
+            Session s = heroById(me.heroId);
+            if (s != null) {
+                me.awaySince = 0;
+                if (run.phase != Arena.LOBBY && s.mapId != run.mapId) {      // travelled away
+                    run.members.remove(me);
+                    tellArena(s);
+                }
+            } else if (me.awaySince == 0) {
+                me.awaySince = now;
+            } else if (now - me.awaySince > 60_000 || run.phase == Arena.LOBBY) {
+                run.members.remove(me);
+            }
+        }
+        if (run.members.isEmpty()) {
+            closeRun(run);
+            tellLobby(run.tier);
+            return;
+        }
+        if (run.phase == Arena.LOBBY) {
+            if (now >= run.until) {
+                startRun(run, now);
+            }
+            return;
+        }
+        // the dead are gone after their fall; those a hero ran away from make room for new ones beside him
+        for (MobInst m : mobs.values().stream().filter(m -> m.type.mapId() == run.mapId).toList()) {
+            Session prey = m.prey == null ? null : heroById(m.prey.heroId);
+            if (!m.alive && now - m.diedAt > CORPSE_MS || !run.members.contains(m.prey)
+                    || m.alive && m.type.tier() == 0 && (prey == null || distance(m.x, m.y, prey.x, prey.y) > 18)) {
+                dropMob(m);
+            }
+        }
+        if (run.phase == Arena.FIGHT) {
+            int wave = (int) ((now - run.fightFrom) / arena.waveMs) + 1;
+            if (wave > arena.waves) {
+                bosses(run, now);
+                return;
+            }
+            boolean fresh = wave != run.wave;
+            run.wave = wave;
+            for (Member me : run.members) {
+                Session s = heroById(me.heroId);
+                if (s == null) {
+                    continue;
+                }
+                if (fresh && wave >= 3 && alive(run, me, 1) < 2) {
+                    spawn(run, me, me.elites.get(random.nextInt(me.elites.size())), s.x, s.y);
+                }
+                if (now >= me.nextSpawn && alive(run, me, 0) < Arena.crowd(run.tier, wave)) {
+                    me.nextSpawn = now + 350;
+                    spawn(run, me, me.kinds.get(random.nextInt(me.kinds.size())), s.x, s.y);
+                }
+            }
+            if (fresh) {
+                tellRun(run);
+            }
+        } else if (run.phase == Arena.BOSS) {
+            if (now >= run.until || run.members.stream().allMatch(me -> me.bossDown || heroById(me.heroId) == null)) {
+                run.phase = Arena.OVER;
+                run.until = now + arena.overMs;
+                clearMobs(run, true);
+                run.members.stream().map(me -> heroById(me.heroId)).filter(java.util.Objects::nonNull)
+                        .forEach(s -> ev(s, "ARENA", run.tier, run.kills, run.members.size()));
+                tellRun(run);
+            }
+        } else if (now >= run.until) {
+            List<Member> gone = new ArrayList<>(run.members);
+            for (Member me : gone) {
+                Session s = heroById(me.heroId);
+                if (s != null) {
+                    goBack(s, me);
+                }
+            }
+            closeRun(run);
+            gone.stream().map(me -> heroById(me.heroId)).filter(java.util.Objects::nonNull).forEach(this::tellArena);
+        }
+    }
+
+    private void startRun(Run run, long now) {
+        int place = 0;
+        for (Member me : run.members) {
+            Session s = heroById(me.heroId);
+            me.level = Math.max(1, s.level);
+            me.place = place++;
+            me.backMap = s.mapId;
+            me.backX = s.x;
+            me.backY = s.y;
+            int[] start = Arena.STARTS[me.place];
+            me.spot = new HeroStore.MobSpot(0, start[0], start[1], 9, 1);
+            me.kinds = Arena.near(kinds.values(), 0, me.level, 4);
+            me.elites = Arena.near(kinds.values(), 1, me.level, 3);
+            me.bosses = Arena.near(kinds.values(), 2, me.level, 3);
+            me.nextSpawn = now + 2500;      // the level has to open first
+            save(s);
+            cleanse(s);
+            s.curHp = s.maxHp;
+            s.hpDirty = true;
+            arrive(s, run.mapId, start);
+            sendVitals(s);
+        }
+        run.phase = Arena.FIGHT;
+        run.wave = 1;
+        run.fightFrom = now;
+        run.until = now + arena.waveMs * arena.waves;
+        log.info("Arena run {} of tier {} starts with {} heroes", run.mapId, run.tier, run.members.size());
+        tellRun(run);
+        tellLobby(run.tier);
+    }
+
+    /** The end: the small ones go, and a boss comes for each hero. */
+    private void bosses(Run run, long now) {
+        run.phase = Arena.BOSS;
+        run.until = now + arena.bossMs;
+        clearMobs(run, false);
+        for (Member me : run.members) {
+            Session s = heroById(me.heroId);
+            int[] at = Arena.STARTS[me.place];
+            spawn(run, me, me.bosses.get(random.nextInt(me.bosses.size())), s == null ? at[0] : s.x, s == null ? at[1] : s.y);
+        }
+        tellRun(run);
+    }
+
+    private long alive(Run run, Member me, int tier) {
+        return mobs.values().stream().filter(m -> m.alive && m.prey == me && m.type.tier() == tier).count();
+    }
+
+    /** A monster for this hero, 4 to 8 tiles from him (or round his start when there is no room), and it goes for him at once. */
+    private void spawn(Run run, Member me, HeroStore.MobType kind, int nearX, int nearY) {
+        MobInst m = new MobInst(nextMobId++, Arena.fit(kind, run.mapId, me.level, kind.tier() == 2 ? 1 : Arena.strength(run.wave)), me.spot);
+        m.prey = me;
+        place(m);
+        for (int tries = 0; tries < 40; tries++) {
+            double turn = random.nextDouble() * 2 * Math.PI, far = 4 + random.nextDouble() * 4;
+            int x = nearX + (int) Math.round(Math.cos(turn) * far), y = nearY + (int) Math.round(Math.sin(turn) * far);
+            if (open(run.mapId, x, y) && !mobOn(m, run.mapId, x, y) && maps.clear(run.mapId, x, y, nearX, nearY)) {
+                m.x = m.goalX = m.homeX = x;
+                m.y = m.goalY = m.homeY = y;
+                break;
+            }
+        }
+        mobs.put(m.id, m);
+        publish(m);
+    }
+
+    private void dropMob(MobInst m) {
+        m.alive = false;
+        mobs.remove(m.id);
+        mobsNow.remove(m.id);
+    }
+
+    private void clearMobs(Run run, boolean bosses) {
+        mobs.values().stream().filter(m -> m.type.mapId() == run.mapId && m.alive && (bosses || m.type.tier() < 2)).toList().forEach(this::dropMob);
+    }
+
+    private void closeRun(Run run) {
+        mobs.values().stream().filter(m -> m.type.mapId() == run.mapId).toList().forEach(this::dropMob);
+        for (Session s : new ArrayList<>(sessions.values())) {      // nobody stays behind on a map that is gone
+            if (s.heroId != 0 && s.mapId == run.mapId) {
+                Member me = memberOf(s.heroId);
+                if (me != null) {
+                    goBack(s, me);
+                } else {
+                    arrive(s, 1, maps.spawn(1));
+                }
+            }
+        }
+        runs.remove(run.mapId);
+    }
+
+    /** The experience of a kill goes to every hero of the run: many times the usual, shared, a little more for a group. */
+    private void arenaKill(MobInst m) {
+        Run run = runs.get(m.type.mapId());
+        if (run == null) {
+            return;
+        }
+        run.kills++;
+        if (m.type.tier() == 2 && m.prey != null) {
+            m.prey.bossDown = true;
+        }
+        HeroStore.MobType kind = kinds.get(m.type.id());
+        List<Member> here = run.members.stream().filter(me -> heroById(me.heroId) != null).toList();
+        for (Member me : here) {
+            long exp = arena.exp(kind, me.level, here.size());
+            me.exp += exp;
+            store.addExp(me.heroId, exp).whenCompleteAsync((progress, error) -> sendProgress(me.heroId, progress, error, exp), loop);
+        }
+        if (m.type.tier() == 2) {
+            tellRun(run);
+        }
+    }
+
+    private void tellRun(Run run) {
+        run.members.stream().map(me -> heroById(me.heroId)).filter(java.util.Objects::nonNull).toList().forEach(this::tellArena);
+    }
+
+    /** A lobby opened, changed or closed: everyone who could join hears of it. */
+    private void tellLobby(int tier) {
+        sessions.values().stream().filter(s -> s.heroId != 0 && s.level > 0 && Arena.tier(s.level) == tier).toList().forEach(this::tellArena);
+    }
+
+    /** How the arena stands for this hero: his run, or the open lobby of his level, or nothing. */
+    private void tellArena(Session s) {
+        Run mine = runOf(s.heroId), run = mine != null ? mine : lobby(Arena.tier(s.level));
+        Member me = memberOf(s.heroId);
+        if (run == null) {
+            s.connection.send(Protocol.arenaState(Arena.NONE, Arena.tier(s.level), 0, 0, 0, arena.waves, arena.times(1), 0, 255, 255, 255, 0, 0, 0, 0));
+            return;
+        }
+        int[] faces = {255, 255, 255};
+        for (int i = 0; i < run.members.size() && i < faces.length; i++) {
+            faces[i] = run.members.get(i).heroClass;
+        }
+        int seconds = (int) Math.max(0, (run.until - System.currentTimeMillis() + 999) / 1000);
+        int left = run.phase == Arena.BOSS ? (int) run.members.stream().filter(m -> !m.bossDown).count() : 0;
+        s.connection.send(Protocol.arenaState(run.phase, run.tier, mine != null ? 1 : 0, seconds, run.wave, arena.waves, arena.times(run.members.size()), run.members.size(),
+                faces[0], faces[1], faces[2], run.kills, left, me == null || me.level == 0 ? 0 : Math.max(0, s.level - me.level), me == null ? 0 : me.exp));
     }
 
     // ---- for the admin API ----

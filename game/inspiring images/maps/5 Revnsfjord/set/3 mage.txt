@@ -1,0 +1,108 @@
+MAGE: FROST SET  (grade 4, RAVNSFJORD, levels 300 to 400)
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: game/inspiring images/mage/mage set g1.jpeg
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a slim young woman with long wavy blonde hair and blue eyes. Same
+body, face and hair. Replace all the clothes with the new Frost set. Always keep: a thin circlet instead of a
+helmet, hair free, a short cape, a long skirt open at the front over dark leggings.
+
+The set:
+- Circlet: Thin silver circlet with two small raven wings at the sides and an ice blue stone.
+- Armor (with cape): Rune caster's top in light grey wool with a silver collar and a big white fur shoulder
+wrap; short cape of black raven feathers.
+- Gloves: Grey wool gloves without fingers, silver bracelets with runes.
+- Pants (with belt and long skirt): Leather belt with small rune stones, long light grey wool skirt open at
+the front with a knotwork border, dark leggings.
+- Boots: Fur boots with silver bands.
+
+Clothes stay close to the body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather. Glow: very light ice
+blue, only in the runes, only in a few small places. Pattern: runes, ravens and knotwork. Background: plain
+flat green, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic).
+Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire are solid painted
+shapes, not transparent. All views show exactly the SAME object: same size, same colours, same details. No
+text except the view names. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 2: HELM, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 3 rows and 3 columns, with much space between the items. No person, no
+body, no skin: only the empty clothes, exactly as in the attached Frost picture.
+
+Row 1: Circlet: Thin silver circlet with two small raven wings at the sides and an ice blue stone. Views:
+front, side, back.
+
+Row 2: Armor (with cape): Rune caster's top in light grey wool with a silver collar and a big white fur
+shoulder wrap; short cape of black raven feathers. Views: front, side, back. It ends at the waist, without
+belt and skirt.
+
+Row 3: Gloves: Grey wool gloves without fingers, silver bracelets with runes. Views: back of the hand, side,
+palm. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather. Glow: very light ice
+blue, only in the runes, only in a few small places. Pattern: runes, ravens and knotwork. Background: plain
+flat green, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic).
+Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire are solid painted
+shapes, not transparent. All views show exactly the SAME object: same size, same colours, same details. No
+text except the view names. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 2 rows and 3 columns, with much space between the items. No person, no
+body, no skin: only the empty clothes, exactly as in the attached Frost picture.
+
+Row 1: Pants (with belt and long skirt): Leather belt with small rune stones, long light grey wool skirt open
+at the front with a knotwork border, dark leggings. Views: front, side, back. They end below the knee, without
+boots.
+
+Row 2: Boots: Fur boots with silver bands. Views: front, side, back. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather. Glow: very light ice
+blue, only in the runes, only in a few small places. Pattern: runes, ravens and knotwork. Background: plain
+flat green, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic).
+Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire are solid painted
+shapes, not transparent. All views show exactly the SAME object: same size, same colours, same details. No
+text except the view names. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 4: STAFF AND SMALL SHIELD
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/mage/weapon g1.jpeg (for size and grip)
+        blender/mage/shield-water/sheet.png (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 2 rows and 3 columns, with much space between the items. No person, no
+hands. Each item is complete and not cut off.
+
+Row 1: Frost Staff: twisted iron staff, on top an open iron basket shape that holds one big ice crystal, small
+rune plates hanging below. One-handed staff with a straight thin shaft and one big clear shape on top. Views:
+front, side, back.
+
+Row 2: Frost Rune Stone: small flat shield cut from grey stone with a silver rim and one big glowing rune.
+Worn on the left forearm, smaller than the Warrior's shield. Views: front, side, back with two leather arm
+straps.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather. Glow: very light ice
+blue, only in the runes, only in a few small places. Pattern: runes, ravens and knotwork. Background: plain
+flat green, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic).
+Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire are solid painted
+shapes, not transparent. All views show exactly the SAME object: same size, same colours, same details. No
+text except the view names. No modern or automatic guns. An original design, not copied from any game.

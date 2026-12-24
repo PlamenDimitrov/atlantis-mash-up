@@ -1,0 +1,379 @@
+{
+ "spawn": [
+  24,
+  24
+ ],
+ "gate": [
+  14,
+  28
+ ],
+ "exit": [
+  213,
+  213
+ ],
+ "camp": [
+  28,
+  28
+ ],
+ "areas": [
+  {
+   "area": "Triumphal Way",
+   "x": 78,
+   "y": 26
+  },
+  {
+   "area": "Triumphal Way",
+   "x": 26,
+   "y": 77
+  },
+  {
+   "area": "Triumphal Way",
+   "x": 75,
+   "y": 74
+  },
+  {
+   "area": "Triumphal Way",
+   "x": 123,
+   "y": 28
+  },
+  {
+   "area": "Beast Market",
+   "x": 28,
+   "y": 124
+  },
+  {
+   "area": "Beast Market",
+   "x": 75,
+   "y": 122
+  },
+  {
+   "area": "Beast Market",
+   "x": 27,
+   "y": 170
+  },
+  {
+   "area": "Ember Baths",
+   "x": 74,
+   "y": 168
+  },
+  {
+   "area": "Ember Baths",
+   "x": 28,
+   "y": 222
+  },
+  {
+   "area": "Ember Baths",
+   "x": 77,
+   "y": 222
+  },
+  {
+   "area": "Cinder Forum",
+   "x": 123,
+   "y": 216
+  },
+  {
+   "area": "Cinder Forum",
+   "x": 122,
+   "y": 164
+  },
+  {
+   "area": "Cinder Forum",
+   "x": 122,
+   "y": 112
+  },
+  {
+   "area": "Forges of Vulcan",
+   "x": 171,
+   "y": 117
+  },
+  {
+   "area": "Forges of Vulcan",
+   "x": 169,
+   "y": 71
+  },
+  {
+   "area": "Forges of Vulcan",
+   "x": 172,
+   "y": 26
+  },
+  {
+   "area": "Forges of Vulcan",
+   "x": 226,
+   "y": 50
+  },
+  {
+   "area": "The Great Arena",
+   "x": 227,
+   "y": 112
+  },
+  {
+   "area": "The Great Arena",
+   "x": 240,
+   "y": 168
+  },
+  {
+   "area": "The Great Arena",
+   "x": 168,
+   "y": 240
+  },
+  {
+   "area": "The Great Arena",
+   "x": 204,
+   "y": 204
+  }
+ ],
+ "places": [
+  {
+   "mob": "pit_champion",
+   "id": 90,
+   "name": "Pit Champion",
+   "level": 215,
+   "tier": 1,
+   "x": 78,
+   "y": 26,
+   "radius": 1,
+   "count": 1,
+   "way": 55
+  },
+  {
+   "mob": "cinder_imp",
+   "id": 84,
+   "name": "Cinder Imp",
+   "level": 220,
+   "tier": 0,
+   "x": 26,
+   "y": 77,
+   "radius": 4,
+   "count": 7,
+   "way": 54
+  },
+  {
+   "mob": "ash_legionary",
+   "id": 85,
+   "name": "Ash Legionary",
+   "level": 230,
+   "tier": 0,
+   "x": 75,
+   "y": 74,
+   "radius": 4,
+   "count": 7,
+   "way": 93
+  },
+  {
+   "mob": "ash_centurion",
+   "id": 91,
+   "name": "Ash Centurion",
+   "level": 230,
+   "tier": 1,
+   "x": 123,
+   "y": 28,
+   "radius": 1,
+   "count": 1,
+   "way": 101
+  },
+  {
+   "mob": "beastmaster",
+   "id": 98,
+   "name": "The Beastmaster",
+   "level": 230,
+   "tier": 2,
+   "x": 28,
+   "y": 124,
+   "radius": 1,
+   "count": 1,
+   "way": 102
+  },
+  {
+   "mob": "ember_hound",
+   "id": 86,
+   "name": "Ember Hound",
+   "level": 245,
+   "tier": 0,
+   "x": 75,
+   "y": 122,
+   "radius": 4,
+   "count": 7,
+   "way": 132
+  },
+  {
+   "mob": "magma_bull",
+   "id": 92,
+   "name": "Magma Bull",
+   "level": 245,
+   "tier": 1,
+   "x": 27,
+   "y": 170,
+   "radius": 1,
+   "count": 1,
+   "way": 147
+  },
+  {
+   "mob": "lava_slinger",
+   "id": 87,
+   "name": "Lava Slinger",
+   "level": 255,
+   "tier": 0,
+   "x": 74,
+   "y": 168,
+   "radius": 4,
+   "count": 7,
+   "way": 170
+  },
+  {
+   "mob": "vestal_of_embers",
+   "id": 93,
+   "name": "Vestal of Embers",
+   "level": 255,
+   "tier": 1,
+   "x": 28,
+   "y": 222,
+   "radius": 1,
+   "count": 1,
+   "way": 200
+  },
+  {
+   "mob": "salamander_queen",
+   "id": 99,
+   "name": "Salamander Queen",
+   "level": 260,
+   "tier": 2,
+   "x": 77,
+   "y": 222,
+   "radius": 1,
+   "count": 1,
+   "way": 225
+  },
+  {
+   "mob": "arena_netter",
+   "id": 88,
+   "name": "Arena Netter",
+   "level": 265,
+   "tier": 0,
+   "x": 123,
+   "y": 216,
+   "radius": 4,
+   "count": 7,
+   "way": 259
+  },
+  {
+   "mob": "chariot_breaker",
+   "id": 94,
+   "name": "Chariot Breaker",
+   "level": 265,
+   "tier": 1,
+   "x": 122,
+   "y": 164,
+   "radius": 1,
+   "count": 1,
+   "way": 304
+  },
+  {
+   "mob": "forge_golem",
+   "id": 95,
+   "name": "Forge Golem",
+   "level": 275,
+   "tier": 1,
+   "x": 122,
+   "y": 112,
+   "radius": 1,
+   "count": 1,
+   "way": 356
+  },
+  {
+   "mob": "hellfire_crusader",
+   "id": 89,
+   "name": "Hellfire Crusader",
+   "level": 280,
+   "tier": 0,
+   "x": 171,
+   "y": 117,
+   "radius": 7,
+   "count": 10,
+   "way": 391
+  },
+  {
+   "mob": "hellfire_crusader",
+   "id": 89,
+   "name": "Hellfire Crusader",
+   "level": 280,
+   "tier": 0,
+   "x": 169,
+   "y": 71,
+   "radius": 7,
+   "count": 10,
+   "way": 425
+  },
+  {
+   "mob": "forge_master_ignis",
+   "id": 100,
+   "name": "Forge Master Ignis",
+   "level": 280,
+   "tier": 2,
+   "x": 172,
+   "y": 26,
+   "radius": 1,
+   "count": 1,
+   "way": 471
+  },
+  {
+   "mob": "hellfire_crusader",
+   "id": 89,
+   "name": "Hellfire Crusader",
+   "level": 280,
+   "tier": 0,
+   "x": 226,
+   "y": 50,
+   "radius": 7,
+   "count": 10,
+   "way": 483
+  },
+  {
+   "mob": "ash_lion",
+   "id": 96,
+   "name": "Ash Lion",
+   "level": 285,
+   "tier": 1,
+   "x": 227,
+   "y": 112,
+   "radius": 1,
+   "count": 1,
+   "way": 505
+  },
+  {
+   "mob": "praetorian_of_cinders",
+   "id": 97,
+   "name": "Praetorian of Cinders",
+   "level": 295,
+   "tier": 1,
+   "x": 240,
+   "y": 168,
+   "radius": 1,
+   "count": 1,
+   "way": 566
+  },
+  {
+   "mob": "praetorian_of_cinders",
+   "id": 97,
+   "name": "Praetorian of Cinders",
+   "level": 295,
+   "tier": 1,
+   "x": 168,
+   "y": 240,
+   "radius": 1,
+   "count": 1,
+   "way": 664
+  },
+  {
+   "mob": "gladiator_of_ash",
+   "id": 101,
+   "name": "Gladiator of Ash",
+   "level": 300,
+   "tier": 2,
+   "x": 204,
+   "y": 204,
+   "radius": 1,
+   "count": 1,
+   "way": 613
+  }
+ ]
+}

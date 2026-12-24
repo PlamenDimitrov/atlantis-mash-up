@@ -1,0 +1,127 @@
+MAGE: DEEP WATER SET, "The Tide Caller"  (grade 6, PORT MERCY, levels 500 to 600)
+
+THE IDEA
+The drowned crew waits for a tide that never comes. The Mage is the one who can call it. She wears the moon
+that pulls the sea, carries time as sea water in an hourglass and moves like a breaking wave.
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+Save them in this folder as: mage 1 set, mage 2 top, mage 3 legs, mage 4 weapons.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: game/inspiring images/mage/mage set g1.jpeg
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a slim young woman with long wavy blonde hair and blue eyes. Same
+body, face and hair. Replace all the clothes with the new Deep Water set called "The Tide Caller". Always
+keep: no closed helmet, hair free, a short cape, a long skirt open at the front over dark leggings.
+
+The set:
+- Headpiece: Thin brass band on the brow with a large pale moon disc behind the head, tilted back a little so
+it can be seen from above, a curling navy wave crest wrapped round the lower half of the moon, three coral
+pink pearls on the band; hair free.
+- Armor (with cape): Dark navy silk top with a high collar shaped like an open clam shell, brass outside and
+coral pink inside; left shoulder is a big spiral nautilus shell, the right one plain navy silk; short cape
+shaped like a curling wave with a coral pink foam edge.
+- Gloves: Navy fingerless gloves with strings of small pearls and a little brass tide compass on the left
+wrist.
+- Pants (with belt and long skirt): Rope sash with a big sailor's knot and a small brass hourglass hanging
+from it, full of teal sea water; long dark navy skirt open at the front, its hem cut like a breaking wave,
+coral pink lining.
+- Boots: Navy ankle boots with a brass shell buckle and a coral pink heel.
+
+The headgear is the most important shape: it must be easy to recognise from above. Clothes stay close to the
+body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, very little,
+only in a few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Old, worn and overgrown
+with coral and barnacles, but still big clean readable shapes. Background: plain light grey, one colour, no
+floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes that read
+well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not transparent.
+All views show exactly the SAME object: same size, same colours, same details. The only text is FRONT, SIDE,
+BACK: no item labels, no pointer lines, no guide lines, no frame. No modern or automatic guns. An original
+design, not copied from any game.
+
+==============================================================================
+PICTURE 2: HEADGEAR, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 3 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Deep Water picture.
+
+Row 1: Headpiece: Thin brass band on the brow with a large pale moon disc behind the head, tilted back a
+little so it can be seen from above, a curling navy wave crest wrapped round the lower half of the moon, three
+coral pink pearls on the band; hair free. Views: front, side, back. Without hair or head.
+
+Row 2: Armor (with cape): Dark navy silk top with a high collar shaped like an open clam shell, brass outside
+and coral pink inside; left shoulder is a big spiral nautilus shell, the right one plain navy silk; short cape
+shaped like a curling wave with a coral pink foam edge. Views: front, side, back. It ends at the waist,
+without belt and skirt.
+
+Row 3: Gloves: Navy fingerless gloves with strings of small pearls and a little brass tide compass on the left
+wrist. Views: back of the hand, side, palm. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, very little,
+only in a few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Old, worn and overgrown
+with coral and barnacles, but still big clean readable shapes. Background: plain light grey, one colour, no
+floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes that read
+well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not transparent.
+All views show exactly the SAME object: same size, same colours, same details. No text except the view names
+and item names. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Deep Water picture.
+
+Row 1: Pants (with belt and long skirt): Rope sash with a big sailor's knot and a small brass hourglass
+hanging from it, full of teal sea water; long dark navy skirt open at the front, its hem cut like a breaking
+wave, coral pink lining. Views: front, side, back. They end below the knee, without boots.
+
+Row 2: Boots: Navy ankle boots with a brass shell buckle and a coral pink heel. Views: front, side, back. One
+pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, very little,
+only in a few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Old, worn and overgrown
+with coral and barnacles, but still big clean readable shapes. Background: plain light grey, one colour, no
+floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes that read
+well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not transparent.
+All views show exactly the SAME object: same size, same colours, same details. No text except the view names
+and item names. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 4: STAFF AND SMALL SHIELD
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/mage/weapon g1.jpeg (for size and grip)
+        blender/mage/shield-water/sheet.png (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no hands. Each item is complete and not cut off.
+
+Row 1: Deep Water Moon Tide Staff: staff of dark twisted driftwood, on top a brass crescent moon holding a
+round teal pearl, a navy wave curling up around the moon. One-handed staff with a straight thin shaft and one
+big clear shape on top. Views: front, side, back.
+
+Row 2: Deep Water Nautilus: small round shield shaped like a cut-open nautilus shell showing its spiral
+chambers in coral pink, brass rim, a teal glow in the centre of the spiral. Worn on the left forearm, smaller
+than the Warrior's shield. Views: front, side, back with two leather arm straps.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, very little,
+only in a few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Old, worn and overgrown
+with coral and barnacles, but still big clean readable shapes. Background: plain light grey, one colour, no
+floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes that read
+well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not transparent.
+All views show exactly the SAME object: same size, same colours, same details. No text except the view names
+and item names. No modern or automatic guns. An original design, not copied from any game.

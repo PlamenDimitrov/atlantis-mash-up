@@ -1,0 +1,41 @@
+14. LEATHER STARTER SET (grade 0), "THE ROOFTOP STARGAZER": MAGE, PICTURE 2 TOP
+
+Attach:  game/inspiring images/maps/set0grade/mage/mage 1 set.jpg
+             (your finished picture 1: design and colours)
+Save as: mage 2 top.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 3 rows and 3 columns with
+much space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as
+the hero wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE
+view the front of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: WILLOW CIRCLET. A thin crown of braided willow twigs and one brown leather cord round the head,
+with a five-pointed star folded from light wood strips standing above the brow, as tall as three
+fingers. Easy to see from above. The hair falls freely under it. Views: front, side, back. Without hair
+or head.
+
+Row 2: STARGAZER'S BODICE. A dark brown leather bodice, laced at the sides, over a cream linen blouse
+with a closed neckline and short puffed sleeves that end above the elbow. Only on the left shoulder a
+short round leather shoulder cape with three big stitched stars, ending above the elbow. The belly is
+covered. On the back one row of thick cream laces. It ends at the waist, without belt and skirt. The
+neck, the arm holes and the lower edge are open, so we see the empty inside. Views: front, side, back.
+
+Row 3: LEATHER ARM WRAPS, one pair. Long fingerless gloves of soft brown leather, laced on the outside
+up to below the elbow, three knotted cords with small wooden beads on the right wrist. Views: back of
+the hand (both), side (one), palm (both).
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the first attached picture:
+clean shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no
+flat low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark
+chestnut), cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and
+rivets. Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat
+and good looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

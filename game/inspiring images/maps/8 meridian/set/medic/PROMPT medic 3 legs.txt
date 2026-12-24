@@ -1,0 +1,39 @@
+8. MAP 8, MERIDIAN, Clockwork set: MEDIC, LEGS
+
+Attach:  game/inspiring images/maps/8 meridian/set/medic/medic 1 set.jpg  (design and colours)
+Save as: medic 3 legs.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as the hero
+wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE view the front
+of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: PANTS (WITH BELT AND SHORT SKIRT). A wide white belt with gold studs and a round gold buckle, and a
+second white belt hanging crosswise below it. On her right hip two small bottles glowing warm white gold; on
+her left hip a small gold hourglass, one more glowing bottle and a flat white pouch further back. The skirt
+is five separate midnight blue panels to the middle of the thigh: a pointed one in front, a pointed one at
+the back and the others at the sides. The gold edge of each panel is cut like big gear teeth. Trousers:
+midnight blue, close to the leg, one thin seam. They end just below the knee, without boots and without knee
+plates. The waist is an open ring, so we see the empty inside. Views: front, side, back.
+
+Row 2: BOOTS, one pair of tall smooth white porcelain boots up to the knee. Gold edge at the top, a round
+white knee plate framed by half a gold gear, one small gold gear on the outer side below the knee, a gold
+ring at the ankle, one strap with a small buckle over the foot, a flat gold sole. The boots stand upright
+and flat. Views: front (both boots), side (one boot), back (both boots).
+
+Important: no upper body, no halo, no long skirt, no high heels.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.

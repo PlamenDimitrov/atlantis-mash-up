@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class WalkMaps {
 
-    public static final int SAFE = 1, BLOCKED = 4;
+    public static final int SAFE = 1, BLOCKED = 4, TUNNEL = 32;   // in a tunnel a hero only walks
     public static final int RUNNING = 0, WALKING = 1, SWIMMING = 2;   // the "gait" of Move, State and Actor
 
     private record Rules(byte[] tiles, int spawnX, int spawnY, boolean underwater) {}
@@ -31,8 +31,13 @@ public class WalkMaps {
     WalkMaps(@Value("${game.maps-dir:../../game/maps}") String dir) {
         load(1, dir, "landcity", 209, 54, false);   // Land City (south-east corner): next to the welcome fountain
         load(2, dir, "watercity1", 43, 46, true);    // WaterCity1: the fountain square of Poseidonia
-        load(3, dir, "dungeon", 151, 196, false);    // The Under-Labyrinth: the Dungeon Camp (build_under_labyrinth.py)
+        load(3, dir, "dungeon", 233, 225, false);    // The Under-Labyrinth: the Dungeon Camp (build_under_labyrinth.py)
         load(4, dir, "watercity2", 20, 17, true);    // WaterCity2: the warp from Poseidonia
+        load(5, dir, "cinderforum", 24, 24, false);  // Cinder Forum: the temple court (plan_cinderforum.py)
+        load(6, dir, "ravnsfjord", 220, 31, false);  // Ravnsfjord: the harbour camp (build_ravnsfjord.py)
+        load(7, dir, "hinokawa", 32, 26, false);     // Hinokawa: the shrine court (build_hinokawa.py)
+        load(8, dir, "meridian", 224, 230, false);   // Meridian: the station (build_meridian.py)
+        load(Arena.FIRST_MAP, dir, "skyarena", 128, 176, false);     // the arena in the sky, for every run (build_sky_arena.py)
     }
 
     private void load(int mapId, String dir, String folder, int spawnX, int spawnY, boolean underwater) {
@@ -49,12 +54,17 @@ public class WalkMaps {
         }
     }
 
+    /** All runs of the arena stand on the same ground. */
+    private Rules rules(int mapId) {
+        return byMap.get(Arena.isRun(mapId) ? Arena.FIRST_MAP : mapId);
+    }
+
     private int at(Rules rules, int x, int y) {
         return x < 0 || y < 0 || x > 255 || y > 255 ? BLOCKED : rules.tiles[y * 256 + x];
     }
 
     boolean walkable(int mapId, int x, int y) {
-        Rules rules = byMap.get(mapId);
+        Rules rules = rules(mapId);
         return rules == null || (at(rules, x, y) & BLOCKED) == 0;
     }
 
@@ -80,28 +90,28 @@ public class WalkMaps {
     }
 
     boolean safe(int mapId, int x, int y) {
-        Rules rules = byMap.get(mapId);
+        Rules rules = rules(mapId);
         return rules != null && (at(rules, x, y) & SAFE) != 0;
     }
 
     /** The gait a hero has on this tile. chosen is what the player asked for; it counts only where there are no zone rules. */
     int gait(int mapId, int x, int y, int chosen) {
-        Rules rules = byMap.get(mapId);
+        Rules rules = rules(mapId);
         if (rules == null || !rules.underwater) {
-            return chosen;
+            return rules != null && (at(rules, x, y) & TUNNEL) != 0 ? WALKING : chosen;
         }
         return safe(mapId, x, y) ? WALKING : SWIMMING;
     }
 
     /** The raw 256 x 256 tiles of a map, for the admin map page; null when the map has no walk map. */
     public byte[] tiles(int mapId) {
-        Rules rules = byMap.get(mapId);
+        Rules rules = rules(mapId);
         return rules == null ? null : rules.tiles;
     }
 
     /** Where a hero stands when its saved tile is not walkable (a hero saved before this map had a walk map). */
     int[] spawn(int mapId) {
-        Rules rules = byMap.get(mapId);
+        Rules rules = rules(mapId);
         return rules == null ? null : new int[] {rules.spawnX, rules.spawnY};
     }
 }

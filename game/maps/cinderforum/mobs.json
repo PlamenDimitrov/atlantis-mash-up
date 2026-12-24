@@ -1,0 +1,960 @@
+[
+ {
+  "id": 84,
+  "code": "cinder_imp",
+  "name": "Cinder Imp",
+  "region": "Triumphal Way",
+  "level": 220,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "RockPound",
+  "tall": 140,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 26,
+    "y": 77,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Hot Hammer",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 25,
+    "width": 90,
+    "cast_tiles": 2,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BURN",
+    "effect_ms": 4000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 85,
+  "code": "ash_legionary",
+  "name": "Ash Legionary",
+  "region": "Triumphal Way",
+  "level": 230,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "Sword",
+  "tall": 206,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 75,
+    "y": 74,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Shield Wall",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 25,
+    "width": 90,
+    "cast_tiles": 2,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 110,
+    "effect": "STUN",
+    "effect_ms": 800,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 86,
+  "code": "ember_hound",
+  "name": "Ember Hound",
+  "region": "Beast Market",
+  "level": 245,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "FireBite",
+  "tall": 105,
+  "rig": "quadruped",
+  "spots": [
+   {
+    "x": 75,
+    "y": 122,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Ember Bite",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 25,
+    "width": 90,
+    "cast_tiles": 2,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BURN",
+    "effect_ms": 4000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 87,
+  "code": "lava_slinger",
+  "name": "Lava Slinger",
+  "region": "Ember Baths",
+  "level": 255,
+  "tier": 0,
+  "attack_range": 5,
+  "strike": "LavaBoulder",
+  "tall": 180,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 74,
+    "y": 168,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Burning Stone",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 18,
+    "width": 0,
+    "cast_tiles": 5,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BURN",
+    "effect_ms": 4000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 88,
+  "code": "arena_netter",
+  "name": "Arena Netter",
+  "region": "Cinder Forum",
+  "level": 265,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "Spear",
+  "tall": 221,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 123,
+    "y": 216,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Net of Hot Chain",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 50,
+    "width": 12,
+    "cast_tiles": 4,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 110,
+    "effect": "ROOT",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 89,
+  "code": "hellfire_crusader",
+  "name": "Hellfire Crusader",
+  "region": "Forges of Vulcan",
+  "level": 280,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "Sword",
+  "tall": 219,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 171,
+    "y": 117,
+    "radius": 7,
+    "count": 10
+   },
+   {
+    "x": 169,
+    "y": 71,
+    "radius": 7,
+    "count": 10
+   },
+   {
+    "x": 226,
+    "y": 50,
+    "radius": 7,
+    "count": 10
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Burning Judgement",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 25,
+    "width": 180,
+    "cast_tiles": 2,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BURN",
+    "effect_ms": 4000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 90,
+  "code": "pit_champion",
+  "name": "Pit Champion",
+  "region": "Triumphal Way",
+  "level": 215,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Sword",
+  "tall": 269,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 78,
+    "y": 26,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Twin Cut",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Champion's Leap",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 91,
+  "code": "ash_centurion",
+  "name": "Ash Centurion",
+  "region": "Triumphal Way",
+  "level": 230,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "ClubPound",
+  "tall": 258,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 123,
+    "y": 28,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Vine Staff",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Order to Halt",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "ROOT",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 92,
+  "code": "magma_bull",
+  "name": "Magma Bull",
+  "region": "Beast Market",
+  "level": 245,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "RockPound",
+  "tall": 187,
+  "rig": "quadruped",
+  "spots": [
+   {
+    "x": 27,
+    "y": 170,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Bull Charge",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 120,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Molten Hooves",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 28,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 93,
+  "code": "vestal_of_embers",
+  "name": "Vestal of Embers",
+  "region": "Ember Baths",
+  "level": 255,
+  "tier": 1,
+  "attack_range": 5,
+  "strike": "Shock",
+  "tall": 230,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 28,
+    "y": 222,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Living Fire",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 28,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Blinding Ash",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 94,
+  "code": "chariot_breaker",
+  "name": "Chariot Breaker",
+  "region": "Cinder Forum",
+  "level": 265,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "ClubPound",
+  "tall": 280,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 122,
+    "y": 164,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Spiked Wheel",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 180,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Wheel Slam",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 95,
+  "code": "forge_golem",
+  "name": "Forge Golem",
+  "region": "Cinder Forum",
+  "level": 275,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "RockPound",
+  "tall": 273,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 122,
+    "y": 112,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Open Furnace",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 28,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Falling Bricks",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 30,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 96,
+  "code": "ash_lion",
+  "name": "Ash Lion",
+  "region": "The Great Arena",
+  "level": 285,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Claws",
+  "tall": 181,
+  "rig": "quadruped",
+  "spots": [
+   {
+    "x": 227,
+    "y": 112,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Raking Claws",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Smoke Mane",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 97,
+  "code": "praetorian_of_cinders",
+  "name": "Praetorian of Cinders",
+  "region": "The Great Arena",
+  "level": 295,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Spear",
+  "tall": 309,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 240,
+    "y": 168,
+    "radius": 1,
+    "count": 1
+   },
+   {
+    "x": 168,
+    "y": 240,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Golden Spear",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Emperor's Guard",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 30,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 98,
+  "code": "beastmaster",
+  "name": "The Beastmaster",
+  "region": "Beast Market",
+  "level": 230,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "Claws",
+  "tall": 300,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 28,
+    "y": 124,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Long Whip",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 70,
+    "width": 18,
+    "cast_tiles": 6,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Wolf Trap",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 150,
+    "effect": "ROOT",
+    "effect_ms": 2000,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "place": 3,
+    "name": "Call of the Pack",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 50,
+    "width": 0,
+    "cast_tiles": 4,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 220,
+    "effect": "SUNDER",
+    "effect_ms": 8000,
+    "effect_value": 40,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 99,
+  "code": "salamander_queen",
+  "name": "Salamander Queen",
+  "region": "Ember Baths",
+  "level": 260,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "FireBreath",
+  "tall": 147,
+  "rig": "own",
+  "spots": [
+   {
+    "x": 77,
+    "y": 222,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Molten Breath",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 40,
+    "width": 90,
+    "cast_tiles": 4,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Tail Lash",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 35,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 150,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "place": 3,
+    "name": "Nest of Fire",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 40,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 220,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 100,
+  "code": "forge_master_ignis",
+  "name": "Forge Master Ignis",
+  "region": "Forges of Vulcan",
+  "level": 280,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "RockPound",
+  "tall": 346,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 172,
+    "y": 26,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Anvil Stroke",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 130,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Flail of Sparks",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 40,
+    "width": 180,
+    "cast_tiles": 4,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 170,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "place": 3,
+    "name": "The Forge Bursts",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 50,
+    "width": 0,
+    "cast_tiles": 4,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 220,
+    "effect": "SUNDER",
+    "effect_ms": 8000,
+    "effect_value": 40,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 101,
+  "code": "gladiator_of_ash",
+  "name": "Gladiator of Ash",
+  "region": "The Great Arena",
+  "level": 300,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "Sword",
+  "tall": 432,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 204,
+    "y": 204,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Great Sword",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 70,
+    "width": 18,
+    "cast_tiles": 6,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Burst of Embers",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 35,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 170,
+    "effect": "BURN",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "place": 3,
+    "name": "Hour of the Eruption",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 40,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 200,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 50
+   }
+  ]
+ }
+]

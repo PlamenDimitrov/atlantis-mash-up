@@ -1,6 +1,6 @@
 # Bosses: slow enough to fight over
 
-**Status: plan, 2026-12-23. Nothing here is built.** The plan and the numbers are the user's.
+**Status: plan, 2026-12-23. The 40 seconds are not built; boss spells are (see "Spells and debuffs" in `../mobs/README.md`).** The plan and the numbers are the user's.
 
 ## The plan
 

@@ -1,0 +1,960 @@
+[
+ {
+  "id": 102,
+  "code": "ice_wolf",
+  "name": "Ice Wolf",
+  "region": "Whitefang Woods",
+  "level": 310,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "Bite",
+  "tall": 110,
+  "rig": "quadruped",
+  "spots": [
+   {
+    "x": 177,
+    "y": 22,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Icicle Fangs",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 25,
+    "width": 90,
+    "cast_tiles": 2,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BLEED",
+    "effect_ms": 4000,
+    "effect_value": 20,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 103,
+  "code": "fjord_reaver",
+  "name": "Fjord Reaver",
+  "region": "Reaver Strand",
+  "level": 320,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "Axe",
+  "tall": 207,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 82,
+    "y": 21,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Twin Axes",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 1,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "BLEED",
+    "effect_ms": 4000,
+    "effect_value": 20,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 104,
+  "code": "frozen_oarsman",
+  "name": "Frozen Oarsman",
+  "region": "The Frozen Fleet",
+  "level": 335,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "ClubPound",
+  "tall": 200,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 26,
+    "y": 74,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Broken Oar",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 50,
+    "width": 12,
+    "cast_tiles": 4,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 105,
+  "code": "raven_shaman",
+  "name": "Raven Shaman",
+  "region": "Runestone Heights",
+  "level": 350,
+  "tier": 0,
+  "attack_range": 5,
+  "strike": "Shock",
+  "tall": 218,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 77,
+    "y": 120,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Raven's Curse",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 18,
+    "width": 0,
+    "cast_tiles": 5,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 106,
+  "code": "shield_maiden",
+  "name": "Shield Maiden",
+  "region": "Runestone Heights",
+  "level": 365,
+  "tier": 0,
+  "attack_range": 1,
+  "strike": "Spear",
+  "tall": 208,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 228,
+    "y": 108,
+    "radius": 4,
+    "count": 7
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Shield Bash",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 25,
+    "width": 90,
+    "cast_tiles": 2,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 110,
+    "effect": "STUN",
+    "effect_ms": 800,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 107,
+  "code": "frost_troll",
+  "name": "Frost Troll",
+  "region": "Troll Wastes",
+  "level": 380,
+  "tier": 0,
+  "attack_range": 2,
+  "strike": "ClubPound",
+  "tall": 239,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 227,
+    "y": 162,
+    "radius": 7,
+    "count": 10
+   },
+   {
+    "x": 227,
+    "y": 217,
+    "radius": 7,
+    "count": 10
+   },
+   {
+    "x": 125,
+    "y": 165,
+    "radius": 7,
+    "count": 10
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Ice Club",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 1,
+    "warn_ms": 800,
+    "cooldown_ms": 10000,
+    "damage": 130,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 25,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 108,
+  "code": "alpha_direwolf",
+  "name": "Alpha Direwolf",
+  "region": "Whitefang Woods",
+  "level": 315,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Bite",
+  "tall": 152,
+  "rig": "quadruped",
+  "spots": [
+   {
+    "x": 130,
+    "y": 31,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Throat Bite",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Moon Howl",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 109,
+  "code": "berserker_bjorn",
+  "name": "Berserker Bjorn",
+  "region": "Reaver Strand",
+  "level": 330,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Axe",
+  "tall": 266,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 28,
+    "y": 25,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Bear Rage",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Splitting Axe",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 160,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 30,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 110,
+  "code": "rune_carver",
+  "name": "Rune Carver",
+  "region": "Runestone Heights",
+  "level": 345,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "ClubPound",
+  "tall": 237,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 29,
+    "y": 122,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Hammer Rune",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 160,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Binding Rune",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "ROOT",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 111,
+  "code": "draugr_captain",
+  "name": "Draugr Captain",
+  "region": "Runestone Heights",
+  "level": 360,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Sword",
+  "tall": 274,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 123,
+    "y": 112,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Rusted Blade",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Grave Cold",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "SLOW",
+    "effect_ms": 3000,
+    "effect_value": 35,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 112,
+  "code": "raven_mother",
+  "name": "Raven Mother",
+  "region": "Runestone Heights",
+  "level": 370,
+  "tier": 1,
+  "attack_range": 5,
+  "strike": "Spines",
+  "tall": 265,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 193,
+    "y": 70,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Feather Storm",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Wings of Night",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 22,
+    "width": 0,
+    "cast_tiles": 6,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 113,
+  "code": "ice_bear",
+  "name": "Ice Bear",
+  "region": "Troll Wastes",
+  "level": 380,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Claws",
+  "tall": 205,
+  "rig": "quadruped",
+  "spots": [
+   {
+    "x": 176,
+    "y": 167,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Iron Claws",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 160,
+    "effect": "SUNDER",
+    "effect_ms": 6000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Ice Breaker",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 114,
+  "code": "mammoth_rider",
+  "name": "Mammoth Rider",
+  "region": "Troll Wastes",
+  "level": 390,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Spear",
+  "tall": 329,
+  "rig": "quadruped",
+  "spots": [
+   {
+    "x": 176,
+    "y": 221,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Tusk Charge",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 200,
+    "effect": "NONE",
+    "effect_ms": 0,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Mammoth Stomp",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 30,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 115,
+  "code": "hearth_guard",
+  "name": "Hearth Guard",
+  "region": "Serpent's Basin",
+  "level": 395,
+  "tier": 1,
+  "attack_range": 2,
+  "strike": "Axe",
+  "tall": 259,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 121,
+    "y": 217,
+    "radius": 1,
+    "count": 1
+   },
+   {
+    "x": 22,
+    "y": 170,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Oath Axe",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 30,
+    "width": 90,
+    "cast_tiles": 3,
+    "warn_ms": 900,
+    "cooldown_ms": 8000,
+    "damage": 140,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 25,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Tower Shield",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 60,
+    "width": 14,
+    "cast_tiles": 5,
+    "warn_ms": 900,
+    "cooldown_ms": 13000,
+    "damage": 140,
+    "effect": "STUN",
+    "effect_ms": 1000,
+    "effect_value": 0,
+    "below_hp": 100
+   }
+  ]
+ },
+ {
+  "id": 116,
+  "code": "hels_ferrywoman",
+  "name": "Hel's Ferrywoman",
+  "region": "The Frozen Fleet",
+  "level": 330,
+  "tier": 2,
+  "attack_range": 5,
+  "strike": "Shock",
+  "tall": 366,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 86,
+    "y": 72,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Lantern of the Dead",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "SLOW",
+    "effect_ms": 4000,
+    "effect_value": 45,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Cold Hands",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 150,
+    "effect": "ROOT",
+    "effect_ms": 2000,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "place": 3,
+    "name": "Last Crossing",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 50,
+    "width": 0,
+    "cast_tiles": 4,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 220,
+    "effect": "SLOW",
+    "effect_ms": 4000,
+    "effect_value": 45,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 117,
+  "code": "frost_giant",
+  "name": "The Frost Giant",
+  "region": "Runestone Heights",
+  "level": 360,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "RockPound",
+  "tall": 400,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 175,
+    "y": 116,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Mountain Fist",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 25,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 190,
+    "effect": "NONE",
+    "effect_ms": 0,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Ice Quake",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 35,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 150,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "place": 3,
+    "name": "Avalanche",
+    "about": "Marks the ground under the hero and strikes everyone who still stands there.",
+    "shape": "CIRCLE",
+    "size": 40,
+    "width": 0,
+    "cast_tiles": 7,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 220,
+    "effect": "SUNDER",
+    "effect_ms": 8000,
+    "effect_value": 40,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 118,
+  "code": "jarl_ragnar",
+  "name": "Jarl Ragnar",
+  "region": "Jarl's Hold",
+  "level": 380,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "Sword",
+  "tall": 340,
+  "rig": "manny",
+  "spots": [
+   {
+    "x": 73,
+    "y": 171,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Frostblade",
+    "about": "Strikes everyone in an arc in front of the monster.",
+    "shape": "CONE",
+    "size": 40,
+    "width": 90,
+    "cast_tiles": 4,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "BLEED",
+    "effect_ms": 5000,
+    "effect_value": 30,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Shield Wall",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 70,
+    "width": 18,
+    "cast_tiles": 6,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 170,
+    "effect": "SUNDER",
+    "effect_ms": 8000,
+    "effect_value": 40,
+    "below_hp": 100
+   },
+   {
+    "place": 3,
+    "name": "Jarl's Verdict",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 50,
+    "width": 0,
+    "cast_tiles": 4,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 200,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 50
+   }
+  ]
+ },
+ {
+  "id": 119,
+  "code": "frost_serpent",
+  "name": "Frost Serpent",
+  "region": "Serpent's Basin",
+  "level": 400,
+  "tier": 2,
+  "attack_range": 2,
+  "strike": "Bite",
+  "tall": 526,
+  "rig": "own",
+  "spots": [
+   {
+    "x": 43,
+    "y": 224,
+    "radius": 1,
+    "count": 1
+   }
+  ],
+  "spells": [
+   {
+    "place": 1,
+    "name": "Frost Breath",
+    "about": "Strikes everyone on a straight line in front of the monster.",
+    "shape": "LINE",
+    "size": 70,
+    "width": 18,
+    "cast_tiles": 6,
+    "warn_ms": 1100,
+    "cooldown_ms": 7000,
+    "damage": 150,
+    "effect": "SLOW",
+    "effect_ms": 4000,
+    "effect_value": 45,
+    "below_hp": 100
+   },
+   {
+    "place": 2,
+    "name": "Tail Sweep",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 35,
+    "width": 0,
+    "cast_tiles": 2,
+    "warn_ms": 1100,
+    "cooldown_ms": 11000,
+    "damage": 150,
+    "effect": "STUN",
+    "effect_ms": 1500,
+    "effect_value": 0,
+    "below_hp": 100
+   },
+   {
+    "place": 3,
+    "name": "Endless Winter",
+    "about": "Strikes everyone close around the monster.",
+    "shape": "RING",
+    "size": 50,
+    "width": 0,
+    "cast_tiles": 4,
+    "warn_ms": 1500,
+    "cooldown_ms": 20000,
+    "damage": 200,
+    "effect": "ROOT",
+    "effect_ms": 2000,
+    "effect_value": 0,
+    "below_hp": 50
+   }
+  ]
+ }
+]

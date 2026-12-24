@@ -1,6 +1,6 @@
 # Player Power rating
 
-**Status: idea, not built (2026-12-21).** Every task below is open: `[ ]` means not done. An agent may pick the next open task in order. Tick it `[x]` with the date when it works in a running build, and keep the "What is built" section true.
+**Status: the first formula and the leaderboard are built (2026-12-24), the rest is open.** `[ ]` means not done. An agent may pick the next open task in order. Tick it `[x]` with the date when it works in a running build, and keep the "What is built" section true.
 
 ## The idea
 
@@ -21,7 +21,8 @@ Many games in our genre have one:
 
 1. **Only the server calculates Power.** The client only shows the number it receives.
 2. **Power follows real strength.**
-   - First formula: `Power ≈ k × √(offense × defense)`.
+   - Now (workbench to-do 32): `Power = 0.7 × DPS + 0.3 × attack`, single target without armor. Defense does not count yet.
+   - Planned before that, still an option: `Power ≈ k × √(offense × defense)`.
    - `offense` is the expected damage per second: average damage × hit chance × attacks per second, plus skills once they count.
    - `defense` is effective health: health × `(100 + armor) / 100`.
    - If the formula overrates one stat, players stack that stat and the number lies. Check it against kill times on a training dummy, not by feel.
@@ -63,7 +64,7 @@ Many games in our genre have one:
 
 ### Phase 3: social
 
-- [ ] **Rank list:** the top heroes by Power, shown on a page or window that the server provides.
+- [x] **Rank list** (2026-12-24, not played yet): the top 50 by Power, all or of one class, and the own place.
 - [ ] **Power in other heroes' info** when the player taps them, and in party info.
   - Sent on request, not in every `Actor`, to keep traffic low.
 
@@ -84,4 +85,7 @@ Many games in our genre have one:
 
 ## What is built
 
-Nothing yet.
+- **Formula:** `Power.java`. Attack is the most a normal hit does (gear, attributes, passives). DPS is the average hit × hit chance × hits per second × the double and fatal chances. Skills, the Rifle's second weapon and the Medic's drone do not count.
+- **Server:** `LeaderboardController.java`, `GET /game/api/leaderboard?hero=<id>`. Worked out from the database at most every 10 s; bots are left out. Nothing is stored and nothing goes over the game connection.
+- **Client:** `Leaderboard.cpp`, opened with MENU > RANKS left of the minimap. Picture without Play: `Atlantis.RanksShot`.
+- **Phones:** the gateway (`wsm/Gateway.cs`) does not let this address through yet, nor `/game/api/monsters`, `/skills` and `/upgrades`.

@@ -1,0 +1,43 @@
+4. MAP 8, MERIDIAN, Clockwork set: WARRIOR, WEAPONS
+
+Attach:  game/inspiring images/maps/8 meridian/set/warrior/warrior 1 set.jpg  (design and colours)
+         game/inspiring images/warrior/Gemini_Generated_Image_a25a167624f8bba0.jpeg  (only size and grip)
+         blender/warrior/shield-water/sheet.png  (only size and grip)
+Save as: warrior 4 weapons.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: CLOCKWORK MINUTE HAND, a one-handed long sword whose blade is a giant ornate clock hand. Blade:
+straight, flat, polished gold with a midnight blue line in the middle, about five times as long as the grip.
+It is narrow above the guard and widens near the end into a big spade shape with one round hole, then ends
+in a sharp point. Twelve short glowing hour lines run up the middle, warm white gold. Guard: one thick gold
+gear with eight big teeth, seen from the flat side as a full wheel. Grip: straight, round, white porcelain
+with two gold rings, room for exactly one big fist. Pommel: a small gold four-pointed star like the one on
+his helmet. The sword stands upright, tip up. Views: flat side, thin edge from the front, other flat side.
+
+Row 2: CLOCKWORK POCKET WATCH, a round shield shaped like a giant pocket watch without a lid. A thick round
+gold case with a smooth rim. At the top a ribbed gold winding crown with one thick ring. In front a slightly
+domed white porcelain dial with twelve bold gold hour lines, a thin midnight blue ring near the edge and two
+big ornate gold hands showing two o'clock, like the clock on his chest. A small gold gear in the centre.
+About as wide as his chest. The back is a smooth gold plate with one big engraved star and two brown leather
+arm straps, one above the other, for the left forearm. Views: front, side, back.
+
+Important: no lid, no chain, no numbers, no letters, no open clockwork with many tiny gears.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.

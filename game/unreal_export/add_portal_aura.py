@@ -4,7 +4,8 @@ Safe to run again."""
 import unreal
 
 DEST = "/Game/Props/LandCity"
-PORTALS = ("LC_Portal_0", "LC_Portal_1", "LC_LakePortal", "WC_ReturnPortal")
+PORTALS = ("LC_Portal_0", "LC_Portal_1", "LC_LakePortal", "LC_LabyrinthPortal", "WC_ReturnPortal", "UL_Portal_City", "UL_Portal_WayOut", "MD_Portal_City", "MD_Portal_WayOut",
+           "CF_Portal_City", "CF_Portal_WayOut", "RF_Portal_City", "RF_Portal_WayOut", "HK_Portal_City", "HK_Portal_WayOut", "PT_Portal_City", "PT_Portal_WayOut")
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 lib = unreal.MaterialEditingLibrary
 

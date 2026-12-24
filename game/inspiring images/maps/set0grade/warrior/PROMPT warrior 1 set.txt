@@ -1,0 +1,62 @@
+1. LEATHER STARTER SET (grade 0), "THE DOCK WRESTLER": WARRIOR, PICTURE 1 SET
+
+Attach:  game/inspiring images/maps/6 Hinokawa/set/warrior/new.jpeg
+             (the person and the painting style)
+         blender/warrior/g0/sheet.png
+             (only the idea of the old leather clothes)
+Save as: warrior 1 set.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Character turnaround sheet for 3D modeling, wide 16:9 picture, highest resolution. The SAME hero three
+times in one row: FRONT view, SIDE view (facing left), BACK view. Same height, whole body, standing
+straight, arms a little away from the body, empty hands.
+
+From the first attached picture take the person and the painting style: a very broad, muscular man with
+long brown hair and a short brown beard. Same body, face and hair. Ignore the red samurai clothes. From
+the second attached picture take only the idea of simple brown leather clothes; make them new, richer
+and nicer, in the painting style of the first picture. The new starter set is called "THE DOCK
+WRESTLER". Always keep: face and beard fully visible, bare upper arms, broad chest covered.
+
+The set:
+
+- LEATHER HEADBAND: A wide band of braided brown leather round the forehead, tied at the back with two
+short ends, with one round dull bronze disc at the front that is a broken piece of an old clock gear.
+The hair falls freely over it.
+
+- LEATHER VEST: A thick sleeveless vest of brown leather, closed at the front with one row of big
+crossed rope laces. Broad flat leather pads on both shoulders, the left one made of three layers, the
+right one single. A wide fold of grey-brown wool lies round the neck. On the back one big cream patch
+with crossed stitches.
+
+- LEATHER WRIST GUARDS: Wide forearm guards of dark leather with two straps and dull brass buckles,
+cream linen wraps round the palms, all fingers free. The right one has a thick rope wound three times
+round it.
+
+- BELT AND LEATHER SKIRT: A very wide brown belt with one big round dull brass buckle, a coil of rope on
+the right hip. A knee-length skirt of eight broad leather strips over a grey-brown wool cloth, dark
+short trousers under it.
+
+- FUR-TOP BOOTS: Closed boots of brown leather with grey-brown fur at the top edge below the knee,
+crossed leather straps round the shin and a thick flat sole.
+
+These clothes must also fit under and next to armor of other sets. So: everything stays close to the
+body, the top ends at the belt, the skirt or trousers start high at the waist, the sleeves end above the
+elbow, the gloves end below the elbow and the boots end below the knee. No cape, no long coat, nothing
+that hangs lower than the knee, nothing big on the back.
+
+The headgear is the most important shape: it must be easy to recognise from above.
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the first attached picture:
+clean shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no
+flat low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark
+chestnut), cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and
+rivets. Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat
+and good looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

@@ -1,0 +1,15 @@
+LAND CITY  (levels 0 to 100)
+
+WHAT OUR GAME IS ABOUT
+The giant bronze clock of Atlantis broke and each piece fell into a different century. The heroes travel from age to age, beat what guards each piece and rebuild the clock.
+
+STORY OF THIS CITY
+A city from the Greek myths. The Warrior and the Medic start here. Cetus, the sea monster of the lake, is its boss.
+
+LOOK
+Marble temples, green woods, a labyrinth, rocky mountains and a volcano.
+
+MONSTERS: ALL DONE, no pictures or models needed
+  12 mobs    Faun, Dryad, Treant, Labyrinth Guard, Bull Fighter, Minotaur, Rock Troll, Stone Golem, Nemean Hound, Cyclops, Mountain Ogre, Chimera
+  1 elite    Elder Chimera
+  1 boss     Cetus

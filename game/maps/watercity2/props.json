@@ -1,0 +1,1661 @@
+[
+{
+"mesh": "SM_PM_Flagship",
+"x": 183.5,
+"y": 212.0,
+"yaw": 4.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Warehouse",
+"x": 112.0,
+"y": 160.0,
+"yaw": 0.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Warehouse",
+"x": 103.0,
+"y": 12.0,
+"yaw": 0.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Warehouse",
+"x": 31.0,
+"y": 142.0,
+"yaw": 0.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Warehouse",
+"x": 224.0,
+"y": 221.0,
+"yaw": 0.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Warehouse",
+"x": 232.0,
+"y": 82.0,
+"yaw": 0.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Warehouse",
+"x": 193.0,
+"y": 45.0,
+"yaw": 0.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Warehouse",
+"x": 201.0,
+"y": 142.0,
+"yaw": 0.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Crane",
+"x": 178.0,
+"y": 71.0,
+"yaw": 243.4,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Crane",
+"x": 41.0,
+"y": 130.0,
+"yaw": 180.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Crane",
+"x": 67.0,
+"y": 187.0,
+"yaw": 249.7,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Crane",
+"x": 167.0,
+"y": 159.0,
+"yaw": 299.2,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Crane",
+"x": 140.0,
+"y": 143.0,
+"yaw": 178.7,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Crane",
+"x": 235.0,
+"y": 211.0,
+"yaw": 45.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Crane",
+"x": 90.0,
+"y": 66.0,
+"yaw": 88.1,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Crane",
+"x": 84.0,
+"y": 159.0,
+"yaw": 266.9,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Crane",
+"x": 56.0,
+"y": 34.0,
+"yaw": 226.7,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 174.0,
+"y": 24.0,
+"yaw": 280.0,
+"scale": 1.15
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 196.0,
+"y": 87.0,
+"yaw": 255.8,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 95.0,
+"y": 81.0,
+"yaw": 97.7,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 245.0,
+"y": 72.0,
+"yaw": 100.0,
+"scale": 1.03
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 32.0,
+"y": 42.0,
+"yaw": 12.9,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 50.0,
+"y": 197.0,
+"yaw": 275.2,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 83.0,
+"y": 164.0,
+"yaw": 355.0,
+"scale": 0.95
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 66.0,
+"y": 126.0,
+"yaw": 195.0,
+"scale": 1.07
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 179.0,
+"y": 110.0,
+"yaw": 181.5,
+"scale": 1.04
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 163.0,
+"y": 86.0,
+"yaw": 74.4,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 10.0,
+"y": 134.0,
+"yaw": 269.4,
+"scale": 1.15
+},
+{
+"mesh": "SM_PM_Mast",
+"x": 26.0,
+"y": 86.0,
+"yaw": 76.3,
+"scale": 1.08
+},
+{
+"mesh": "SM_PM_Anchor",
+"x": 225.0,
+"y": 197.0,
+"yaw": 269.2,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Anchor",
+"x": 49.0,
+"y": 34.0,
+"yaw": 354.4,
+"scale": 0.99
+},
+{
+"mesh": "SM_PM_Anchor",
+"x": 172.0,
+"y": 81.0,
+"yaw": 108.3,
+"scale": 1.03
+},
+{
+"mesh": "SM_PM_Anchor",
+"x": 188.0,
+"y": 52.0,
+"yaw": 178.4,
+"scale": 0.95
+},
+{
+"mesh": "SM_PM_Anchor",
+"x": 72.0,
+"y": 133.0,
+"yaw": 281.9,
+"scale": 1.02
+},
+{
+"mesh": "SM_PM_Anchor",
+"x": 17.0,
+"y": 82.0,
+"yaw": 72.4,
+"scale": 0.98
+},
+{
+"mesh": "SM_PM_Anchor",
+"x": 86.0,
+"y": 54.0,
+"yaw": 354.0,
+"scale": 0.99
+},
+{
+"mesh": "SM_PM_Anchor",
+"x": 35.0,
+"y": 136.0,
+"yaw": 70.0,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Anchor",
+"x": 118.0,
+"y": 146.0,
+"yaw": 83.0,
+"scale": 1.05
+},
+{
+"mesh": "SM_PM_Anchor",
+"x": 25.0,
+"y": 39.0,
+"yaw": 265.7,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 177.0,
+"y": 195.0,
+"yaw": 63.2,
+"scale": 0.97
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 26.0,
+"y": 155.0,
+"yaw": 192.6,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 84.0,
+"y": 177.0,
+"yaw": 294.0,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 249.0,
+"y": 96.0,
+"yaw": 211.4,
+"scale": 1.09
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 26.0,
+"y": 185.0,
+"yaw": 282.7,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 93.0,
+"y": 44.0,
+"yaw": 357.7,
+"scale": 0.95
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 96.0,
+"y": 91.0,
+"yaw": 115.2,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 185.0,
+"y": 72.0,
+"yaw": 31.3,
+"scale": 1.1
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 24.0,
+"y": 57.0,
+"yaw": 94.2,
+"scale": 0.94
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 39.0,
+"y": 30.0,
+"yaw": 196.5,
+"scale": 0.98
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 116.0,
+"y": 87.0,
+"yaw": 96.3,
+"scale": 0.94
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 123.0,
+"y": 26.0,
+"yaw": 164.2,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 225.0,
+"y": 148.0,
+"yaw": 320.7,
+"scale": 1.09
+},
+{
+"mesh": "SM_PM_Boat",
+"x": 21.0,
+"y": 135.0,
+"yaw": 33.2,
+"scale": 0.99
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 131.0,
+"y": 23.0,
+"yaw": 64.6,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 103.0,
+"y": 48.0,
+"yaw": 30.2,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 35.0,
+"y": 186.0,
+"yaw": 291.3,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 246.0,
+"y": 186.0,
+"yaw": 167.9,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 36.0,
+"y": 18.0,
+"yaw": 268.6,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 134.0,
+"y": 93.0,
+"yaw": 212.7,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 169.0,
+"y": 85.0,
+"yaw": 247.8,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 169.0,
+"y": 187.0,
+"yaw": 294.5,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 174.0,
+"y": 167.0,
+"yaw": 349.8,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 207.0,
+"y": 214.0,
+"yaw": 225.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 151.0,
+"y": 103.0,
+"yaw": 63.4,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 13.0,
+"y": 186.0,
+"yaw": 294.8,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 243.0,
+"y": 67.0,
+"yaw": 147.5,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 9.0,
+"y": 119.0,
+"yaw": 346.7,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 14.0,
+"y": 68.0,
+"yaw": 6.7,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 70.0,
+"y": 11.0,
+"yaw": 55.1,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 229.0,
+"y": 168.0,
+"yaw": 113.9,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 204.0,
+"y": 130.0,
+"yaw": 38.1,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 192.0,
+"y": 59.0,
+"yaw": 120.8,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 117.0,
+"y": 120.0,
+"yaw": 157.1,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 61.0,
+"y": 192.0,
+"yaw": 238.6,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Pier",
+"x": 64.0,
+"y": 98.0,
+"yaw": 294.5,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 42.0,
+"y": 194.0,
+"yaw": 147.7,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 78.0,
+"y": 11.0,
+"yaw": 276.3,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 164.0,
+"y": 24.0,
+"yaw": 317.2,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 55.0,
+"y": 102.0,
+"yaw": 311.1,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 224.0,
+"y": 82.0,
+"yaw": 35.8,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 179.0,
+"y": 28.0,
+"yaw": 333.4,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 200.0,
+"y": 55.0,
+"yaw": 161.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 87.0,
+"y": 139.0,
+"yaw": 147.3,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 170.0,
+"y": 54.0,
+"yaw": 306.6,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 224.0,
+"y": 44.0,
+"yaw": 278.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 194.0,
+"y": 128.0,
+"yaw": 319.4,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 168.0,
+"y": 92.0,
+"yaw": 234.3,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 9.0,
+"y": 183.0,
+"yaw": 122.1,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 230.0,
+"y": 199.0,
+"yaw": 300.0,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 233.0,
+"y": 170.0,
+"yaw": 299.3,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 185.0,
+"y": 151.0,
+"yaw": 25.5,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 13.0,
+"y": 31.0,
+"yaw": 159.9,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 52.0,
+"y": 28.0,
+"yaw": 170.4,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 163.0,
+"y": 41.0,
+"yaw": 115.1,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_PierEnd",
+"x": 131.0,
+"y": 104.0,
+"yaw": 1.1,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 76.0,
+"y": 145.0,
+"yaw": 189.1,
+"scale": 1.04
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 201.0,
+"y": 105.0,
+"yaw": 161.5,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 180.0,
+"y": 140.0,
+"yaw": 106.1,
+"scale": 1.09
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 194.0,
+"y": 119.0,
+"yaw": 93.4,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 27.0,
+"y": 9.0,
+"yaw": 168.5,
+"scale": 0.94
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 152.0,
+"y": 39.0,
+"yaw": 253.0,
+"scale": 1.04
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 56.0,
+"y": 21.0,
+"yaw": 173.7,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 244.0,
+"y": 138.0,
+"yaw": 279.0,
+"scale": 1.13
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 93.0,
+"y": 15.0,
+"yaw": 171.9,
+"scale": 1.04
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 22.0,
+"y": 78.0,
+"yaw": 95.3,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 107.0,
+"y": 89.0,
+"yaw": 11.9,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 131.0,
+"y": 120.0,
+"yaw": 262.3,
+"scale": 0.99
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 29.0,
+"y": 93.0,
+"yaw": 353.8,
+"scale": 0.99
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 209.0,
+"y": 127.0,
+"yaw": 0.9,
+"scale": 1.11
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 44.0,
+"y": 12.0,
+"yaw": 281.0,
+"scale": 1.03
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 114.0,
+"y": 128.0,
+"yaw": 270.6,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 182.0,
+"y": 106.0,
+"yaw": 107.3,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 130.0,
+"y": 98.0,
+"yaw": 8.4,
+"scale": 1.05
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 229.0,
+"y": 91.0,
+"yaw": 273.1,
+"scale": 1.11
+},
+{
+"mesh": "SM_PM_Cargo",
+"x": 51.0,
+"y": 93.0,
+"yaw": 184.6,
+"scale": 1.02
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 136.0,
+"y": 116.0,
+"yaw": 349.7,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 72.0,
+"y": 102.0,
+"yaw": 259.7,
+"scale": 1.1
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 183.0,
+"y": 116.0,
+"yaw": 187.0,
+"scale": 0.98
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 202.0,
+"y": 122.0,
+"yaw": 161.7,
+"scale": 0.94
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 229.0,
+"y": 48.0,
+"yaw": 162.8,
+"scale": 1.12
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 67.0,
+"y": 45.0,
+"yaw": 100.2,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 249.0,
+"y": 121.0,
+"yaw": 79.1,
+"scale": 1.1
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 109.0,
+"y": 130.0,
+"yaw": 354.7,
+"scale": 1.08
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 202.0,
+"y": 60.0,
+"yaw": 276.4,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 230.0,
+"y": 130.0,
+"yaw": 350.9,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 144.0,
+"y": 155.0,
+"yaw": 99.0,
+"scale": 1.1
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 13.0,
+"y": 101.0,
+"yaw": 266.0,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 124.0,
+"y": 134.0,
+"yaw": 85.0,
+"scale": 1.03
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 143.0,
+"y": 90.0,
+"yaw": 10.6,
+"scale": 1.05
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 31.0,
+"y": 130.0,
+"yaw": 99.7,
+"scale": 1.12
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 187.0,
+"y": 99.0,
+"yaw": 289.0,
+"scale": 0.99
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 37.0,
+"y": 8.0,
+"yaw": 255.3,
+"scale": 0.99
+},
+{
+"mesh": "SM_PM_Barrels",
+"x": 52.0,
+"y": 123.0,
+"yaw": 176.8,
+"scale": 1.13
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 82.0,
+"y": 12.0,
+"yaw": 83.8,
+"scale": 1.1
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 182.0,
+"y": 101.0,
+"yaw": 220.4,
+"scale": 1.11
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 112.0,
+"y": 113.0,
+"yaw": 197.7,
+"scale": 0.98
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 154.0,
+"y": 162.0,
+"yaw": 317.6,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 18.0,
+"y": 132.0,
+"yaw": 274.6,
+"scale": 0.94
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 87.0,
+"y": 88.0,
+"yaw": 175.0,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 80.0,
+"y": 137.0,
+"yaw": 286.5,
+"scale": 0.98
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 228.0,
+"y": 189.0,
+"yaw": 252.8,
+"scale": 0.95
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 170.0,
+"y": 25.0,
+"yaw": 82.4,
+"scale": 1.03
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 147.0,
+"y": 17.0,
+"yaw": 90.0,
+"scale": 0.95
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 74.0,
+"y": 36.0,
+"yaw": 7.4,
+"scale": 1.03
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 117.0,
+"y": 143.0,
+"yaw": 163.5,
+"scale": 1.13
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 196.0,
+"y": 154.0,
+"yaw": 79.7,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 70.0,
+"y": 151.0,
+"yaw": 42.2,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 245.0,
+"y": 98.0,
+"yaw": 85.4,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 43.0,
+"y": 119.0,
+"yaw": 188.7,
+"scale": 1.02
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 156.0,
+"y": 45.0,
+"yaw": 105.6,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 39.0,
+"y": 86.0,
+"yaw": 9.6,
+"scale": 1.08
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 119.0,
+"y": 81.0,
+"yaw": 327.8,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 152.0,
+"y": 89.0,
+"yaw": 275.3,
+"scale": 0.97
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 35.0,
+"y": 156.0,
+"yaw": 81.7,
+"scale": 1.11
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 129.0,
+"y": 124.0,
+"yaw": 0.0,
+"scale": 1.07
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 65.0,
+"y": 111.0,
+"yaw": 73.0,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 7.0,
+"y": 180.0,
+"yaw": 312.4,
+"scale": 1.05
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 220.0,
+"y": 76.0,
+"yaw": 337.6,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Lantern",
+"x": 173.0,
+"y": 57.0,
+"yaw": 41.8,
+"scale": 1.12
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 123.0,
+"y": 74.0,
+"yaw": 287.8,
+"scale": 0.97
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 232.0,
+"y": 97.0,
+"yaw": 275.5,
+"scale": 1.09
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 184.0,
+"y": 182.0,
+"yaw": 272.0,
+"scale": 1.1
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 134.0,
+"y": 41.0,
+"yaw": 250.2,
+"scale": 0.98
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 113.0,
+"y": 144.0,
+"yaw": 182.6,
+"scale": 1.03
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 207.0,
+"y": 53.0,
+"yaw": 342.8,
+"scale": 0.97
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 145.0,
+"y": 132.0,
+"yaw": 343.4,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 161.0,
+"y": 127.0,
+"yaw": 260.4,
+"scale": 0.98
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 128.0,
+"y": 73.0,
+"yaw": 252.7,
+"scale": 0.95
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 233.0,
+"y": 103.0,
+"yaw": 73.4,
+"scale": 0.94
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 126.0,
+"y": 57.0,
+"yaw": 279.9,
+"scale": 1.01
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 126.0,
+"y": 43.0,
+"yaw": 192.5,
+"scale": 0.95
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 166.0,
+"y": 126.0,
+"yaw": 10.3,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 180.0,
+"y": 183.0,
+"yaw": 277.8,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 213.0,
+"y": 51.0,
+"yaw": 269.2,
+"scale": 1.03
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 123.0,
+"y": 63.0,
+"yaw": 179.6,
+"scale": 1.15
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 227.0,
+"y": 138.0,
+"yaw": 4.8,
+"scale": 1.05
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 181.0,
+"y": 193.0,
+"yaw": 356.6,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 152.0,
+"y": 34.0,
+"yaw": 259.1,
+"scale": 0.99
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 143.0,
+"y": 67.0,
+"yaw": 351.8,
+"scale": 1.05
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 81.0,
+"y": 121.0,
+"yaw": 183.0,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 122.0,
+"y": 68.0,
+"yaw": 281.5,
+"scale": 0.98
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 135.0,
+"y": 63.0,
+"yaw": 350.1,
+"scale": 1.04
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 59.0,
+"y": 66.0,
+"yaw": 258.2,
+"scale": 1.08
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 226.0,
+"y": 102.0,
+"yaw": 89.1,
+"scale": 1.05
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 97.0,
+"y": 108.0,
+"yaw": 79.3,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 140.0,
+"y": 38.0,
+"yaw": 283.0,
+"scale": 1.04
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 77.0,
+"y": 121.0,
+"yaw": 187.2,
+"scale": 1.02
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 191.0,
+"y": 183.0,
+"yaw": 162.1,
+"scale": 0.97
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 77.0,
+"y": 88.0,
+"yaw": 255.5,
+"scale": 1.02
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 88.0,
+"y": 71.0,
+"yaw": 77.3,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 65.0,
+"y": 21.0,
+"yaw": 186.3,
+"scale": 1.05
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 124.0,
+"y": 104.0,
+"yaw": 199.0,
+"scale": 0.93
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 173.0,
+"y": 114.0,
+"yaw": 19.0,
+"scale": 0.97
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 72.0,
+"y": 85.0,
+"yaw": 357.8,
+"scale": 1.03
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 229.0,
+"y": 68.0,
+"yaw": 342.3,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 131.0,
+"y": 70.0,
+"yaw": 108.4,
+"scale": 0.94
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 154.0,
+"y": 63.0,
+"yaw": 282.6,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 152.0,
+"y": 128.0,
+"yaw": 343.9,
+"scale": 0.99
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 151.0,
+"y": 146.0,
+"yaw": 5.0,
+"scale": 0.97
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 131.0,
+"y": 38.0,
+"yaw": 183.2,
+"scale": 1.01
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 146.0,
+"y": 33.0,
+"yaw": 79.8,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 127.0,
+"y": 61.0,
+"yaw": 79.9,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Stumps",
+"x": 232.0,
+"y": 181.0,
+"yaw": 89.0,
+"scale": 1.09
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 104.0,
+"y": 71.0,
+"yaw": 59.0,
+"scale": 1.11
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 156.0,
+"y": 166.0,
+"yaw": 18.7,
+"scale": 1.02
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 147.0,
+"y": 110.0,
+"yaw": 149.4,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 185.0,
+"y": 137.0,
+"yaw": 199.7,
+"scale": 1.03
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 202.0,
+"y": 156.0,
+"yaw": 196.2,
+"scale": 1.11
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 223.0,
+"y": 161.0,
+"yaw": 250.4,
+"scale": 1.14
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 31.0,
+"y": 20.0,
+"yaw": 243.7,
+"scale": 1.14
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 18.0,
+"y": 7.0,
+"yaw": 169.4,
+"scale": 0.96
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 157.0,
+"y": 93.0,
+"yaw": 349.0,
+"scale": 0.97
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 81.0,
+"y": 145.0,
+"yaw": 158.6,
+"scale": 1.01
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 76.0,
+"y": 181.0,
+"yaw": 323.3,
+"scale": 1.01
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 31.0,
+"y": 58.0,
+"yaw": 180.9,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 123.0,
+"y": 141.0,
+"yaw": 70.7,
+"scale": 1.12
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 11.0,
+"y": 165.0,
+"yaw": 151.3,
+"scale": 1.12
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 206.0,
+"y": 90.0,
+"yaw": 22.8,
+"scale": 1.08
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 235.0,
+"y": 129.0,
+"yaw": 1.2,
+"scale": 1.0
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 236.0,
+"y": 203.0,
+"yaw": 166.0,
+"scale": 0.92
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 215.0,
+"y": 41.0,
+"yaw": 205.4,
+"scale": 1.13
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 191.0,
+"y": 160.0,
+"yaw": 171.6,
+"scale": 0.98
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 145.0,
+"y": 144.0,
+"yaw": 38.5,
+"scale": 1.01
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 74.0,
+"y": 106.0,
+"yaw": 138.2,
+"scale": 0.92
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 158.0,
+"y": 103.0,
+"yaw": 189.0,
+"scale": 0.98
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 51.0,
+"y": 153.0,
+"yaw": 177.7,
+"scale": 0.99
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 71.0,
+"y": 38.0,
+"yaw": 108.4,
+"scale": 1.07
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 108.0,
+"y": 32.0,
+"yaw": 205.6,
+"scale": 1.1
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 236.0,
+"y": 61.0,
+"yaw": 317.8,
+"scale": 0.92
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 196.0,
+"y": 61.0,
+"yaw": 185.1,
+"scale": 0.92
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 233.0,
+"y": 146.0,
+"yaw": 342.8,
+"scale": 0.95
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 11.0,
+"y": 13.0,
+"yaw": 115.7,
+"scale": 1.11
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 239.0,
+"y": 138.0,
+"yaw": 266.2,
+"scale": 1.12
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 63.0,
+"y": 152.0,
+"yaw": 175.9,
+"scale": 1.06
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 241.0,
+"y": 182.0,
+"yaw": 233.1,
+"scale": 1.14
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 36.0,
+"y": 49.0,
+"yaw": 121.2,
+"scale": 0.94
+},
+{
+"mesh": "SM_PM_Posts",
+"x": 138.0,
+"y": 19.0,
+"yaw": 147.0,
+"scale": 1.06
+}
+]

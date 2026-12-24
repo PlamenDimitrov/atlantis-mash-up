@@ -1,0 +1,42 @@
+6. LEATHER STARTER SET (grade 0), "THE TINKER'S APPRENTICE": RIFLE, PICTURE 2 TOP
+
+Attach:  game/inspiring images/maps/set0grade/rifle/rifle 1 set.jpg
+             (your finished picture 1: design and colours)
+Save as: rifle 2 top.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 3 rows and 3 columns with
+much space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as
+the hero wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE
+view the front of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: LEATHER TINKER CAP. A round brown leather cap with four sewn panels, a short stiff visor at the
+front and two ear flaps folded up and buttoned. On the visor sit old workshop goggles: two round dull
+brass rings with plain dark grey glass, not glowing. A pencil and a small wooden ruler are stuck in the
+band on the left. Views: front, side, back. Without hair or head.
+
+Row 2: WORKSHOP VEST. A brown leather vest, open at the front over a cream linen shirt with laces at the
+neck and rolled sleeves that end above the elbow. One leather pad on the right shoulder. A broad strap
+runs from the left shoulder to the right hip and carries five round grey stones in small leather loops.
+On the back a flat leather tool pocket with a wooden hammer handle and a folding rule, close to the
+body. It ends at the waist, without belt and skirt. The neck, the arm holes and the lower edge are open,
+so we see the empty inside. Views: front, side, back.
+
+Row 3: WORK GLOVES, one pair. Fingerless gloves of dark leather with a padded palm, a short cuff with
+one strap, and a small round pin cushion with three big needles on the left wrist. Views: back of the
+hand (both), side (one), palm (both).
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the first attached picture:
+clean shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no
+flat low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark
+chestnut), cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and
+rivets. Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat
+and good looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

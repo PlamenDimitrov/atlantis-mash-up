@@ -7,7 +7,7 @@ enum DamageKind {
     /** Chances of normal damage only (hero.double_chance and so on), never of pure. */
     DOUBLE(2),
     FATAL(3),
-    /** Small ticks over time. Nothing deals it yet. */
+    /** Small ticks over time, from monsters' spells. */
     POISON(1),
     /** Ignores armor and only ever hits heroes. Nothing deals it yet: there is no PvP. */
     PURE(1),

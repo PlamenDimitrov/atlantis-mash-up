@@ -1,5 +1,5 @@
 {
-  "version": 21,
+  "version": 23,
   "gaits": "gait: 0 running, 1 walking (half the speed), 2 swimming (running speed, swimming animation). Move: what the player chose, used on maps without zones; State and Actor: what that hero really moves at (zones decide on WaterCity maps: walking in a safe zone, swimming outside).",
   "gear": "gear (Vitals, Actor): the grade worn in each place, 4 bits each from the lowest: helm, armor, gloves, pants, boots, weapon, second hand. 0: the basic clothes. Bit 28: the second hand holds a second weapon (the Warrior), not a shield. InventoryItem equipped and EquipItem on: 0 no, 1 worn, 2 in the second hand. rare: one bit a place in the same order, the piece worn there is a rare one.",
   "rare": "SellItem sells a rare item of the grid, in a safe zone only; the answer is the inventory. ItemDrop: a rare item fell and is already in the inventory.",
@@ -8,6 +8,8 @@
   "mobs": "MobSpot: where monsters live on a map, sent after Welcome; tier 0 mob, 1 elite, 2 boss. Attack: the hero attacks this mob id, 0 stops. MobActor state: 0 alive, 2 dead (repeated for a few seconds, then never again). Mob ids start at 2^31 so they never meet a hero id. Damage flags: 1 miss, 2 the target is a hero, 4 area damage of a skill (no shot is drawn), 8 a revolver shot (the revolver is drawn for it), 16 a heal (amount is the health given), 32 a ranged monster shot at a hero (its bolt is drawn), with 64 a boss's water splash instead of the bolt, 128 a shot of the hero's drone. Ids from 0xC0000000 are heroes' minions (mob type 15, the Skeleton Archer): sent as MobActor, hit and healed like monsters in Damage. A heal (16) whose attacker is a monster is the Medic's beam jumping from it to a friend. Skills: 0 grenade (rifle), 1 riptide nova (mage), 2 drone ripple (medic), 4 weapon bounce (warrior, passive: never sent in UseSkill, it follows his normal hits; 3 was his splash). SkillCast radius is in hundredths of a tile. Skill 4 sends one SkillCast per leg of the thrown weapon's way: it flies on from where it is, and home when no other leg follows.",
   "damage": "Damage kind: 0 normal, 1 double, 2 fatal, 3 poison, 4 pure (heroes only), 5 true strike. A hit on a hero is two messages, one normal and one pure. Progress doubleChance, trueStrike and fatal: hundredths of a percent. Vitals dmgMin and dmgMax: the range of a normal hit.",
   "skills": "SkillRequest action 0 asks, 1 spends a point on the skill, 2 resets the tree (500 gold); each is answered with HeroSkills: the free points and the rank of every place, 4 bits each from place 1. result: 0 fine, 1 no point, 2 locked, 3 highest rank, 4 not enough gold, 5 nothing to reset, 6 failed. The names, places and texts come from GET /game/api/skills.",
+  "spells": "MobCast: a monster begins a spell; it lands after warnMs on whoever is then inside. shape 1 a circle at x,y; 2 a ring round fromX,fromY; 3 a line and 4 a cone from there towards x,y. size: tenths of a tile (radius or reach); width: a line's in tenths of a tile, a cone's in degrees. Its hits are Damage with attacker 0. Debuff goes to the hero it is on; ms 0: it is over early. effect: 0 none, 1 poison, 2 burn, 3 bleed, 4 stun, 5 root, 6 slow, 7 sunder. Names and numbers: GET /game/api/monsters.",
+  "arena": "ArenaAsk action: 0 ask, 1 join (or open a lobby), 2 leave. ArenaState phase: 0 none, 1 lobby, 2 waves, 3 bosses, 4 over; tier: 0 for level 1-49, 1 for 50-99 ... 14 for 700-750; joined: 1 when the hero is in it; seconds: left in this phase; first, second, third: hero classes, 255 none; bosses: still alive; exp, levels: this hero has got in the run.",
   "comment": "The one definition of every game message. Edit here, then run: python protocol/generate.py",
   "messages": [
     {"name": "Enter",    "id": 1, "from": "client", "fields": [["version", "u16"], ["sessionKey", "u64"], ["heroId", "u32"]]},
@@ -29,6 +31,7 @@
     {"name": "SkillRequest", "id": 18, "from": "client", "fields": [["action", "u8"], ["skill", "u8"]]},
     {"name": "UpgradeItem", "id": 19, "from": "client", "fields": [["instanceId", "u32"], ["plus", "u8"], ["fails", "u8"]]},
     {"name": "TransferUpgrade", "id": 20, "from": "client", "fields": [["fromId", "u32"], ["toId", "u32"]]},
+    {"name": "ArenaAsk", "id": 21, "from": "client", "fields": [["action", "u8"]]},
     {"name": "Leave",    "id": 4, "from": "client", "fields": []},
 
     {"name": "Welcome",  "id": 65, "from": "server", "fields": [["heroId", "u32"], ["heroClass", "u8"], ["mapId", "u8"], ["x", "u8"], ["y", "u8"]]},
@@ -42,13 +45,16 @@
     {"name": "GoldDrop", "id": 74, "from": "server", "fields": [["x", "u8"], ["y", "u8"], ["amount", "u32"], ["pickMs", "u16"]]},
     {"name": "Progress", "id": 75, "from": "server", "fields": [["level", "u16"], ["exp", "u32"], ["expNext", "u32"], ["strength", "u16"], ["agility", "u16"], ["energy", "u16"], ["points", "u16"], ["gained", "u32"], ["doubleChance", "u16"], ["trueStrike", "u16"], ["fatal", "u16"]]},
     {"name": "SkillCooldown", "id": 76, "from": "server", "fields": [["skill", "u8"], ["ms", "u32"]]},
-    {"name": "MobSpot", "id": 77, "from": "server", "fields": [["mapId", "u8"], ["x", "u8"], ["y", "u8"], ["tier", "u8"], ["minLevel", "u8"], ["maxLevel", "u8"]]},
+    {"name": "MobSpot", "id": 77, "from": "server", "fields": [["mapId", "u8"], ["x", "u8"], ["y", "u8"], ["tier", "u8"], ["minLevel", "u16"], ["maxLevel", "u16"]]},
     {"name": "VaultItem", "id": 78, "from": "server", "fields": [["requestId", "u32"], ["index", "u16"], ["count", "u16"], ["result", "u8"], ["instanceId", "u32"], ["itemId", "u16"], ["quantity", "u16"], ["stored", "u8"], ["rare", "u8"], ["plus", "u8"]]},
     {"name": "Actor",    "id": 68, "from": "server", "fields": [["seq", "u16"], ["heroId", "u32"], ["heroClass", "u8"], ["x", "u8"], ["y", "u8"], ["goalX", "u8"], ["goalY", "u8"], ["gait", "u8"], ["gear", "u32"], ["rare", "u8"]]},
     {"name": "ItemDrop", "id": 79, "from": "server", "fields": [["x", "u8"], ["y", "u8"], ["itemId", "u16"], ["rare", "u8"]]},
     {"name": "Quest", "id": 80, "from": "server", "fields": [["step", "u8"], ["total", "u8"], ["status", "u8"], ["progress", "u16"], ["need", "u16"]]},
     {"name": "HeroSkills", "id": 81, "from": "server", "fields": [["level", "u16"], ["points", "u16"], ["branch1", "u32"], ["branch2", "u32"], ["branch3", "u32"], ["result", "u8"]]},
-    {"name": "UpgradeResult", "id": 82, "from": "server", "fields": [["instanceId", "u32"], ["result", "u8"], ["plus", "u8"], ["fails", "u8"]]}
+    {"name": "UpgradeResult", "id": 82, "from": "server", "fields": [["instanceId", "u32"], ["result", "u8"], ["plus", "u8"], ["fails", "u8"]]},
+    {"name": "MobCast", "id": 83, "from": "server", "fields": [["mobId", "u32"], ["spell", "u16"], ["shape", "u8"], ["fromX", "u8"], ["fromY", "u8"], ["x", "u8"], ["y", "u8"], ["size", "u8"], ["width", "u8"], ["effect", "u8"], ["warnMs", "u16"]]},
+    {"name": "Debuff", "id": 84, "from": "server", "fields": [["effect", "u8"], ["spell", "u16"], ["value", "u8"], ["ms", "u32"]]},
+    {"name": "ArenaState", "id": 85, "from": "server", "fields": [["phase", "u8"], ["tier", "u8"], ["joined", "u8"], ["seconds", "u16"], ["wave", "u8"], ["waves", "u8"], ["times", "u8"], ["players", "u8"], ["first", "u8"], ["second", "u8"], ["third", "u8"], ["kills", "u16"], ["bosses", "u8"], ["levels", "u16"], ["exp", "u64"]]}
   ],
   "rejectReasons": {"WRONG_VERSION": 1, "BAD_SESSION": 2, "LOGGED_IN_ELSEWHERE": 3, "REMOVED_BY_ADMIN": 4, "BAD_DATA": 5}
 }

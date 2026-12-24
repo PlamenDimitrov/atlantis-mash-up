@@ -1,0 +1,360 @@
+{
+ "spawn": [
+  20,
+  17
+ ],
+ "gate": [
+  18,
+  25
+ ],
+ "exit": [
+  197,
+  201
+ ],
+ "safe_radius": 14,
+ "areas": [
+  {
+   "area": "The Landing",
+   "x": 20,
+   "y": 17
+  },
+  {
+   "area": "Customs Quay",
+   "x": 29,
+   "y": 66
+  },
+  {
+   "area": "Harpoon Wharf",
+   "x": 83,
+   "y": 20
+  },
+  {
+   "area": "Bilge Docks",
+   "x": 34,
+   "y": 112
+  },
+  {
+   "area": "The Dry Dock",
+   "x": 110,
+   "y": 59
+  },
+  {
+   "area": "Customs Quay",
+   "x": 70,
+   "y": 72
+  },
+  {
+   "area": "Bilge Docks",
+   "x": 77,
+   "y": 113
+  },
+  {
+   "area": "Harpoon Wharf",
+   "x": 141,
+   "y": 27
+  },
+  {
+   "area": "Powder Stores",
+   "x": 120,
+   "y": 107
+  },
+  {
+   "area": "Coral Breakwater",
+   "x": 180,
+   "y": 43
+  },
+  {
+   "area": "Officers' Quay",
+   "x": 207,
+   "y": 109
+  },
+  {
+   "area": "Siren Shoals",
+   "x": 65,
+   "y": 180
+  },
+  {
+   "area": "The Dry Dock",
+   "x": 150,
+   "y": 74
+  },
+  {
+   "area": "The Ironworks",
+   "x": 97,
+   "y": 151
+  },
+  {
+   "area": "The Ironworks",
+   "x": 219,
+   "y": 60
+  },
+  {
+   "area": "The Ironworks",
+   "x": 17,
+   "y": 174
+  },
+  {
+   "area": "Officers' Quay",
+   "x": 249,
+   "y": 109
+  },
+  {
+   "area": "Wreckers' Reach",
+   "x": 217,
+   "y": 149
+  },
+  {
+   "area": "Wreckers' Reach",
+   "x": 161,
+   "y": 116
+  },
+  {
+   "area": "Wreckers' Reach",
+   "x": 176,
+   "y": 155
+  },
+  {
+   "area": "Wreckers' Reach",
+   "x": 229,
+   "y": 208
+  },
+  {
+   "area": "The Flagship",
+   "x": 190,
+   "y": 194
+  }
+ ],
+ "places": [
+  {
+   "mob": "harbor_deckhand",
+   "id": 66,
+   "name": "Harbor Deckhand",
+   "level": 512,
+   "tier": 0,
+   "count": 7,
+   "radius": 4,
+   "x": 29,
+   "y": 66
+  },
+  {
+   "mob": "harpooner_queen",
+   "id": 72,
+   "name": "Harpooner Queen",
+   "level": 515,
+   "tier": 1,
+   "count": 1,
+   "radius": 1,
+   "x": 83,
+   "y": 20
+  },
+  {
+   "mob": "bilge_brute",
+   "id": 67,
+   "name": "Bilge Brute",
+   "level": 528,
+   "tier": 0,
+   "count": 7,
+   "radius": 4,
+   "x": 34,
+   "y": 112
+  },
+  {
+   "mob": "cannon_carrier",
+   "id": 73,
+   "name": "Cannon Carrier",
+   "level": 530,
+   "tier": 1,
+   "count": 1,
+   "radius": 1,
+   "x": 110,
+   "y": 59
+  },
+  {
+   "mob": "customs_judge",
+   "id": 80,
+   "name": "The Customs Judge",
+   "level": 530,
+   "tier": 2,
+   "count": 1,
+   "radius": 1,
+   "x": 70,
+   "y": 72
+  },
+  {
+   "mob": "barnacle_diver",
+   "id": 68,
+   "name": "Barnacle Diver",
+   "level": 536,
+   "tier": 0,
+   "count": 7,
+   "radius": 4,
+   "x": 77,
+   "y": 113
+  },
+  {
+   "mob": "drowned_surgeon",
+   "id": 74,
+   "name": "Drowned Surgeon",
+   "level": 540,
+   "tier": 1,
+   "count": 1,
+   "radius": 1,
+   "x": 141,
+   "y": 27
+  },
+  {
+   "mob": "powder_monkey",
+   "id": 69,
+   "name": "Powder Monkey",
+   "level": 544,
+   "tier": 0,
+   "count": 7,
+   "radius": 4,
+   "x": 120,
+   "y": 107
+  },
+  {
+   "mob": "coral_hulk",
+   "id": 75,
+   "name": "Coral Hulk",
+   "level": 550,
+   "tier": 1,
+   "count": 1,
+   "radius": 1,
+   "x": 180,
+   "y": 43
+  },
+  {
+   "mob": "aether_musketeer",
+   "id": 70,
+   "name": "Aether Musketeer",
+   "level": 552,
+   "tier": 0,
+   "count": 7,
+   "radius": 4,
+   "x": 207,
+   "y": 109
+  },
+  {
+   "mob": "siren_of_the_wreck",
+   "id": 76,
+   "name": "Siren of the Wreck",
+   "level": 560,
+   "tier": 1,
+   "count": 1,
+   "radius": 1,
+   "x": 65,
+   "y": 180
+  },
+  {
+   "mob": "old_barnacle",
+   "id": 81,
+   "name": "Old Barnacle",
+   "level": 560,
+   "tier": 2,
+   "count": 1,
+   "radius": 1,
+   "x": 150,
+   "y": 74
+  },
+  {
+   "mob": "ironclad_bosun",
+   "id": 71,
+   "name": "Ironclad Bosun",
+   "level": 568,
+   "tier": 0,
+   "count": 10,
+   "radius": 7,
+   "x": 97,
+   "y": 151
+  },
+  {
+   "mob": "ironclad_bosun",
+   "id": 71,
+   "name": "Ironclad Bosun",
+   "level": 568,
+   "tier": 0,
+   "count": 10,
+   "radius": 7,
+   "x": 219,
+   "y": 60
+  },
+  {
+   "mob": "ironclad_bosun",
+   "id": 71,
+   "name": "Ironclad Bosun",
+   "level": 568,
+   "tier": 0,
+   "count": 10,
+   "radius": 7,
+   "x": 17,
+   "y": 174
+  },
+  {
+   "mob": "anchor_knight",
+   "id": 77,
+   "name": "Anchor Knight",
+   "level": 570,
+   "tier": 1,
+   "count": 1,
+   "radius": 1,
+   "x": 249,
+   "y": 109
+  },
+  {
+   "mob": "quartermaster_hook",
+   "id": 78,
+   "name": "Quartermaster Hook",
+   "level": 580,
+   "tier": 1,
+   "count": 1,
+   "radius": 1,
+   "x": 217,
+   "y": 149
+  },
+  {
+   "mob": "the_figurehead",
+   "id": 82,
+   "name": "The Figurehead",
+   "level": 580,
+   "tier": 2,
+   "count": 1,
+   "radius": 1,
+   "x": 161,
+   "y": 116
+  },
+  {
+   "mob": "first_mate_vance",
+   "id": 79,
+   "name": "First Mate Vance",
+   "level": 592,
+   "tier": 1,
+   "count": 1,
+   "radius": 1,
+   "x": 176,
+   "y": 155
+  },
+  {
+   "mob": "first_mate_vance",
+   "id": 79,
+   "name": "First Mate Vance",
+   "level": 592,
+   "tier": 1,
+   "count": 1,
+   "radius": 1,
+   "x": 229,
+   "y": 208
+  },
+  {
+   "mob": "captain_dreadtide",
+   "id": 83,
+   "name": "Captain Dreadtide",
+   "level": 600,
+   "tier": 2,
+   "count": 1,
+   "radius": 1,
+   "x": 190,
+   "y": 194
+  }
+ ]
+}

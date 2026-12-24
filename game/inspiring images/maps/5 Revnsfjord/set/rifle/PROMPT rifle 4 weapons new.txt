@@ -1,0 +1,45 @@
+12. MAP 5, REVNSFJORD, Frost set: RIFLE, WEAPONS NEW
+
+Attach:  game/inspiring images/maps/5 Revnsfjord/set/rifle/Gemini_Generated_Image_24d74a6fe57d57f8.jpeg  (design and colours)
+         game/inspiring images/rifle/Gemini_Generated_Image_88446782ce1e1857.jpeg  (only size and grip)
+         blender/rifle/revolver-water/sheet.png  (only size and grip)
+Save as: rifle 4 weapons new.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look or their modern parts. Take the colours and materials
+from the attached picture of the hero.
+
+Row 1: FROST WHALE HARPOON, a long two-handed Viking hand cannon that shoots a harpoon, same length as the
+attached rifle. Stock: one simple piece of pale carved wood with a dark iron shoulder plate, a curved neck
+for the right hand (no separate pistol grip) and one simple iron trigger lever. Barrel: one long, plain,
+thick iron tube held on the wood by three wide iron bands and two bone rings, with a small touch hole and a
+short burning cord on top at the back. A straight wooden fore-end for the left hand, wrapped in tan rope.
+One round wooden rope drum on the LEFT side only, close to the body of the gun. A big barbed harpoon head of
+pale blue ice, with a short wooden shaft, sticks out of the muzzle. Lying flat, muzzle pointing left. Views:
+left side, top, front (muzzle).
+
+Row 2: FROST NARWHAL, a short one-handed Viking hand cannon, about one third as long as the harpoon gun. One
+plain, short, thick iron tube with two iron bands and a slightly wider mouth. Under it a twisted cream
+narwhal horn as a spike, a little longer than the tube. A curved bone grip wrapped in brown leather, one
+simple iron trigger lever, a small touch hole with a short burning cord on top, one glowing ice blue rune on
+each side. It fits into a belt holster. Views: left side (muzzle left), front (muzzle), right side (muzzle
+right).
+
+Important: no turning cylinder like a revolver, no sights, no rails, no magazine, no modern trigger guard,
+no screws, no carrying strap, no long loose rope.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: pale and brown wood, old dark iron, cream
+bone, tan rope, brown leather. Pale ice blue only for the ice and the runes, soft glow only where it is
+named.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.

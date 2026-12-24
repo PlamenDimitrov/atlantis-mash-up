@@ -1,0 +1,85 @@
+FROST SET  (grade 4)
+Drops only in RAVNSFJORD, levels 300 to 400. Age: Vikings.
+
+IDEA
+Warm fur, grey iron and old wood from a land where winter never ended. Runes carved by the Jarl's smiths hold
+back the ice, but it still grows on the edges.
+
+LOOK
+Colours: light steel grey iron, thick white and grey fur, dark brown leather.
+Glow: very light ice blue, only in the runes.
+Pattern: runes, ravens and knotwork.
+Different from the other sets: G1 is blue cloth and gold. This one has no blue cloth and no gold: white fur
+and grey iron are the main shapes.
+
+FROM REAL HISTORY
+Viking helmet with eye guard (Gjermundbu, no horns), chain mail, one-handed double-edged sword, round shield
+and the iron staffs of the seeresses. Hand cannons came later than the Vikings: here the clock piece brought
+them.
+
+ITEMS  (the same 7 places for every hero as in grade 1)
+
+WARRIOR
+  [ ] Helm: Round iron Viking helmet with an eye guard and chain mail at the neck, NO horns, a low ridge
+      with a raven head at the front
+  [ ] Armor (with cape): Chain mail shirt under a grey iron chest plate with a rune circle, huge white fur
+      on both shoulders, a wolf head on the left one; grey fur cape
+  [ ] Gloves: Iron forearm guards with knotwork and a fur edge, brown leather gloves
+  [ ] Pants (with belt and skirt): Broad leather belt with an iron raven buckle, skirt of chain mail and
+      leather, fur edge
+  [ ] Boots: Fur boots wrapped in leather straps with iron shin plates
+  [ ] Sword: Frost Sword: straight, wide Viking sword of bright steel with glowing runes in the middle
+      groove, short guard, three-part pommel, ice on the edge
+  [ ] Shield: Frost Shield: round wooden plank shield with an iron rim and round iron boss, two painted
+      ravens, ice at the lower edge
+
+RIFLE
+  [ ] Helm (with goggles): Round iron helmet with a fur edge and an eye guard pushed up into goggles with
+      ice blue glass
+  [ ] Armor (with back pack): Leather coat top with grey iron plates and a white fur collar, a strap with
+      powder horns; on the back a small wooden barrel with iron hoops and a rolled fur
+  [ ] Gloves: Thick leather gloves with fur edges and iron plates
+  [ ] Pants (with belt and skirt): Leather belt with a powder horn, short leather and fur skirt, thick brown
+      trousers
+  [ ] Boots: High fur boots with leather straps and iron toes
+  [ ] Long weapon: Frost Hand Cannon: long wooden shoulder stock with a thick short-ribbed iron barrel held
+      by three iron rings, a dragon head at the muzzle, glowing runes on the barrel
+  [ ] Side arm: Frost Fist Cannon: very short one-handed iron barrel on a curved wooden grip, one glowing
+      rune
+
+MAGE
+  [ ] Circlet: Thin silver circlet with two small raven wings at the sides and an ice blue stone
+  [ ] Armor (with cape): Rune caster's top in light grey wool with a silver collar and a big white fur
+      shoulder wrap; short cape of black raven feathers
+  [ ] Gloves: Grey wool gloves without fingers, silver bracelets with runes
+  [ ] Pants (with belt and long skirt): Leather belt with small rune stones, long light grey wool skirt open
+      at the front with a knotwork border, dark leggings
+  [ ] Boots: Fur boots with silver bands
+  [ ] Staff: Frost Staff: twisted iron staff, on top an open iron basket shape that holds one big ice
+      crystal, small rune plates hanging below
+  [ ] Small shield: Frost Rune Stone: small flat shield cut from grey stone with a silver rim and one big
+      glowing rune
+
+MEDIC
+  [ ] Headphones: Headphones as two round fur ear warmers with iron rune discs, leather band
+  [ ] Armor: Rune healer's top: brown leather with a light iron chest plate, a cross made of runes, a white
+      fur collar
+  [ ] Gloves: Leather gloves with fur edges and rune plates on the forearm
+  [ ] Pants (with belt and short skirt): Belt with herb bags and ice blue bottles, short leather skirt
+      panels with fur edges, warm trousers
+  [ ] Boots: High fur boots with leather straps and iron knee plates
+  [ ] Relic (short staff): Frost Relic: short staff of pale wood and iron with a round ice ball on top held
+      by two iron raven wings, runes on the grip
+  [ ] Drone: Frost Raven Drone: compact raven machine of dark iron with a round body, ice blue eyes, two
+      short fixed wings with ring rotors, a fur collar
+
+[x] picture ready    [ ] picture needed
+
+PROMPTS
+  1 warrior.txt
+  2 rifle.txt
+  3 mage.txt
+  4 medic.txt
+
+Save the pictures in this folder as: <hero> 1 set, <hero> 2 top, <hero> 3 legs, <hero> 4 weapons.
+Names and looks are proposals, free to change.

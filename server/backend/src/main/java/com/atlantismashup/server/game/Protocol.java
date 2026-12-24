@@ -6,7 +6,7 @@ import java.nio.ByteBuffer;
 /** Little-endian, fixed size per message. The first byte is the message id. */
 final class Protocol {
 
-    static final int VERSION = 21;
+    static final int VERSION = 23;
 
     static final int WRONG_VERSION = 1;
     static final int BAD_SESSION = 2;
@@ -14,7 +14,7 @@ final class Protocol {
     static final int REMOVED_BY_ADMIN = 4;
     static final int BAD_DATA = 5;
 
-    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, MapTravel, VaultRequest, SellItem, QuestRequest, EquipAll, SkillRequest, UpgradeItem, TransferUpgrade, Leave {}
+    sealed interface ClientMessage permits Enter, Move, Ping, Teleport, InventoryRequest, Attack, MoveItem, EquipItem, UseSkill, StatsRequest, AddStat, MapTravel, VaultRequest, SellItem, QuestRequest, EquipAll, SkillRequest, UpgradeItem, TransferUpgrade, ArenaAsk, Leave {}
 
     record Enter(int version, long sessionKey, long heroId) implements ClientMessage {}
     record Move(int seq, int fromX, int fromY, int goalX, int goalY, int gait) implements ClientMessage {}
@@ -35,6 +35,7 @@ final class Protocol {
     record SkillRequest(int action, int skill) implements ClientMessage {}
     record UpgradeItem(long instanceId, int plus, int fails) implements ClientMessage {}
     record TransferUpgrade(long fromId, long toId) implements ClientMessage {}
+    record ArenaAsk(int action) implements ClientMessage {}
     record Leave() implements ClientMessage {}
 
     /** Returns null for anything that is not exactly one well-formed client message. */
@@ -64,6 +65,7 @@ final class Protocol {
             case 18 -> in.remaining() == 2 ? new SkillRequest(in.get() & 0xFF, in.get() & 0xFF) : null;
             case 19 -> in.remaining() == 6 ? new UpgradeItem(in.getInt() & 0xFFFFFFFFL, in.get() & 0xFF, in.get() & 0xFF) : null;
             case 20 -> in.remaining() == 8 ? new TransferUpgrade(in.getInt() & 0xFFFFFFFFL, in.getInt() & 0xFFFFFFFFL) : null;
+            case 21 -> in.remaining() == 1 ? new ArenaAsk(in.get() & 0xFF) : null;
             case 4 -> in.remaining() == 0 ? new Leave() : null;
             default -> null;
         };
@@ -208,14 +210,14 @@ final class Protocol {
     }
 
     static byte[] mobSpot(int mapId, int x, int y, int tier, int minLevel, int maxLevel) {
-        ByteBuffer out = ByteBuffer.allocate(7).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        ByteBuffer out = ByteBuffer.allocate(9).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         out.put((byte) 77);
         out.put((byte) mapId);
         out.put((byte) x);
         out.put((byte) y);
         out.put((byte) tier);
-        out.put((byte) minLevel);
-        out.put((byte) maxLevel);
+        out.putShort((short) minLevel);
+        out.putShort((short) maxLevel);
         return out.array();
     }
 
@@ -291,6 +293,54 @@ final class Protocol {
         out.put((byte) result);
         out.put((byte) plus);
         out.put((byte) fails);
+        return out.array();
+    }
+
+    static byte[] mobCast(long mobId, int spell, int shape, int fromX, int fromY, int x, int y, int size, int width, int effect, int warnMs) {
+        ByteBuffer out = ByteBuffer.allocate(17).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 83);
+        out.putInt((int) mobId);
+        out.putShort((short) spell);
+        out.put((byte) shape);
+        out.put((byte) fromX);
+        out.put((byte) fromY);
+        out.put((byte) x);
+        out.put((byte) y);
+        out.put((byte) size);
+        out.put((byte) width);
+        out.put((byte) effect);
+        out.putShort((short) warnMs);
+        return out.array();
+    }
+
+    static byte[] debuff(int effect, int spell, int value, long ms) {
+        ByteBuffer out = ByteBuffer.allocate(9).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 84);
+        out.put((byte) effect);
+        out.putShort((short) spell);
+        out.put((byte) value);
+        out.putInt((int) ms);
+        return out.array();
+    }
+
+    static byte[] arenaState(int phase, int tier, int joined, int seconds, int wave, int waves, int times, int players, int first, int second, int third, int kills, int bosses, int levels, long exp) {
+        ByteBuffer out = ByteBuffer.allocate(26).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put((byte) 85);
+        out.put((byte) phase);
+        out.put((byte) tier);
+        out.put((byte) joined);
+        out.putShort((short) seconds);
+        out.put((byte) wave);
+        out.put((byte) waves);
+        out.put((byte) times);
+        out.put((byte) players);
+        out.put((byte) first);
+        out.put((byte) second);
+        out.put((byte) third);
+        out.putShort((short) kills);
+        out.put((byte) bosses);
+        out.putShort((short) levels);
+        out.putLong(exp);
         return out.array();
     }
 

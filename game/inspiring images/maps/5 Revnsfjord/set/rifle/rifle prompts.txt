@@ -1,0 +1,121 @@
+RIFLE: FROST SET, "The Walrus Hunter"  (grade 4, RAVNSFJORD, levels 300 to 400)
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+Save them in this folder as: rifle 1 set, rifle 2 top, rifle 3 legs, rifle 4 weapons.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: blender/rifle/g1/sheet.png
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a sporty, strong man with a long brown braided beard and thick
+eyebrows. Same body, face and hair. Replace all the clothes with the new Frost set called "The Walrus Hunter".
+Always keep: some kind of eye glass or goggles on the headgear (pushed up, never over the eyes), face and
+beard fully visible, a small pack on the back.
+
+The set:
+- Helm (with goggles): Heavy grey fur-lined leather cap with an iron ridge and two big walrus tusks that curve
+down on both sides of his beard; on the forehead a pair of carved bone snow goggles with narrow slits glowing
+ice blue.
+- Armor (with back pack): Thick leather coat top closed with big bone toggles, a wide collar of white fur, a
+harpoon rope wound across the chest; on the back a small wooden sledge with a rolled white fur and a fish-oil
+lamp.
+- Gloves: Big fur mittens without tips, a bone plate with one rune on the back of each hand.
+- Pants (with belt and skirt): Wide belt with a bone hook and a round seal-skin pouch, short skirt of
+overlapping grey seal-skin pieces, thick brown trousers.
+- Boots: Wide fur snow boots with bone spikes under the toes and leather lacing.
+
+The headgear is the most important shape: it must be easy to recognise from above. Clothes stay close to the
+body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather, pale bone. Glow: very
+light ice blue, only in the runes, only in a few small places. Pattern: runes, ship planks and knotwork. No
+gold, no blue cloth. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. The only text is FRONT, SIDE, BACK: no item labels, no pointer lines,
+no guide lines, no frame. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 2: HEADGEAR, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 3 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Frost picture.
+
+Row 1: Helm (with goggles): Heavy grey fur-lined leather cap with an iron ridge and two big walrus tusks that
+curve down on both sides of his beard; on the forehead a pair of carved bone snow goggles with narrow slits
+glowing ice blue. Views: front, side, back. Without hair or head.
+
+Row 2: Armor (with back pack): Thick leather coat top closed with big bone toggles, a wide collar of white
+fur, a harpoon rope wound across the chest; on the back a small wooden sledge with a rolled white fur and a
+fish-oil lamp. Views: front, side, back. It ends at the waist, without belt and skirt.
+
+Row 3: Gloves: Big fur mittens without tips, a bone plate with one rune on the back of each hand. Views: back
+of the hand, side, palm. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather, pale bone. Glow: very
+light ice blue, only in the runes, only in a few small places. Pattern: runes, ship planks and knotwork. No
+gold, no blue cloth. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names and item names. No modern or automatic
+guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Frost picture.
+
+Row 1: Pants (with belt and skirt): Wide belt with a bone hook and a round seal-skin pouch, short skirt of
+overlapping grey seal-skin pieces, thick brown trousers. Views: front, side, back. They end below the knee,
+without boots.
+
+Row 2: Boots: Wide fur snow boots with bone spikes under the toes and leather lacing. Views: front, side,
+back. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather, pale bone. Glow: very
+light ice blue, only in the runes, only in a few small places. Pattern: runes, ship planks and knotwork. No
+gold, no blue cloth. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names and item names. No modern or automatic
+guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 4: LONG WEAPON AND SIDE ARM
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/rifle/Gemini_Generated_Image_88446782ce1e1857.jpeg (for size and grip)
+        blender/rifle/revolver-water/sheet.png (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no hands. Each item is complete and not cut off.
+
+Row 1: Frost Whale Harpoon: long wooden shoulder stock and a wide iron barrel wrapped in rope and bone rings,
+a big barbed harpoon head of ice sticks out of the muzzle, a rope drum at the side. Two-handed, shoulder
+stock, trigger grip for the right hand and a straight fore-end for the left hand, same length as the attached
+rifle. Views: left side, top, front (muzzle).
+
+Row 2: Frost Narwhal: short one-handed iron barrel with a twisted narwhal horn under it as a spike, curved
+bone grip, one glowing rune. One-handed, short, fits in a belt holster. Views: left side, front (muzzle),
+right side.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: light steel grey iron, thick white and grey fur, dark brown leather, pale bone. Glow: very
+light ice blue, only in the runes, only in a few small places. Pattern: runes, ship planks and knotwork. No
+gold, no blue cloth. Background: plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even
+light, no perspective (orthographic). Big clear shapes that read well from far above on a phone, few tiny
+details. Glass and fire are solid painted shapes, not transparent. All views show exactly the SAME object:
+same size, same colours, same details. No text except the view names and item names. No modern or automatic
+guns. An original design, not copied from any game.

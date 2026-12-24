@@ -21,6 +21,8 @@ namespace Mobs
 	void Damage(APawn* Own, uint32 OwnId, uint32 Attacker, uint32 Target, uint32 Amount, uint8 Flags, uint8 Percent, uint8 Kind, float Delay = 0);
 	/** Draws the hit of a monster (not a minion) on Target, a point in the middle of the one it strikes. Returns the seconds until it lands. */
 	float Strike(APawn& Own, uint32 Attacker, const FVector& Target, bool bMiss);
+	/** A monster begins a spell: it turns to At and strikes when the spell lands. */
+	void Cast(uint32 Id, const FVector& At, float Seconds);
 	void Tick(float DeltaTime);
 	/** Where the monster with this id stands now; false when it is not shown. */
 	bool LocationOf(uint32 Id, FVector& Out);

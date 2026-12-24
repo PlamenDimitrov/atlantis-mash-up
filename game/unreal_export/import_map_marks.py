@@ -4,7 +4,7 @@ import os
 import unreal
 
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ui", "map-marks")
-for name in ("mob", "elite", "boss"):
+for name in ("mob", "elite", "boss", "arena", "rank"):
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", os.path.abspath(os.path.join(SRC, name + ".png")))
     task.set_editor_property("destination_path", "/Game/UI/MapMarks")

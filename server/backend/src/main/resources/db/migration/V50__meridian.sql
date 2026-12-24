@@ -1,0 +1,46 @@
+-- Meridian (map 8), the city of clocks: 8 groups of mobs, 9 places of elites and 4 bosses, from game/maps/meridian/places.json (build_meridian.py).
+-- First guesses: health, armor and damage go on along the line of The Under-Labyrinth's monsters; to be balanced.
+UPDATE game_map SET teleport_level = 600 WHERE id = 8;
+INSERT INTO mob (id, code, name, region, level, max_hp, armor, magic_armor, dmg_min, dmg_max, hit_chance, map_id, spawn_x, spawn_y, spawn_radius,
+                 spawn_count, respawn_seconds, attack_range, attack_speed, gold_max, exp_reward, tier) VALUES
+    (48, 'wind_up_soldier', 'Wind-Up Soldier', 'Toy Quarter', 610, 8170, 298, 298, 261, 392, 80, 8, 179, 217, 4, 7, 2, 5, 100, 1830, 133333333, 0),
+    (49, 'gear_rat', 'Gear Rat', 'Brass Sewers', 625, 8360, 305, 305, 268, 402, 80, 8, 75, 217, 4, 7, 2, 1, 100, 1875, 133333333, 0),
+    (50, 'lamplighter', 'Lamplighter', 'Foggy Row', 640, 8560, 312, 312, 274, 411, 80, 8, 23, 127, 4, 7, 2, 1, 100, 1920, 133333333, 0),
+    (51, 'porcelain_dancer', 'Porcelain Dancer', 'Music Hall', 655, 8750, 320, 320, 281, 421, 80, 8, 127, 23, 4, 7, 2, 1, 100, 1965, 133333333, 0),
+    (52, 'chimney_stalker', 'Chimney Stalker', 'Chimney Works', 670, 8940, 327, 327, 287, 431, 80, 8, 217, 75, 4, 7, 2, 1, 100, 2010, 133333333, 0),
+    (53, 'brass_constable', 'Brass Constable', 'The Dial', 685, 9140, 334, 334, 293, 440, 80, 8, 176, 155, 7, 30, 2, 1, 100, 2055, 133333333, 0),
+    (54, 'toy_general', 'Toy General', 'Toy Quarter', 615, 49590, 300, 300, 519, 779, 85, 8, 127, 231, 1, 1, 30, 2, 90, 6150, 166666667, 1),
+    (55, 'clock_spider', 'Clock Spider', 'Brass Sewers', 630, 50760, 308, 308, 532, 798, 85, 8, 37, 179, 1, 1, 30, 2, 90, 6300, 166666667, 1),
+    (56, 'organ_player', 'The Organ Player', 'Foggy Row', 645, 51930, 315, 315, 545, 817, 85, 8, 37, 75, 1, 1, 30, 5, 90, 6450, 166666667, 1),
+    (57, 'iron_coachman', 'Iron Coachman', 'Foggy Row', 655, 52710, 320, 320, 553, 829, 85, 8, 75, 37, 1, 1, 30, 2, 90, 6550, 166666667, 1),
+    (58, 'glass_alchemist', 'Glass Alchemist', 'Music Hall', 665, 53490, 325, 325, 561, 842, 85, 8, 179, 37, 1, 1, 30, 5, 90, 6650, 166666667, 1),
+    (59, 'pendulum_executioner', 'Pendulum Executioner', 'Chimney Works', 675, 54270, 329, 329, 570, 855, 85, 8, 231, 127, 1, 1, 30, 2, 90, 6750, 166666667, 1),
+    (60, 'twin_duellist', 'Twin Duellist', 'The Dial', 685, 55050, 334, 334, 578, 867, 85, 8, 127, 184, 2, 2, 30, 2, 90, 6850, 166666667, 1),
+    (61, 'tower_guard', 'Tower Guard', 'The Dial', 695, 55830, 339, 339, 586, 880, 85, 8, 78, 99, 1, 2, 30, 2, 90, 6950, 166666667, 1),
+    (62, 'puppet_mistress', 'The Puppet Mistress', 'Brass Sewers', 630, 211500, 308, 308, 798, 1198, 85, 8, 24, 230, 1, 1, 300, 2, 70, 18900, 666666667, 2),
+    (63, 'midnight_bell', 'The Midnight Bell', 'Foggy Row', 660, 221250, 322, 322, 836, 1254, 85, 8, 24, 24, 1, 1, 300, 2, 70, 19800, 666666667, 2),
+    (64, 'other_hero', 'The Other Hero', 'Chimney Works', 680, 227750, 332, 332, 861, 1292, 85, 8, 230, 24, 1, 1, 300, 2, 70, 20400, 666666667, 2),
+    (65, 'the_clockmaker', 'The Clockmaker', 'The Dial', 700, 234250, 342, 342, 886, 1330, 85, 8, 127, 127, 1, 1, 300, 2, 70, 21000, 666666667, 2);
+
+INSERT INTO mob_spot (mob_id, x, y, radius, count) VALUES
+    (48, 179, 217, 4, 7),
+    (49, 75, 217, 4, 7),
+    (50, 23, 127, 4, 7),
+    (51, 127, 23, 4, 7),
+    (52, 217, 75, 4, 7),
+    (53, 176, 155, 7, 10),
+    (53, 78, 155, 7, 10),
+    (53, 127, 70, 7, 10),
+    (54, 127, 231, 1, 1),
+    (55, 37, 179, 1, 1),
+    (56, 37, 75, 1, 1),
+    (57, 75, 37, 1, 1),
+    (58, 179, 37, 1, 1),
+    (59, 231, 127, 1, 1),
+    (60, 127, 184, 2, 2),
+    (61, 78, 99, 1, 1),
+    (61, 176, 98, 1, 1),
+    (62, 24, 230, 1, 1),
+    (63, 24, 24, 1, 1),
+    (64, 230, 24, 1, 1),
+    (65, 127, 127, 1, 1);

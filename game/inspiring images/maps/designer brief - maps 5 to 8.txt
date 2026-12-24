@@ -1,0 +1,584 @@
+DESIGNER BRIEF: PICTURES FOR MAPS 5 TO 8
+
+Part A is 12 new pictures: the 11 missing ones for Port Mercy and Meridian, and new guns for Revnsfjord.
+Part B is three small corrections of finished pictures. A 3D artist builds the models straight from them, so
+they must be exact, clean item sheets, not posters. Everything has to match the finished pictures of the
+same hero.
+The game is a top-down phone game: the heroes are seen small and from above. One big clear shape is always
+better than many small details.
+
+HOW TO WORK
+1. Make one picture at a time. Attach the files named above the prompt, then copy the whole prompt.
+2. The picture "1 set" of the hero decides the colours, materials and design. Follow it exactly.
+3. Download the FULL size (2688 x 1512), not the small preview (1344 x 756).
+4. Save the picture with the name and in the folder given with each prompt.
+5. Make the picture again if one of the checks at the end fails.
+
+THE LIST
+Part A: new pictures
+[ ]  1. Map 7, Warrior: weapons
+[ ]  2. Map 7, Rifle: legs
+[ ]  3. Map 7, Rifle: weapons
+[ ]  4. Map 8, Warrior: weapons
+[ ]  5. Map 8, Rifle: legs
+[ ]  6. Map 8, Rifle: weapons
+[ ]  7. Map 8, Medic: top
+[ ]  8. Map 8, Medic: legs
+[ ]  9. Map 8, Medic: relic and drone
+[ ] 10. Map 8, Mage: legs
+[ ] 11. Map 8, Mage: weapons
+[ ] 12. Map 5, Rifle: weapons new
+Part B: small corrections
+[ ] 13. Map 5, Warrior: the cape
+[ ] 14. Map 6, Warrior: the right shoulder
+[ ] 15. Map 6, Medic: the hairpins
+
+============================================================================================================
+1. MAP 7, PORT MERCY, Deep Water set: WARRIOR, WEAPONS
+Attach:  game/inspiring images/maps/7 port mercy/set/warrior/warrior 1 set.jpg  (design and colours)
+         game/inspiring images/warrior/Gemini_Generated_Image_a25a167624f8bba0.jpeg  (only size and grip)
+         blender/warrior/shield-water/sheet.png  (only size and grip)
+Save as: game/inspiring images/maps/7 port mercy/set/warrior/warrior 4 weapons.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: DEEP WATER SHARK CUTLASS, a one-handed sword. Blade: broad, curved, dark steel, widest near the tip
+like a pirate's cutlass, about four times as long as the grip. Along the back edge sits one row of seven big
+ivory shark teeth, all pointing the same way. The cutting edge is one clean teal glowing line. Guard: a
+brass basket shaped like an open shark jaw that closes round the front of the fist, with a small shark eye
+on each side. Grip: straight and round, wrapped in tan rope, with room for exactly one big fist. Pommel: a
+round brass ball with a small coral pink growth. The sword stands upright, tip up. Views: flat side, thin
+edge from the front, other flat side.
+
+Row 2: DEEP WATER HELM WHEEL, a round shield shaped like a ship's steering wheel. A closed round disc of
+dark wood planks, with a thick wooden ring on it and eight wide flat spokes. Eight short, thick handles
+stick out of the rim, evenly spaced. In the middle a big brass hub with a round porthole glowing teal. Brass
+bands on the rim, barnacles and one coral pink growth at the lower left. About as wide as his chest,
+slightly domed. The back is flat dark planks with two leather arm straps, one above the other, for the left
+forearm. Views: front, side, back.
+
+Important: no holes between the spokes (the disc behind them is closed), no second blade, no chain hanging
+down.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: very dark navy cloth and oilskin, old
+worn brass with darker edges, dark ship's wood, tan rope. Coral pink only as small growths. Ghostly teal
+glow only where it is named. Old and worn with a few barnacles, but with big clean shapes.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+2. MAP 7, PORT MERCY, Deep Water set: RIFLE, LEGS
+Attach:  game/inspiring images/maps/7 port mercy/set/rifle/rifle 1 set.jpg  (design and colours)
+         game/inspiring images/maps/7 port mercy/set/rifle/rifle 2 top.jpg  (same style and layout)
+Save as: game/inspiring images/maps/7 port mercy/set/rifle/rifle 3 legs.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as the hero
+wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE view the front
+of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: PANTS (WITH BELT AND COAT TAILS). A brown leather belt with a square brass buckle. On his right hip a
+brass oil can with a thin spout and a brown leather pouch; on his left hip a small brass foghorn and two
+corked teal bottles; at the back on his right a round powder flask. Under the belt hang short dark navy
+oilskin coat tails to the middle of the thigh, with a worn brass edge, open at the front in the middle and
+with one slit at the back. Trousers: close to the leg, with wide vertical stripes in dark navy and coral
+pink. They end just below the knee, without boots. The waist is an open ring, so we see the empty inside.
+Views: front, side, back.
+
+Row 2: BOOTS, one pair of high heavy sea boots in dark brown-black leather. The tops are folded down below
+the knee into a wide cuff with a brass edge and a V cut at the front. A round brass toe cap with three or
+four barnacles, a thick brass sole and a low heel. A few big folds at the ankle. The boots stand upright and
+flat. Views: front (both boots), side (one boot), back (both boots).
+
+Important: no upper body, no hat, no gloves, no extra bottles, nothing hanging lower than the knee.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: very dark navy cloth and oilskin, old
+worn brass with darker edges, dark ship's wood, tan rope. Coral pink only as small growths. Ghostly teal
+glow only where it is named. Old and worn with a few barnacles, but with big clean shapes.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+3. MAP 7, PORT MERCY, Deep Water set: RIFLE, WEAPONS
+Attach:  game/inspiring images/maps/7 port mercy/set/rifle/rifle 1 set.jpg  (design and colours)
+         game/inspiring images/rifle/Gemini_Generated_Image_88446782ce1e1857.jpeg  (only size and grip)
+         blender/rifle/revolver-water/sheet.png  (only size and grip)
+Save as: game/inspiring images/maps/7 port mercy/set/rifle/rifle 4 weapons.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: DEEP WATER BEACON GUN, a long two-handed flintlock gun, same length as the attached rifle. Stock:
+dark ship's wood with a brass shoulder plate, a curved neck and a trigger grip for the right hand. Lock: one
+big brass flintlock hammer on the right side and a simple trigger with a round guard. Barrel: one long thick
+brass tube with three raised rings. Its end opens into a round lighthouse lamp head, about three times as
+wide as the barrel, with a ringed lens that glows teal. Fore-end: straight dark wood, wrapped in tan rope
+where the left hand holds it. On top a short thick brass spyglass on two mounts. One small coral pink growth
+near the lamp head. Lying flat, muzzle pointing left. Views: left side, top, front (looking into the lens).
+
+Row 2: DEEP WATER FLARE PISTOL, a short one-handed flintlock signal pistol, about one third as long as the
+gun. A short, wide brass bell barrel that opens like a small trumpet, a solid teal flare glowing in its
+mouth. Curved dark wood grip with a brass cap, one flintlock hammer, one trigger with a round guard, a short
+rope loop close to the grip. It fits into a belt holster. Views: left side (muzzle left), front (looking
+into the barrel), right side (muzzle right).
+
+Important: no magazine, no modern sight, no second barrel, no carrying strap, no bullets lying around.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: very dark navy cloth and oilskin, old
+worn brass with darker edges, dark ship's wood, tan rope. Coral pink only as small growths. Ghostly teal
+glow only where it is named. Old and worn with a few barnacles, but with big clean shapes.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+4. MAP 8, MERIDIAN, Clockwork set: WARRIOR, WEAPONS
+Attach:  game/inspiring images/maps/8 meridian/set/warrior/warrior 1 set.jpg  (design and colours)
+         game/inspiring images/warrior/Gemini_Generated_Image_a25a167624f8bba0.jpeg  (only size and grip)
+         blender/warrior/shield-water/sheet.png  (only size and grip)
+Save as: game/inspiring images/maps/8 meridian/set/warrior/warrior 4 weapons.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: CLOCKWORK MINUTE HAND, a one-handed long sword whose blade is a giant ornate clock hand. Blade:
+straight, flat, polished gold with a midnight blue line in the middle, about five times as long as the grip.
+It is narrow above the guard and widens near the end into a big spade shape with one round hole, then ends
+in a sharp point. Twelve short glowing hour lines run up the middle, warm white gold. Guard: one thick gold
+gear with eight big teeth, seen from the flat side as a full wheel. Grip: straight, round, white porcelain
+with two gold rings, room for exactly one big fist. Pommel: a small gold four-pointed star like the one on
+his helmet. The sword stands upright, tip up. Views: flat side, thin edge from the front, other flat side.
+
+Row 2: CLOCKWORK POCKET WATCH, a round shield shaped like a giant pocket watch without a lid. A thick round
+gold case with a smooth rim. At the top a ribbed gold winding crown with one thick ring. In front a slightly
+domed white porcelain dial with twelve bold gold hour lines, a thin midnight blue ring near the edge and two
+big ornate gold hands showing two o'clock, like the clock on his chest. A small gold gear in the centre.
+About as wide as his chest. The back is a smooth gold plate with one big engraved star and two brown leather
+arm straps, one above the other, for the left forearm. Views: front, side, back.
+
+Important: no lid, no chain, no numbers, no letters, no open clockwork with many tiny gears.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+5. MAP 8, MERIDIAN, Clockwork set: RIFLE, LEGS
+Attach:  game/inspiring images/maps/8 meridian/set/rifle/rifle 1 set.jpg  (design and colours)
+         game/inspiring images/maps/8 meridian/set/rifle/rifle 2 top.jpg  (same style and layout)
+Save as: game/inspiring images/maps/8 meridian/set/rifle/rifle 3 legs.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as the hero
+wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE view the front
+of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: PANTS (WITH BELT AND COAT TAILS). A black leather belt with a square gold buckle. On his right hip a
+brown leather pouch. On his left hip, to the front, a small gold gas lamp lantern glowing warm gold; behind
+it, further back on the same hip, a white pocket watch hanging on a short gold chain. Both must be seen in
+the side view. Midnight blue coat tails with a gold edge: short and cut away at the front, falling to just
+above the knee at the back, with one slit in the middle. Trousers: midnight blue, close to the leg, one gold
+stripe down the outer side. They end just below the knee, without boots and without knee plates. The waist
+is an open ring, so we see the empty inside. Views: front, side, back.
+
+Row 2: BOOTS, one pair of high black riding boots with a folded cuff below the knee. A white porcelain knee
+plate with six corners and a gold edge is fixed on top of each boot at the front. A gold gear on the outside
+of the ankle and a short gold spur with a small gear at the heel, held by one strap. Plain black sole, low
+heel. The boots stand upright and flat. Views: front (both boots), side (one boot), back (both boots).
+
+Important: no upper body, no hat, no gloves, no second lantern, no long chains.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+6. MAP 8, MERIDIAN, Clockwork set: RIFLE, WEAPONS
+Attach:  game/inspiring images/maps/8 meridian/set/rifle/rifle 1 set.jpg  (design and colours)
+         game/inspiring images/rifle/Gemini_Generated_Image_88446782ce1e1857.jpeg  (only size and grip)
+         blender/rifle/revolver-water/sheet.png  (only size and grip)
+Save as: game/inspiring images/maps/8 meridian/set/rifle/rifle 4 weapons.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: CLOCKWORK AIR RIFLE, a slim long two-handed air rifle around the year 1800, same length as the
+attached rifle. Stock: midnight blue wood with a gold shoulder plate. A round gold air tank, flat like a
+pocket watch, is built into the stock, with a white porcelain dial on the left side (hour lines and one
+hand). Trigger grip for the right hand, a simple trigger with a round guard and a small gold winding key on
+the right side. Barrel: one long midnight blue tube with four gold rings and a gold muzzle shaped like a
+small crown. Fore-end: straight, white porcelain with gold ends, for the left hand. On top a long thin gold
+telescope on two ring mounts, thick enough to see from far away. Lying flat, muzzle pointing left. Views:
+left side, top, front (muzzle).
+
+Row 2: CLOCKWORK PEPPERBOX, a short one-handed pistol, about one third as long as the rifle. A round cluster
+of six short thick gold barrels that touch each other, held by two midnight blue rings. A curved white
+porcelain grip with a gold cap, a small gold hammer on top, one trigger with a round guard and a gold
+winding key on the left side. It fits into a belt holster. Views: left side (muzzle left), front (all six
+barrels as a flower), right side (muzzle right).
+
+Important: no magazine, no modern sight, no carrying strap, no steam, no bullets lying around.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+7. MAP 8, MERIDIAN, Clockwork set: MEDIC, TOP
+Attach:  game/inspiring images/maps/8 meridian/set/medic/medic 1 set.jpg  (design and colours)
+Save as: game/inspiring images/maps/8 meridian/set/medic/medic 2 top.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 3 rows and 3 columns with much
+space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as the hero
+wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE view the front
+of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: HEADPIECE. A thin gold band that lies over the top of the head like a hair band. Behind it stands a
+big round white porcelain clock dial like a halo, with a thick gold rim, about one and a half times as wide
+as her head. The dial leans back about 20 degrees, clearly seen in the side view, and two short gold arms
+join it to the band. Front of the dial: gold hour lines, a small gold cross instead of the line at twelve,
+two gold hands. Back of the dial: the same clean dial with hour lines and hands. Without head and hair.
+Views: front, side, back.
+
+Row 2: ARMOR. A smooth white porcelain chest plate with a short stand-up collar, gold edges and one softly
+glowing gold cross in the middle of the chest. White porcelain shoulder plates in two layers with gold
+edges. Under them a midnight blue suit with sleeves to the elbow and a midnight blue waist with thin gold
+seams. On the back a round gold clock movement with four or five big gears, and one big gold winding key
+standing straight out. It ends at the waist, without belt and skirt. The collar and the sleeves are open and
+empty. Views: front, side, back.
+
+Row 3: GLOVES, one pair. Midnight blue gloves with all fingers, close to the hand. White porcelain forearm
+plates with gold edges and two brown straps on the inner side. The LEFT plate carries a small round white
+dial with a gold rim and one gold hand; the right plate is plain. Views: back of the hand (both), side (left
+glove with the dial), palm (both).
+
+Important: no glass, no wings, no cape, no second cross, no lamps on the shoulders.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+8. MAP 8, MERIDIAN, Clockwork set: MEDIC, LEGS
+Attach:  game/inspiring images/maps/8 meridian/set/medic/medic 1 set.jpg  (design and colours)
+Save as: game/inspiring images/maps/8 meridian/set/medic/medic 3 legs.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as the hero
+wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE view the front
+of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: PANTS (WITH BELT AND SHORT SKIRT). A wide white belt with gold studs and a round gold buckle, and a
+second white belt hanging crosswise below it. On her right hip two small bottles glowing warm white gold; on
+her left hip a small gold hourglass, one more glowing bottle and a flat white pouch further back. The skirt
+is five separate midnight blue panels to the middle of the thigh: a pointed one in front, a pointed one at
+the back and the others at the sides. The gold edge of each panel is cut like big gear teeth. Trousers:
+midnight blue, close to the leg, one thin seam. They end just below the knee, without boots and without knee
+plates. The waist is an open ring, so we see the empty inside. Views: front, side, back.
+
+Row 2: BOOTS, one pair of tall smooth white porcelain boots up to the knee. Gold edge at the top, a round
+white knee plate framed by half a gold gear, one small gold gear on the outer side below the knee, a gold
+ring at the ankle, one strap with a small buckle over the foot, a flat gold sole. The boots stand upright
+and flat. Views: front (both boots), side (one boot), back (both boots).
+
+Important: no upper body, no halo, no long skirt, no high heels.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+9. MAP 8, MERIDIAN, Clockwork set: MEDIC, RELIC AND DRONE
+Attach:  game/inspiring images/maps/8 meridian/set/medic/medic 1 set.jpg  (design and colours)
+         game/inspiring images/medic/medic g1 weapon.webp  (only size and grip)
+         game/inspiring images/medic/medic g1 drone.webp  (only size and grip)
+Save as: game/inspiring images/maps/8 meridian/set/medic/medic 4 relic and drone.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: CLOCKWORK HOURGLASS RELIC, a short one-handed staff, about as long as her arm. Shaft: straight,
+round, white porcelain with three gold rings, a midnight blue grip in the middle for one hand and a gold tip
+at the bottom. On top a big gold hourglass, about as wide as her head: two thick gold plates, three thick
+gold posts and a solid painted glass in pale blue-white. The glowing warm gold sand lies in the UPPER half
+only, the lower half is empty. On the very top one small gold cross. Standing upright. Views: front, side,
+back.
+
+Row 2: CLOCKWORK CUCKOO DRONE, a small flying clock-house, about as big as her head and shoulders. Body: a
+round white porcelain ball with a flat gold ring round the middle. On top a small pointed midnight blue roof
+with gold edges and a star on the tip. In front one big round clock face as its eye, warm gold glow, gold
+rim, hour lines and two hands. Above the clock a small open door with a plump little gold bird looking out,
+solid and simple. On each side one round gold ring rotor on a short thick arm, with four wide blades. Under
+the body a short gold pendulum. At the back a gold winding key and one round gear. Views: front, side, back.
+
+Important: no legs, no claws, no weapon on the drone, no thin wires, no moving sand, no numbers.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+10. MAP 8, MERIDIAN, Clockwork set: MAGE, LEGS
+Attach:  game/inspiring images/maps/8 meridian/set/mage/mage 1 set.jpg  (design and colours)
+         game/inspiring images/maps/8 meridian/set/mage/mage 2 top.jpg  (same style and layout)
+Save as: game/inspiring images/maps/8 meridian/set/mage/mage 3 legs.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as the hero
+wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE view the front
+of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: PANTS (WITH BELT AND LONG SKIRT). A gold chain belt with thick links, hanging a little lower on her
+left hip. There hangs one round gold moon-phase clock: a white dial with a midnight blue window and a gold
+moon. A long midnight blue skirt, widely open at the front, falling to the middle of the shin at the back;
+nothing touches the floor. A separate narrow front panel with a point ends at the knee. All edges have a
+white porcelain trim. At the hem a few bold gold orbit lines with big four-pointed stars. Under the skirt
+close midnight blue leggings that end above the ankle, without boots. The cape is NOT in this picture, so
+the whole back of the skirt is seen. The waist is an open ring, so we see the empty inside. Views: front,
+side, back.
+
+Row 2: BOOTS, one pair of white porcelain ankle boots. The top edge is gold and dips to a V at the front and
+the outer side. One gold four-pointed star at the outside of the ankle, a gold block heel of medium height,
+a thin gold sole, a slightly pointed toe. The boots stand upright. Views: front (both boots), side (one
+boot), back (both boots).
+
+Important: no upper body, no cape, no headpiece, no thin chains, no high stiletto heel.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+11. MAP 8, MERIDIAN, Clockwork set: MAGE, WEAPONS
+Attach:  game/inspiring images/maps/8 meridian/set/mage/mage 1 set.jpg  (design and colours)
+         game/inspiring images/mage/weapon g1.jpeg  (only size and grip)
+         blender/mage/shield-water/sheet.png  (only size and grip)
+Save as: game/inspiring images/maps/8 meridian/set/mage/mage 4 weapons.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: CLOCKWORK ORRERY STAFF, a one-handed staff, same length as the attached staff. Shaft: straight and
+thin, midnight blue with gold rings, a plain grip part in the middle and a gold point at the bottom. On top
+a small gold cup holds one big gold sun with eight short thick rays, glowing warm white gold. Round the sun
+two thick gold rings, tilted against each other and joined to the cup, so nothing floats. Each ring carries
+one planet: one white porcelain, one midnight blue. The top is about twice as wide as her head and reads as
+one clear shape. Standing upright. Views: front, side, back.
+
+Row 2: CLOCKWORK MOON PHASE, a small round shield, about two thirds as wide as the Warrior's shield. A thick
+polished gold rim with twelve short hour lines. The upper half is a midnight blue window like the moon
+window of a fine clock, with five big gold stars and a large white porcelain full moon with a calm sleeping
+face, raised a little from the surface. The lower half is a white porcelain plate with two rounded humps and
+one gold sun in the middle. Slightly domed. The back is a midnight blue plate with a gold edge and two brown
+leather arm straps, one above the other, for the left forearm. Views: front, side, back.
+
+Important: no numbers, no floating planets, no thin wires, no transparent glass.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+12. MAP 5, REVNSFJORD, Frost set: RIFLE, WEAPONS NEW
+Attach:  game/inspiring images/maps/5 Revnsfjord/set/rifle/Gemini_Generated_Image_24d74a6fe57d57f8.jpeg  (design and colours)
+         game/inspiring images/rifle/Gemini_Generated_Image_88446782ce1e1857.jpeg  (only size and grip)
+         blender/rifle/revolver-water/sheet.png  (only size and grip)
+Save as: game/inspiring images/maps/5 Revnsfjord/set/rifle/rifle 4 weapons new.jpg
+------------------------------------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look or their modern parts. Take the colours and materials
+from the attached picture of the hero.
+
+Row 1: FROST WHALE HARPOON, a long two-handed Viking hand cannon that shoots a harpoon, same length as the
+attached rifle. Stock: one simple piece of pale carved wood with a dark iron shoulder plate, a curved neck
+for the right hand (no separate pistol grip) and one simple iron trigger lever. Barrel: one long, plain,
+thick iron tube held on the wood by three wide iron bands and two bone rings, with a small touch hole and a
+short burning cord on top at the back. A straight wooden fore-end for the left hand, wrapped in tan rope.
+One round wooden rope drum on the LEFT side only, close to the body of the gun. A big barbed harpoon head of
+pale blue ice, with a short wooden shaft, sticks out of the muzzle. Lying flat, muzzle pointing left. Views:
+left side, top, front (muzzle).
+
+Row 2: FROST NARWHAL, a short one-handed Viking hand cannon, about one third as long as the harpoon gun. One
+plain, short, thick iron tube with two iron bands and a slightly wider mouth. Under it a twisted cream
+narwhal horn as a spike, a little longer than the tube. A curved bone grip wrapped in brown leather, one
+simple iron trigger lever, a small touch hole with a short burning cord on top, one glowing ice blue rune on
+each side. It fits into a belt holster. Views: left side (muzzle left), front (muzzle), right side (muzzle
+right).
+
+Important: no turning cylinder like a revolver, no sights, no rails, no magazine, no modern trigger guard,
+no screws, no carrying strap, no long loose rope.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: pale and brown wood, old dark iron, cream
+bone, tan rope, brown leather. Pale ice blue only for the ice and the runes, soft glow only where it is
+named.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.
+
+============================================================================================================
+13. MAP 5, REVNSFJORD, Frost set: WARRIOR, CORRECTION OF THE CAPE
+Why:     The front and side views show a cape down to the knees, but the back view shows a short one.
+Attach:  game/inspiring images/maps/5 Revnsfjord/set/warrior/Gemini_Generated_Image_be522054f32f57c3.jpeg
+Save as: game/inspiring images/maps/5 Revnsfjord/set/warrior/warrior 1 set new.jpg  (keep the old picture)
+------------------------------------------------------------------------------------------------------------
+Edit the attached picture. Change ONLY the cape in the BACK view, so it is the same cape as in the front and
+side views. It is one wide old sail, dirty white with grey stripes, hanging from the wooden rail behind his
+shoulders and reaching down to his knees, as wide as his shoulders, with a torn lower edge of five or six
+big points and two small holes. It covers the back of the belt and the skirt. In the front view the two
+sides of the same sail are seen behind his arms, ending at the same height.
+Everything else stays exactly the same: the same three views, sizes, colours, style, background and view
+names.
+
+============================================================================================================
+14. MAP 6, HINOKAWA, Shogun set: WARRIOR, CORRECTION OF THE RIGHT SHOULDER
+Why:     On the hero his right shoulder is bare, but the armor sheet shows plates on both shoulders.
+Attach:  game/inspiring images/maps/6 Hinokawa/set/warrior/Gemini_Generated_Image_c81cb99a569858f4.jpeg
+Save as: game/inspiring images/maps/6 Hinokawa/set/warrior/warrior 1 set new.jpg  (keep the old picture)
+------------------------------------------------------------------------------------------------------------
+Edit the attached picture. Change ONLY his RIGHT shoulder (on the left in the front view). Add shoulder
+plates there: three red lacquer plates in a row with gold edges and black cords, like the ones on his left
+shoulder but one size smaller and without the horn. They cover only the shoulder; the upper arm below stays
+bare. Show them in the front view and in the back view, on the same arm. Turn the middle view so that it is
+a true SIDE view: he looks straight to the left, and we see only his left side.
+Everything else stays exactly the same: the same hero, clothes, sizes, colours, style, background and view
+names.
+
+============================================================================================================
+15. MAP 6, HINOKAWA, Shogun set: MEDIC, CORRECTION OF THE HAIRPINS
+Why:     The golden hairpins are as thin as needles and disappear on a phone.
+Attach:  game/inspiring images/maps/6 Hinokawa/set/medic/Gemini_Generated_Image_0908c7b5901cbd91 (2).jpeg
+Save as: game/inspiring images/maps/6 Hinokawa/set/medic/medic 2 top new.jpg  (keep the old picture)
+------------------------------------------------------------------------------------------------------------
+Edit the attached picture. Change ONLY the HEADPIECE in the first row. The fan behind the head now has FIVE
+wide flat golden rays instead of thin needles, each about as wide as two fingers and slightly wider at the
+end, all standing on one curved golden base that is fixed to the back of the black cloth band, so nothing
+floats. Each ray ends in one big red blossom with five petals. The fan leans back about 20 degrees, clearly
+seen in the side view. The white fox mask hangs at the BACK of the head, in the middle under the fan, and
+lies flat. Only one short red tassel on each side. Show exactly the same headpiece from the front, from the
+side and from the back.
+Everything else stays exactly the same: the armor, the gloves, the views, sizes, colours, style, background
+and view names.
+
+============================================================================================================
+CHECK EVERY PICTURE BEFORE YOU SAVE IT
+[ ] All rows and all three views are there, and nothing is cut off.
+[ ] The three views show the same object: same height, same parts, same colours.
+[ ] The colours match the hero's picture "1 set".
+[ ] Weapons: one free, straight grip for one hand (long guns: two holds). Shields: the back shows two arm straps.
+[ ] Clothes: empty, no skin, no head. Pants without boots, boots without pants.
+[ ] Clocks have lines only, no numbers and no letters.
+[ ] Guns look old: no turning cylinder, no modern sights, no magazine.
+[ ] Plain grey background, no shadow, no pointer lines.
+[ ] Make it very small on the screen: you can still see what it is.

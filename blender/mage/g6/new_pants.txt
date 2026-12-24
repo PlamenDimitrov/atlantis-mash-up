@@ -1,0 +1,42 @@
+def skirt(m, far):        # long layer: open in front, split at the back, broad soft folds, corners hang lower
+    N = 3 if far else 14; R = []
+    for v in ([0, 1] if far else [0, .25, .5, .76, 1]):
+        r = []
+        for i in range(N + 1):
+            u = i/N; h = ip([(0, 14.6), (.22, 19.5), (.5, 21.5), (.78, 19.5), (1, 15.2)], u); w = 0 if far else 1.0*math.sin(u*math.pi*7)*min(v*1.3, 1)
+            r.append((lerp(lerp(34, 62, v), lerp(180, 175, max(0, v - .4)/.6), u), lerp(97, h, v), .5 + w))
+        R.append((v, r))
+    sheet(m, "skirt", [r for v, r in R], lambda u, q, R=R: (u, next(v for v, r in R if q in r)), "under")
+def w_sash(p): return w_tor(p) if p[2] > 93 else PEL(p)
+GA = 43        # hourglass: angle on her left hip
+def hourglass(m, far):
+    c = lambda z: np.array(sk(GA, z, 3.5)); ax = nrm(c(96) - c(86)); X = nrm(np.cross(ax, (0, -1, 0))); Y = np.cross(ax, X); o = c(91)
+    Q = [(4.6, 2.3, .02), (0, .9, .5), (-4.6, 2.3, .98)] if far else [(4.7, 2.35, 0), (3.6, 2.35, .11), (3.5, 1.8, .13), (1.9, 1.85, .30), (0, .85, .5), (-1.9, 1.85, .70), (-3.5, 1.8, .87), (-3.6, 2.35, .89), (-4.7, 2.35, 1)]; K = 3 if far else 8
+    loft(m, [[o + ax*h + (X*math.cos(2*math.pi*i/K) + Y*math.sin(2*math.pi*i/K))*r for i in range(K)] for h, r, v in Q], "glass", w_skirt, vs=[v for *_, v in Q], flat=False, cap=(0, 0) if far else (1, 1))
+    if not far: loft(m, [dia(p, X*.6, Y*.6) for p in (np.array(sk(GA - 2, 100.2, 2.6)), o + ax*4.4)], "rope", w_skirt, vs=[.02, .25], flat=False, cap=(0, 0))
+PF = [52, 48.7, 45.3, 42, 45.3, 48.7, 52]        # pointed end of the front strip
+def pants(lod):
+    m = Mesh(); far = lod == 2
+    if far:
+        sheet(m, "panel", [[(a, 98, .8) for a in (-24, 0, 24)], [(-15, 52, 1.2), (0, 42, 1.2), (15, 52, 1.2)]], lambda u, q: (u, (98 - q[1])/56), None)
+        ring(m, "belt", [(107.8, .6, .05), (93.5, 3.0, 1)], [-150, -90, -30, 30, 90, 150, 210], w_sash); hourglass(m, True)
+        for m.s in (1, -1): skirt(m, True); leg(m, [88, 45], 3)
+        m.s = 1; return m
+    A = np.linspace(-180, 180, 13); zs = [103, 97, 90, 83]
+    m.grid([[torso(a, z, -.05) for a in A] for z in zs] + [[(0, 1, 80)]*len(A)], [[uv("pelvis", abs(a)/180, (103 - z)/23) for a in A] for z in zs + [80]], lambda p: w_tor(p) if p[2] > 93 else {"pelvis": 1.0}, lambda p: (0, 1, 92), "+p")
+    n = len(PF) - 1; sheet(m, "panel", [[((2*i/n - 1)*lerp(25, 15.5, v), PF[i] if v == 1 else lerp(97, lerp(PF[i], 54, .6), v/.67*.8), .9 + .8*v + .25*math.cos(i*math.pi)*v) for i in range(n + 1)] for v in (0, .33, .67, 1)], lambda u, q: (u, (98 - q[1])/56), "under")
+    for m.s in (1, -1): skirt(m, False); leg(m, [92, 84, 75, 66, 58, 52, 45], 9)
+    m.s = 1; A = np.linspace(-180, 180, 21)
+    # waistband, two turns of thick rope, navy yoke with a gold edge
+    ring(m, "belt", [(106.6, -1.3, 0), (107.8, .2, .05), (105.0, .8, .22), (104.6, 1.9, .27), (103.0, 2.6, .38), (101.6, 2.0, .47), (100.0, 3.0, .58), (98.4, 2.3, .68), (98.0, 1.5, .71), (93.6, 2.3, 1)], A, w_sash)
+    F = lambda x, z, o=4.0: np.array((x, sky(x, z, o), z)); X, Y, Z = np.eye(3)
+    for e in (-1, 1):        # sailor's knot: two thick turns that cross, two short ends
+        T = [((-4.4*e, 103.6), 2.9, .9), ((-2.2*e, 103.5), 4.4, 1.35), ((0, 101.5), 5.0 + .5*e, 1.5), ((2.2*e, 99.3), 4.6, 1.35), ((4.4*e, 99.6), 3.0, .9)]; u = nrm((.5*e, 0, 1))
+        loft(m, [[F(*q, o) + (u*math.cos(t) + Y*math.sin(t))*r for t in np.linspace(0, 2*math.pi, 7)[:-1]] for q, o, r in T], "rope", w_sash, vs=[.02, .1, .2, .3, .4], flat=False)
+        x = 1.7*e; d = 3.0*(e > 0); q = [(100.0, 1.0, 4.2, 0), (95, 1.0, 4.4, .22), (87 + d, 1.0, 3.4, .55), (85.6 + d, 1.45, 3.4, .60), (84.2 + d, 1.0, 3.4, .66), (79.6 + d, 1.7, 3.3, 1)]
+        loft(m, [[F(x + e*1.0*min(i, 3)/3, z, o) + (X*math.cos(t) + Y*math.sin(t))*r for t in np.linspace(0, 2*math.pi, 6)[:-1]] for i, (z, r, o, v) in enumerate(q)], "rope", w_skirt, vs=[v for *_, v in q], flat=False, cap=(0, 1))
+    for m.s in (1, -1):        # loose rope round the hip, crossing at the back
+        T = [(12, 99.6, 3.4), (30, 95.0, 3.3), (52, 90.0, 2.0), (76, 86.6, 1.7), (102, 87.0, 1.7), (128, 91.0, 2.0), (154, 96.6, 3.3), (182, 102.0, 3.9 if m.s > 0 else 3.3)]
+        loft(m, [dia(sk(a, z, o), nrm(np.array(sk(a, z, o + 1)) - sk(a, z, o))*1.0, Z*1.0) for a, z, o in T], "swag", w_skirt, flat=False)
+    m.s = 1; hourglass(m, False); return m
+

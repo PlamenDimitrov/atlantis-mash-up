@@ -1,0 +1,42 @@
+9. MAP 8, MERIDIAN, Clockwork set: MEDIC, RELIC AND DRONE
+
+Attach:  game/inspiring images/maps/8 meridian/set/medic/medic 1 set.jpg  (design and colours)
+         game/inspiring images/medic/medic g1 weapon.webp  (only size and grip)
+         game/inspiring images/medic/medic g1 drone.webp  (only size and grip)
+Save as: medic 4 relic and drone.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: CLOCKWORK HOURGLASS RELIC, a short one-handed staff, about as long as her arm. Shaft: straight,
+round, white porcelain with three gold rings, a midnight blue grip in the middle for one hand and a gold tip
+at the bottom. On top a big gold hourglass, about as wide as her head: two thick gold plates, three thick
+gold posts and a solid painted glass in pale blue-white. The glowing warm gold sand lies in the UPPER half
+only, the lower half is empty. On the very top one small gold cross. Standing upright. Views: front, side,
+back.
+
+Row 2: CLOCKWORK CUCKOO DRONE, a small flying clock-house, about as big as her head and shoulders. Body: a
+round white porcelain ball with a flat gold ring round the middle. On top a small pointed midnight blue roof
+with gold edges and a star on the tip. In front one big round clock face as its eye, warm gold glow, gold
+rim, hour lines and two hands. Above the clock a small open door with a plump little gold bird looking out,
+solid and simple. On each side one round gold ring rotor on a short thick arm, with four wide blades. Under
+the body a short gold pendulum. At the back a gold winding key and one round gear. Views: front, side, back.
+
+Important: no legs, no claws, no weapon on the drone, no thin wires, no moving sand, no numbers.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.

@@ -1,6 +1,6 @@
 # Damage types
 
-**Status: decided by the user 2026-12-23. Normal damage (physical and magic), its range and the chances of Double, True Strike and Fatal are built. Poison and Pure have their look, but nothing deals them yet. True Strike has no effect yet.**
+**Status: decided by the user 2026-12-23. Normal damage (physical and magic), its range and the chances of Double, True Strike and Fatal are built. Poison is dealt by monsters' spells (burns and wounds use it too); Pure has its look, but nothing deals it yet. True Strike has no effect yet.**
 
 ## Two top categories
 

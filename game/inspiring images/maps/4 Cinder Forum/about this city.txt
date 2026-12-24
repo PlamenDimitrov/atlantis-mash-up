@@ -1,0 +1,50 @@
+CINDER FORUM  (levels 200 to 300)
+
+WHAT OUR GAME IS ABOUT
+The giant bronze clock of Atlantis broke and each piece fell into a different century. The heroes travel from age to age, beat what guards each piece and rebuild the clock.
+
+STORY OF THIS CITY
+A Roman city under a volcano that never stops burning. The clock piece fell into the arena, and time stands still at the hour of the eruption: the city burns every day and never ends. The dead gladiators fight on, made of ash.
+
+LOOK
+Black volcanic stone, broken Roman columns and arena walls, ash in the air. Dark iron and bronze armor with glowing orange cracks.
+
+HOW MANY WE NEED (same setup as The Under-Labyrinth)
+  6 mobs     stand in groups of 6 to 7, 24 groups on the map: simple shapes, easy to tell apart from far above
+  8 elites   4 of each on the map: clearly bigger and richer than the mobs
+  4 bosses   1 of each: the biggest, with a shape nobody else has; the last one guards the clock piece
+
+[x] picture ready    [ ] picture needed    (names, levels and looks marked [ ] are proposals, free to change)
+
+MOBS  (6 of 6 pictures ready)
+  [x] 220  Cinder Imp: small fire demon with a hammer
+  [x] 230  Ash Legionary: Roman soldier of grey ash, tall shield and short sword
+  [x] 245  Ember Hound: lean dog of black stone with fire between its ribs
+  [x] 255  Lava Slinger: masked slave who throws burning stones with a sling (ranged)
+  [x] 265  Arena Netter: gladiator with a net of hot chain and a trident
+  [x] 280  Hellfire Crusader: dark knight with a burning sword and shield
+
+ELITES  (8 of 8 pictures ready)
+  [x] 215  Pit Champion: huge gladiator with two short swords
+  [x] 230  Ash Centurion: officer with a red crest and a vine staff
+  [x] 245  Magma Bull: arena bull with a cracked, glowing hide
+  [x] 255  Vestal of Embers: priestess who carries a bowl of living fire (ranged)
+  [x] 265  Chariot Breaker: giant with a broken chariot wheel as a weapon
+  [x] 275  Forge Golem: walking furnace of bricks and iron
+  [x] 285  Ash Lion: lion with a mane of smoke
+  [x] 295  Praetorian of Cinders: golden guard with a long spear
+
+BOSSES  (4 of 4 pictures ready)
+  [x] 230  The Beastmaster: whip, wolf skins and scars
+  [x] 260  Salamander Queen: long lizard of molten rock on four legs
+  [x] 280  Forge Master Ignis: smith with a burning beard, hammer and flail
+  [x] 300  Gladiator of Ash: LAST BOSS: giant champion of the arena, made of ash and embers, one huge sword
+
+NOTE
+All 18 pictures are ready. Hellfire Crusader and Forge Master Ignis are in "7 port mercy/port mercy mobs 3.webp", the others are in this folder.
+
+FOR EVERY PICTURE
+- Front, side and back view of the SAME character: same clothes, same weapon, same colours.
+- Whole body, standing straight, plain background, weapon fully visible.
+- The game is seen from above on a phone: big clear shapes, few tiny details.
+- No modern guns, no text on the body, nothing copied from another game.

@@ -1,4 +1,4 @@
-r"""Animations of the Water City monsters and, of the Under-Labyrinth, the two scarabs, Cerberon and the Gear Gorgon: Idle, Walk (swimming or crawling), Attack and Death for every model in blender/mobs/.
+r"""Animations of the Water City monsters and, of the Under-Labyrinth, the two scarabs, Cerberon and the Gear Gorgon, of Meridian the Clock Spider and the Midnight Bell: Idle, Walk (swimming or crawling), Attack and Death for every model in blender/mobs/.
 
 The models share bone names by kind (blender/mobs/watercity_rigs.py) but not bone lengths, so each gets its own four clips.
 Attack is 0.9 s and strikes at 0.41 s (StrikeAfter in Mobs.cpp).
@@ -18,7 +18,7 @@ MOBS = os.path.join(REPO, "blender", "mobs")
 OUT = os.path.join(REPO, "game", "characters", "mobs", "anims", "water")
 NAMES = ("reef_piranha spikeback_puffer razor_barracuda lancer_swordfish venom_lionfish thornback_ray trench_moray ironshell_crab "
          "hammerhead_crusher storm_eel abyss_angler magma_gulper old_ironjaw kraken "
-         "labyrinth_scarab scarab_matriarch cerberon gear_gorgon").split()
+         "labyrinth_scarab scarab_matriarch cerberon gear_gorgon clock_spider midnight_bell").split()
 FPS = 30
 LONG = {"Idle": 60, "Walk": 24, "Attack": 27, "Death": 30}      # frames
 HIT = 0.41 * FPS / LONG["Attack"]
@@ -239,10 +239,32 @@ def gorgon(clip, t, size):
     return p, at
 
 
+TOWER = [False]
+
+
+def tower(clip, t, size, p, at):
+    """The Midnight Bell stands high on its legs: it sways as it walks, stamps forward, and falls on its side."""
+    if clip == "Walk":
+        p["body"], at.z = [("Y", 4 * sin(tau * t)), ("X", 2 * sin(tau * 2 * t))], .02 * size * abs(sin(tau * t))
+    elif clip == "Attack":
+        back, hit = strike(t)
+        p["body"], at.y, at.z = [("X", -12 * back + 14 * hit)], size * (.03 * back - .10 * hit), size * .04 * back
+        for s in "lr":
+            p[f"leg_{s}_1a"], p[f"leg_{s}_1b"] = [("X", -34 * back + 8 * hit)], [("X", 14 * back)]
+    elif clip == "Death":
+        k = ease(0, .8, t) ** 2
+        p["body"], at.z = [("Y", 84 * k)], -.04 * size * k
+        for i in (1, 3):
+            for s, d in (("l", 1), ("r", -1)):
+                p[f"leg_{s}_{i}a"], p[f"leg_{s}_{i}b"] = [("Y", -d * 14 * k)], [("Y", d * 26 * k)]
+
+
 def pose(arm, clip, t, size):
     names = [b.name for b in arm.data.bones]
     if "claw_l_01" in names:
         p, at = crab(clip, t, size)
+        if TOWER[0]:
+            tower(clip, t, size, p, at)
     elif "neck_l" in names:
         p, at = cerberon(clip, t, size)
     elif "clavicle_l" in names:
@@ -275,6 +297,7 @@ def main():
         arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
         body = next(o for o in bpy.data.objects if o.type == "MESH" and not o.name.endswith("_lod2"))
         xs, ys = [v.co.x for v in body.data.vertices], [v.co.y for v in body.data.vertices]
+        TOWER[0] = name == "midnight_bell"
         size = max(max(xs) - min(xs), max(ys) - min(ys))
         scene.render.fps = FPS
         pascal = "".join(w.capitalize() for w in name.split("_"))

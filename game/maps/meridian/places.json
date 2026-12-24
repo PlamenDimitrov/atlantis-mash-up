@@ -1,0 +1,363 @@
+{
+ "spawn": [
+  224,
+  230
+ ],
+ "gate": [
+  242,
+  230
+ ],
+ "exit": [
+  127,
+  116
+ ],
+ "camp": [
+  230,
+  230
+ ],
+ "areas": [
+  {
+   "area": "Toy Quarter",
+   "x": 179,
+   "y": 217
+  },
+  {
+   "area": "Toy Quarter",
+   "x": 127,
+   "y": 231
+  },
+  {
+   "area": "Brass Sewers",
+   "x": 75,
+   "y": 217
+  },
+  {
+   "area": "Brass Sewers",
+   "x": 37,
+   "y": 179
+  },
+  {
+   "area": "Foggy Row",
+   "x": 23,
+   "y": 127
+  },
+  {
+   "area": "Foggy Row",
+   "x": 37,
+   "y": 75
+  },
+  {
+   "area": "Foggy Row",
+   "x": 75,
+   "y": 37
+  },
+  {
+   "area": "Music Hall",
+   "x": 127,
+   "y": 23
+  },
+  {
+   "area": "Music Hall",
+   "x": 179,
+   "y": 37
+  },
+  {
+   "area": "Chimney Works",
+   "x": 217,
+   "y": 75
+  },
+  {
+   "area": "Chimney Works",
+   "x": 231,
+   "y": 127
+  },
+  {
+   "area": "Chimney Works",
+   "x": 217,
+   "y": 179
+  },
+  {
+   "area": "The Dial",
+   "x": 176,
+   "y": 155
+  },
+  {
+   "area": "The Dial",
+   "x": 127,
+   "y": 184
+  },
+  {
+   "area": "The Dial",
+   "x": 78,
+   "y": 155
+  },
+  {
+   "area": "The Dial",
+   "x": 78,
+   "y": 99
+  },
+  {
+   "area": "The Dial",
+   "x": 127,
+   "y": 70
+  },
+  {
+   "area": "The Dial",
+   "x": 176,
+   "y": 98
+  },
+  {
+   "area": "Brass Sewers",
+   "x": 24,
+   "y": 230
+  },
+  {
+   "area": "Foggy Row",
+   "x": 24,
+   "y": 24
+  },
+  {
+   "area": "Chimney Works",
+   "x": 230,
+   "y": 24
+  },
+  {
+   "area": "The Dial",
+   "x": 127,
+   "y": 127
+  }
+ ],
+ "places": [
+  {
+   "mob": "wind_up_soldier",
+   "id": 48,
+   "name": "Wind-Up Soldier",
+   "level": 610,
+   "tier": 0,
+   "x": 179,
+   "y": 217,
+   "radius": 4,
+   "count": 7
+  },
+  {
+   "mob": "toy_general",
+   "id": 54,
+   "name": "Toy General",
+   "level": 615,
+   "tier": 1,
+   "x": 127,
+   "y": 231,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "gear_rat",
+   "id": 49,
+   "name": "Gear Rat",
+   "level": 625,
+   "tier": 0,
+   "x": 75,
+   "y": 217,
+   "radius": 4,
+   "count": 7
+  },
+  {
+   "mob": "clock_spider",
+   "id": 55,
+   "name": "Clock Spider",
+   "level": 630,
+   "tier": 1,
+   "x": 37,
+   "y": 179,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "lamplighter",
+   "id": 50,
+   "name": "Lamplighter",
+   "level": 640,
+   "tier": 0,
+   "x": 23,
+   "y": 127,
+   "radius": 4,
+   "count": 7
+  },
+  {
+   "mob": "organ_player",
+   "id": 56,
+   "name": "The Organ Player",
+   "level": 645,
+   "tier": 1,
+   "x": 37,
+   "y": 75,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "iron_coachman",
+   "id": 57,
+   "name": "Iron Coachman",
+   "level": 655,
+   "tier": 1,
+   "x": 75,
+   "y": 37,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "porcelain_dancer",
+   "id": 51,
+   "name": "Porcelain Dancer",
+   "level": 655,
+   "tier": 0,
+   "x": 127,
+   "y": 23,
+   "radius": 4,
+   "count": 7
+  },
+  {
+   "mob": "glass_alchemist",
+   "id": 58,
+   "name": "Glass Alchemist",
+   "level": 665,
+   "tier": 1,
+   "x": 179,
+   "y": 37,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "chimney_stalker",
+   "id": 52,
+   "name": "Chimney Stalker",
+   "level": 670,
+   "tier": 0,
+   "x": 217,
+   "y": 75,
+   "radius": 4,
+   "count": 7
+  },
+  {
+   "mob": "pendulum_executioner",
+   "id": 59,
+   "name": "Pendulum Executioner",
+   "level": 675,
+   "tier": 1,
+   "x": 231,
+   "y": 127,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "brass_constable",
+   "id": 53,
+   "name": "Brass Constable",
+   "level": 685,
+   "tier": 0,
+   "x": 176,
+   "y": 155,
+   "radius": 7,
+   "count": 10
+  },
+  {
+   "mob": "twin_duellist",
+   "id": 60,
+   "name": "Twin Duellists",
+   "level": 685,
+   "tier": 1,
+   "x": 127,
+   "y": 184,
+   "radius": 2,
+   "count": 2
+  },
+  {
+   "mob": "brass_constable",
+   "id": 53,
+   "name": "Brass Constable",
+   "level": 685,
+   "tier": 0,
+   "x": 78,
+   "y": 155,
+   "radius": 7,
+   "count": 10
+  },
+  {
+   "mob": "tower_guard",
+   "id": 61,
+   "name": "Tower Guard",
+   "level": 695,
+   "tier": 1,
+   "x": 78,
+   "y": 99,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "brass_constable",
+   "id": 53,
+   "name": "Brass Constable",
+   "level": 685,
+   "tier": 0,
+   "x": 127,
+   "y": 70,
+   "radius": 7,
+   "count": 10
+  },
+  {
+   "mob": "tower_guard",
+   "id": 61,
+   "name": "Tower Guard",
+   "level": 695,
+   "tier": 1,
+   "x": 176,
+   "y": 98,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "puppet_mistress",
+   "id": 62,
+   "name": "The Puppet Mistress",
+   "level": 630,
+   "tier": 2,
+   "x": 24,
+   "y": 230,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "midnight_bell",
+   "id": 63,
+   "name": "The Midnight Bell",
+   "level": 660,
+   "tier": 2,
+   "x": 24,
+   "y": 24,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "other_hero",
+   "id": 64,
+   "name": "The Other Hero",
+   "level": 680,
+   "tier": 2,
+   "x": 230,
+   "y": 24,
+   "radius": 1,
+   "count": 1
+  },
+  {
+   "mob": "the_clockmaker",
+   "id": 65,
+   "name": "The Clockmaker",
+   "level": 700,
+   "tier": 2,
+   "x": 127,
+   "y": 127,
+   "radius": 1,
+   "count": 1
+  }
+ ]
+}

@@ -1,0 +1,421 @@
+{
+ "spawn": [
+  220,
+  31
+ ],
+ "gate": [
+  235,
+  35
+ ],
+ "exit": [
+  38,
+  238
+ ],
+ "camp": [
+  227,
+  29
+ ],
+ "areas": [
+  {
+   "area": "Whitefang Woods",
+   "x": 177,
+   "y": 22
+  },
+  {
+   "area": "Whitefang Woods",
+   "x": 130,
+   "y": 31
+  },
+  {
+   "area": "Reaver Strand",
+   "x": 82,
+   "y": 21
+  },
+  {
+   "area": "Reaver Strand",
+   "x": 28,
+   "y": 25
+  },
+  {
+   "area": "The Frozen Fleet",
+   "x": 86,
+   "y": 72
+  },
+  {
+   "area": "The Frozen Fleet",
+   "x": 26,
+   "y": 74
+  },
+  {
+   "area": "Runestone Heights",
+   "x": 29,
+   "y": 122
+  },
+  {
+   "area": "Runestone Heights",
+   "x": 77,
+   "y": 120
+  },
+  {
+   "area": "Runestone Heights",
+   "x": 123,
+   "y": 112
+  },
+  {
+   "area": "Runestone Heights",
+   "x": 175,
+   "y": 116
+  },
+  {
+   "area": "Runestone Heights",
+   "x": 228,
+   "y": 108
+  },
+  {
+   "area": "Runestone Heights",
+   "x": 193,
+   "y": 70
+  },
+  {
+   "area": "Troll Wastes",
+   "x": 227,
+   "y": 162
+  },
+  {
+   "area": "Troll Wastes",
+   "x": 227,
+   "y": 217
+  },
+  {
+   "area": "Troll Wastes",
+   "x": 176,
+   "y": 167
+  },
+  {
+   "area": "Troll Wastes",
+   "x": 176,
+   "y": 221
+  },
+  {
+   "area": "Jarl's Hold",
+   "x": 125,
+   "y": 165
+  },
+  {
+   "area": "Jarl's Hold",
+   "x": 73,
+   "y": 171
+  },
+  {
+   "area": "Jarl's Hold",
+   "x": 22,
+   "y": 170
+  },
+  {
+   "area": "Serpent's Basin",
+   "x": 121,
+   "y": 217
+  },
+  {
+   "area": "Serpent's Basin",
+   "x": 43,
+   "y": 224
+  }
+ ],
+ "places": [
+  {
+   "mob": "ice_wolf",
+   "id": 102,
+   "name": "Ice Wolf",
+   "region": "Whitefang Woods",
+   "level": 310,
+   "tier": 0,
+   "x": 177,
+   "y": 22,
+   "radius": 4,
+   "count": 7,
+   "walk": 46,
+   "walk_caves": 46
+  },
+  {
+   "mob": "alpha_direwolf",
+   "id": 108,
+   "name": "Alpha Direwolf",
+   "region": "Whitefang Woods",
+   "level": 315,
+   "tier": 1,
+   "x": 130,
+   "y": 31,
+   "radius": 1,
+   "count": 1,
+   "walk": 96,
+   "walk_caves": 96
+  },
+  {
+   "mob": "fjord_reaver",
+   "id": 103,
+   "name": "Fjord Reaver",
+   "region": "Reaver Strand",
+   "level": 320,
+   "tier": 0,
+   "x": 82,
+   "y": 21,
+   "radius": 4,
+   "count": 7,
+   "walk": 147,
+   "walk_caves": 147
+  },
+  {
+   "mob": "berserker_bjorn",
+   "id": 109,
+   "name": "Berserker Bjorn",
+   "region": "Reaver Strand",
+   "level": 330,
+   "tier": 1,
+   "x": 28,
+   "y": 25,
+   "radius": 1,
+   "count": 1,
+   "walk": 205,
+   "walk_caves": 205
+  },
+  {
+   "mob": "hels_ferrywoman",
+   "id": 116,
+   "name": "Hel's Ferrywoman",
+   "region": "The Frozen Fleet",
+   "level": 330,
+   "tier": 2,
+   "x": 86,
+   "y": 72,
+   "radius": 1,
+   "count": 1,
+   "walk": 184,
+   "walk_caves": 184
+  },
+  {
+   "mob": "frozen_oarsman",
+   "id": 104,
+   "name": "Frozen Oarsman",
+   "region": "The Frozen Fleet",
+   "level": 335,
+   "tier": 0,
+   "x": 26,
+   "y": 74,
+   "radius": 4,
+   "count": 7,
+   "walk": 236,
+   "walk_caves": 236
+  },
+  {
+   "mob": "rune_carver",
+   "id": 110,
+   "name": "Rune Carver",
+   "region": "Runestone Heights",
+   "level": 345,
+   "tier": 1,
+   "x": 29,
+   "y": 122,
+   "radius": 1,
+   "count": 1,
+   "walk": 271,
+   "walk_caves": 271
+  },
+  {
+   "mob": "raven_shaman",
+   "id": 105,
+   "name": "Raven Shaman",
+   "region": "Runestone Heights",
+   "level": 350,
+   "tier": 0,
+   "x": 77,
+   "y": 120,
+   "radius": 4,
+   "count": 7,
+   "walk": 301,
+   "walk_caves": 301
+  },
+  {
+   "mob": "draugr_captain",
+   "id": 111,
+   "name": "Draugr Captain",
+   "region": "Runestone Heights",
+   "level": 360,
+   "tier": 1,
+   "x": 123,
+   "y": 112,
+   "radius": 1,
+   "count": 1,
+   "walk": 347,
+   "walk_caves": 347
+  },
+  {
+   "mob": "frost_giant",
+   "id": 117,
+   "name": "The Frost Giant",
+   "region": "Runestone Heights",
+   "level": 360,
+   "tier": 2,
+   "x": 175,
+   "y": 116,
+   "radius": 1,
+   "count": 1,
+   "walk": 404,
+   "walk_caves": 404
+  },
+  {
+   "mob": "shield_maiden",
+   "id": 106,
+   "name": "Shield Maiden",
+   "region": "Runestone Heights",
+   "level": 365,
+   "tier": 0,
+   "x": 228,
+   "y": 108,
+   "radius": 4,
+   "count": 7,
+   "walk": 458,
+   "walk_caves": 458
+  },
+  {
+   "mob": "raven_mother",
+   "id": 112,
+   "name": "Raven Mother",
+   "region": "Runestone Heights",
+   "level": 370,
+   "tier": 1,
+   "x": 193,
+   "y": 70,
+   "radius": 1,
+   "count": 1,
+   "walk": 507,
+   "walk_caves": 507
+  },
+  {
+   "mob": "frost_troll",
+   "id": 107,
+   "name": "Frost Troll",
+   "region": "Troll Wastes",
+   "level": 380,
+   "tier": 0,
+   "x": 227,
+   "y": 162,
+   "radius": 7,
+   "count": 10,
+   "walk": 503,
+   "walk_caves": 503
+  },
+  {
+   "mob": "frost_troll",
+   "id": 107,
+   "name": "Frost Troll",
+   "region": "Troll Wastes",
+   "level": 380,
+   "tier": 0,
+   "x": 227,
+   "y": 217,
+   "radius": 7,
+   "count": 10,
+   "walk": 558,
+   "walk_caves": 552
+  },
+  {
+   "mob": "frost_troll",
+   "id": 107,
+   "name": "Frost Troll",
+   "region": "Jarl's Hold",
+   "level": 380,
+   "tier": 0,
+   "x": 125,
+   "y": 165,
+   "radius": 7,
+   "count": 10,
+   "walk": 598,
+   "walk_caves": 417
+  },
+  {
+   "mob": "ice_bear",
+   "id": 113,
+   "name": "Ice Bear",
+   "region": "Troll Wastes",
+   "level": 380,
+   "tier": 1,
+   "x": 176,
+   "y": 167,
+   "radius": 1,
+   "count": 1,
+   "walk": 546,
+   "walk_caves": 460
+  },
+  {
+   "mob": "jarl_ragnar",
+   "id": 118,
+   "name": "Jarl Ragnar",
+   "region": "Jarl's Hold",
+   "level": 380,
+   "tier": 2,
+   "x": 73,
+   "y": 171,
+   "radius": 1,
+   "count": 1,
+   "walk": 651,
+   "walk_caves": 463
+  },
+  {
+   "mob": "mammoth_rider",
+   "id": 114,
+   "name": "Mammoth Rider",
+   "region": "Troll Wastes",
+   "level": 390,
+   "tier": 1,
+   "x": 176,
+   "y": 221,
+   "radius": 1,
+   "count": 1,
+   "walk": 594,
+   "walk_caves": 503
+  },
+  {
+   "mob": "hearth_guard",
+   "id": 115,
+   "name": "Hearth Guard",
+   "region": "Serpent's Basin",
+   "level": 395,
+   "tier": 1,
+   "x": 121,
+   "y": 217,
+   "radius": 1,
+   "count": 1,
+   "walk": 634,
+   "walk_caves": 538
+  },
+  {
+   "mob": "hearth_guard",
+   "id": 115,
+   "name": "Hearth Guard",
+   "region": "Jarl's Hold",
+   "level": 395,
+   "tier": 1,
+   "x": 22,
+   "y": 170,
+   "radius": 1,
+   "count": 1,
+   "walk": 703,
+   "walk_caves": 515
+  },
+  {
+   "mob": "frost_serpent",
+   "id": 119,
+   "name": "Frost Serpent",
+   "region": "Serpent's Basin",
+   "level": 400,
+   "tier": 2,
+   "x": 43,
+   "y": 224,
+   "radius": 1,
+   "count": 1,
+   "walk": 715,
+   "walk_caves": 561
+  }
+ ]
+}

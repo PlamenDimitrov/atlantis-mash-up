@@ -1,0 +1,37 @@
+12. LEATHER STARTER SET (grade 0), "THE HERB GATHERER": MEDIC, PICTURE 4 WEAPON
+
+Attach:  game/inspiring images/leather g0/medic/medic 1 set.jpg
+             (your finished picture 1: colours and materials)
+         blender/medic/weapon-water/sheet.png
+             (only size, grip and the way it is held)
+Save as: medic 4 weapon.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. One row and 3 columns with much space
+between the views. No person and no hands. From the second attached picture take only the size, the grip
+and the way the weapon is held, not its look. Take colours and materials from the first attached
+picture.
+
+HERBAL LANTERN RELIC, a short one-handed healer's staff, exactly as long as the attached one. Shaft:
+straight, round, plain brown wood, with a leather wrap where the hand holds it. Head: at the top four
+thick bent willow branches form a closed round lantern cage about as big as her fist and a half; inside
+sits a solid ball of moss with green leaves and three small yellow flowers. Under the cage a cream linen
+bandage is tied in a bow with two short ends, with a small red cross on it. Lower end: a round wooden
+knob. The relic stands upright, head up. Views: front, side, seen from slightly above.
+
+Important: no light, no glow, no glass ball, no crystal, no drone, no snake.
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the attached picture: clean
+shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no flat
+low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark chestnut),
+cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and rivets.
+Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat and good
+looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

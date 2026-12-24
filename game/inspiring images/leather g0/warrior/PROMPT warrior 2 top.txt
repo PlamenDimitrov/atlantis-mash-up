@@ -1,0 +1,40 @@
+2. LEATHER STARTER SET (grade 0), "THE DOCK WRESTLER": WARRIOR, PICTURE 2 TOP
+
+Attach:  game/inspiring images/leather g0/warrior/warrior 1 set.jpg
+             (your finished picture 1: design and colours)
+Save as: warrior 2 top.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 3 rows and 3 columns with
+much space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as
+the hero wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE
+view the front of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: LEATHER HEADBAND. A wide band of braided brown leather round the forehead, tied at the back with
+two short ends, with one round dull bronze disc at the front that is a broken piece of an old clock
+gear. The hair falls freely over it. Views: front, side, back. Without hair or head.
+
+Row 2: LEATHER VEST. A thick sleeveless vest of brown leather, closed at the front with one row of big
+crossed rope laces. Broad flat leather pads on both shoulders, the left one made of three layers, the
+right one single. A wide fold of grey-brown wool lies round the neck. On the back one big cream patch
+with crossed stitches. It ends at the waist, without belt and skirt. The neck, the arm holes and the
+lower edge are open, so we see the empty inside. Views: front, side, back.
+
+Row 3: LEATHER WRIST GUARDS, one pair. Wide forearm guards of dark leather with two straps and dull
+brass buckles, cream linen wraps round the palms, all fingers free. The right one has a thick rope wound
+three times round it. Views: back of the hand (both), side (one), palm (both).
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the attached picture: clean
+shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no flat
+low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark chestnut),
+cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and rivets.
+Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat and good
+looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

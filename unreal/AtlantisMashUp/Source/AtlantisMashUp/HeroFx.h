@@ -21,8 +21,8 @@ namespace HeroFx
 
 	/** One coin of a drop: where its middle is now. On the floor it is drawn flat. */
 	struct FCoin { FVector At; bool bOnFloor; };
-	/** A drop: its coins, and the "+N gold" text once it has been picked up (Text 0 to 1, else below 0). */
-	struct FGold { TArray<FCoin> Coins; uint32 Amount; FVector Over; float Text; };
+	/** A drop. How much it was is shown at the bag button (Gains.h). */
+	struct FGold { TArray<FCoin> Coins; };
 
 	/** Coins burst out of At and land, lie there, and after PickSeconds fly to the hero. */
 	void DropGold(APawn& Hero, const FVector& At, uint32 Amount, float PickSeconds);
@@ -33,7 +33,7 @@ namespace HeroFx
 	void DropStone(APawn& Hero, const FVector& At, bool bArmor, const FString& Note);
 	void Stones(TArray<FStone>& Out);
 
-	/** A short text rising above the hero (experience, a level up). Age goes from 0 to 1. */
+	/** A short text rising above the hero (a found item, a level up). Age goes from 0 to 1. */
 	struct FNote { FVector Where; FString Text; FLinearColor Color; float Age; };
 	void Note(APawn& Hero, const FString& Text, const FLinearColor& Color, float Higher);
 	void Notes(TArray<FNote>& Out);

@@ -1,0 +1,43 @@
+6. MAP 8, MERIDIAN, Clockwork set: RIFLE, WEAPONS
+
+Attach:  game/inspiring images/maps/8 meridian/set/rifle/rifle 1 set.jpg  (design and colours)
+         game/inspiring images/rifle/Gemini_Generated_Image_88446782ce1e1857.jpeg  (only size and grip)
+         blender/rifle/revolver-water/sheet.png  (only size and grip)
+Save as: rifle 4 weapons.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person and no hands. From the attached older weapons take only the size, the
+grip and the way they are held, not their water look. Take the colours and materials from the attached
+picture of the hero.
+
+Row 1: CLOCKWORK AIR RIFLE, a slim long two-handed air rifle around the year 1800, same length as the
+attached rifle. Stock: midnight blue wood with a gold shoulder plate. A round gold air tank, flat like a
+pocket watch, is built into the stock, with a white porcelain dial on the left side (hour lines and one
+hand). Trigger grip for the right hand, a simple trigger with a round guard and a small gold winding key on
+the right side. Barrel: one long midnight blue tube with four gold rings and a gold muzzle shaped like a
+small crown. Fore-end: straight, white porcelain with gold ends, for the left hand. On top a long thin gold
+telescope on two ring mounts, thick enough to see from far away. Lying flat, muzzle pointing left. Views:
+left side, top, front (muzzle).
+
+Row 2: CLOCKWORK PEPPERBOX, a short one-handed pistol, about one third as long as the rifle. A round cluster
+of six short thick gold barrels that touch each other, held by two midnight blue rings. A curved white
+porcelain grip with a gold cap, a small gold hammer on top, one trigger with a round guard and a gold
+winding key on the left side. It fits into a belt holster. Views: left side (muzzle left), front (all six
+barrels as a flower), right side (muzzle right).
+
+Important: no magazine, no modern sight, no carrying strap, no steam, no bullets lying around.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: midnight blue cloth or enamel, smooth
+white porcelain, bright polished gold. Warm white gold glow only where it is named. Clean and perfect: no
+cracks, no rust, no dirt. All clock faces have hour lines only, no numbers and no letters.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.

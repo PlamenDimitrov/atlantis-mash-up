@@ -1,0 +1,83 @@
+EMBER SET  (grade 3)
+Drops only in CINDER FORUM, levels 200 to 300. Age: Rome under a volcano.
+
+IDEA
+Roman armor from a city that burns every day and never ends. The metal never cooled down: fire still shines
+through its cracks.
+
+LOOK
+Colours: charcoal black iron, dark bronze edges, deep crimson cloth.
+Glow: orange, like lava in cracks.
+Pattern: laurel leaves, arena shapes and lava cracks.
+Different from the other sets: G2 is dark and cold green. This one is black and hot orange with red cloth.
+
+FROM REAL HISTORY
+Gladiator arm guards of overlapping plates (manica), tall decorated shin guards (ocrea) and the metal-framed
+Roman hand ballista (manuballista).
+
+ITEMS  (the same 7 places for every hero as in grade 1)
+
+WARRIOR
+  [ ] Helm: Gladiator helmet of black iron with a wide brim, open face, a high crest shaped like a flame in
+      dark red
+  [ ] Armor (with cape): Black iron muscle breastplate with lava cracks, big layered shoulder plates, a lion
+      head on the left one; crimson cape with a burnt, ragged edge
+  [ ] Gloves: Right and left arm guards of overlapping iron bands, black leather gloves
+  [ ] Pants (with belt and skirt): Wide champion's belt with a round laurel buckle, skirt of black leather
+      strips over crimson cloth
+  [ ] Boots: Tall decorated iron shin guards with small lion faces at the knees, dark sandals
+  [ ] Sword: Ember Gladius: short, wide Roman sword of black iron, orange crack down the blade, round bronze
+      pommel
+  [ ] Shield: Ember Shield: short curved Roman rectangle shield, black with bronze wings and a round boss
+      glowing like a coal
+
+RIFLE
+  [ ] Helm (with goggles): Roman soldier's helmet in black iron with cheek plates pushed back, short red
+      brush crest, goggles with orange glass
+  [ ] Armor (with back pack): Black iron band armor over crimson cloth, a strap with bolts; on the back a
+      small iron stove with a glowing grate
+  [ ] Gloves: Black leather gloves, overlapping iron bands on the forearms
+  [ ] Pants (with belt and skirt): Belt with hanging studded straps and a bolt pouch, short crimson skirt,
+      dark trousers
+  [ ] Boots: Black leather boots with iron shin plates and bronze edges
+  [ ] Long weapon: Ember Ballista: heavy Roman hand ballista with a wooden shoulder stock, black iron frame,
+      two round bronze spring drums at the front and short iron arms; a glowing bolt in the groove
+  [ ] Side arm: Ember Hand Ballista: small one-handed version with two tiny spring drums and a glowing bolt
+      tip
+
+MAGE
+  [ ] Circlet: Golden bronze laurel circlet with a small orange stone on the brow
+  [ ] Armor (with cape): Fire priestess top in crimson with a black iron collar and light shoulder plates
+      shaped like flames; short dark cape with a glowing hem
+  [ ] Gloves: Crimson finger loops and black iron bracelets with orange cracks
+  [ ] Pants (with belt and long skirt): Bronze rope belt with a flame buckle, long crimson skirt open at the
+      front with a charcoal border, dark leggings
+  [ ] Boots: Dark leather boots with bronze laurel leaves
+  [ ] Staff: Ember Staff: black iron staff with a bronze fire bowl on top, one big solid flame in it, laurel
+      leaves below
+  [ ] Small shield: Ember Sun Disc: small round bronze shield like a sun with short flame points around the
+      rim and a glowing centre
+
+MEDIC
+  [ ] Headphones: Headphones as two round black iron shells with a glowing grate, crimson leather band
+  [ ] Armor: Legion surgeon's armor: black iron chest plate with a bronze cross, crimson scarf, small
+      layered shoulder plates
+  [ ] Gloves: Brown leather surgeon's gloves with short iron bands on the forearm
+  [ ] Pants (with belt and short skirt): Belt with a roll of bronze tools and orange bottles, short crimson
+      skirt panels, dark trousers
+  [ ] Boots: Black leather boots with bronze-edged shin plates
+  [ ] Relic (short staff): Ember Relic: short black iron staff with a round caged coal on top and a bronze
+      cross above it, laurel ring below
+  [ ] Drone: Ember Lamp Drone: round Roman oil lamp of bronze and black iron that flies, a glowing grate as
+      its face, two ring rotors, three short legs
+
+[x] picture ready    [ ] picture needed
+
+PROMPTS
+  1 warrior.txt
+  2 rifle.txt
+  3 mage.txt
+  4 medic.txt
+
+Save the pictures in this folder as: <hero> 1 set, <hero> 2 top, <hero> 3 legs, <hero> 4 weapons.
+Names and looks are proposals, free to change.

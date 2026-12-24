@@ -35,7 +35,18 @@ namespace
 				return Better;
 			}
 		}
-		return LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/%s/%s.%s"), *Folder, *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		USkeletalMesh* Normal = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/%s/%s.%s"), *Folder, *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		// grades 2 and up have only the painted model: the lower presets show that one too
+		return Normal || !bAllowHigh ? Normal
+			: LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/%sHQ/%s.%s"), *Folder, *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
+
+	/** The second hand's own model for a grade from 2 up (<Path>_G<grade>), on every preset; null: use the grade 1 model. */
+	UStaticMesh* SecondOfGrade(const FString& Path, uint32 Worn)
+	{
+		const uint32 Grade = (Worn >> 24) & 15;
+		return Grade < 2 ? nullptr : LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s_G%u.%s_G%u"),
+			*Path, Grade, *FPaths::GetCleanFilename(Path), Grade), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
 }
 
@@ -414,8 +425,8 @@ void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 	const bool bWeapon = ((Worn >> 20) & 15) != 0;
 	SetStyle(Pawn, HeroClass == 0 && !bWeapon ? FString(TEXT("Sling"))
 		: HeroClass == 3 && bWeapon ? FString(TEXT("Medic"))
-		// the HQ water rifle is shorter than the old gun: its own clips put the front hand on the barrel
-		: HeroClass == 0 && ((Worn >> 20) & 15) == 1 && bHighDetail ? FString(TEXT("WaterGun")) : FString());
+		// the HQ rifles (the water rifle and the later grades) are shorter than the old gun: their own clips put the front hand on the barrel
+		: HeroClass == 0 && ((Worn >> 20) & 15) >= 1 && bHighDetail ? FString(TEXT("WaterGun")) : FString());
 	if (HeroClass == 0)
 	{
 		return;
@@ -443,8 +454,9 @@ void UHeroGear::Apply(APawn& Pawn, uint8 HeroClass, uint32 Worn)
 		}
 		return Result;
 	};
-	UStaticMesh* Shield = bHighDetail ? LoadObject<UStaticMesh>(nullptr,
-		*FString::Printf(TEXT("/Game/Items/%sHQ/SM_%s_Shield.SM_%s_Shield"), *Folder, *Folder, *Folder), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	UStaticMesh* Shield = SecondOfGrade(FString::Printf(TEXT("/Game/Items/%sHQ/SM_%s_Shield"), *Folder, *Folder), Worn);
+	if (!Shield && bHighDetail) Shield = LoadObject<UStaticMesh>(nullptr,
+		*FString::Printf(TEXT("/Game/Items/%sHQ/SM_%s_Shield.SM_%s_Shield"), *Folder, *Folder, *Folder), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (!Shield)
 	{
 		Shield = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/%s/SM_%s_Shield.SM_%s_Shield"), *Folder, *Folder, *Folder));
@@ -663,6 +675,11 @@ void UHeroGear::ShowDrone(APawn& Pawn, USkeletalMesh* Head, bool bWorn)
 	if (Holster) { Holster->SetVisibility(bWorn); }
 	if (Drone)
 	{
+		if (bWorn)
+		{
+			UStaticMesh* Model = SecondOfGrade(TEXT("/Game/Props/MedicDrone/SM_MedicDrone_HQ"), WornGear);
+			Drone->SetStaticMesh(Model ? Model : LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Props/MedicDrone/SM_MedicDrone_HQ.SM_MedicDrone_HQ")));
+		}
 		Drone->SetVisibility(bWorn);
 		if (bWorn) { FlyDrone(); }
 	}
@@ -707,7 +724,7 @@ void UHeroGear::Belt(APawn& Pawn, bool bWorn)
 	{
 		return;
 	}
-	auto Piece = [&Pawn, bWorn](TObjectPtr<UStaticMeshComponent>& Component, const TCHAR* Name)
+	auto Piece = [this, &Pawn, bWorn](TObjectPtr<UStaticMeshComponent>& Component, const TCHAR* Name)
 	{
 		if (!Component && bWorn)
 		{
@@ -719,8 +736,11 @@ void UHeroGear::Belt(APawn& Pawn, bool bWorn)
 		}
 		if (Component && bWorn)
 		{
-			UStaticMesh* Mesh = bHighDetail ? LoadObject<UStaticMesh>(nullptr,
-				*FString::Printf(TEXT("/Game/Items/RifleHQ/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+			UStaticMesh* Mesh = SecondOfGrade(FString::Printf(TEXT("/Game/Items/RifleHQ/%s"), Name), WornGear);
+			if (!Mesh && bHighDetail)
+			{
+				Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/RifleHQ/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+			}
 			if (!Mesh)
 			{
 				Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Items/Rifle/%s.%s"), Name, Name));

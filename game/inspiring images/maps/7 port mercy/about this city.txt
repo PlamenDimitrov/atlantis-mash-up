@@ -1,0 +1,50 @@
+PORT MERCY  (levels 500 to 600)
+
+WHAT OUR GAME IS ABOUT
+The giant bronze clock of Atlantis broke and each piece fell into a different century. The heroes travel from age to age, beat what guards each piece and rebuild the clock.
+
+STORY OF THIS CITY
+A rich pirate port that sank into the sea in one night. The clock piece lies in the captain's flagship, and it does not let the crew die: they still load ships, guard the piers and wait for a tide that never comes.
+
+LOOK
+Under water: broken piers, warehouses, a dry dock, a wrecked flagship. Navy blue coats, old brass, barnacles, ghostly teal light.
+
+HOW MANY WE NEED (same setup as The Under-Labyrinth)
+  6 mobs     stand in groups of 6 to 7, 24 groups on the map: simple shapes, easy to tell apart from far above
+  8 elites   4 of each on the map: clearly bigger and richer than the mobs
+  4 bosses   1 of each: the biggest, with a shape nobody else has; the last one guards the clock piece
+
+[x] picture ready    [ ] picture needed    (names, levels and looks marked [ ] are proposals, free to change)
+
+MOBS  (6 of 6 pictures ready)
+  [x] 512  Harbor Deckhand: sailor with a pistol (ranged)
+  [x] 528  Bilge Brute: strong man with an anchor on a chain
+  [x] 536  Barnacle Diver: old brass diving suit with a harpoon
+  [x] 544  Powder Monkey: small ghost boy with a barrel of powder
+  [x] 552  Aether Musketeer: officer with a glowing musket (ranged)
+  [x] 568  Ironclad Bosun: heavy armor, axe and shield
+
+ELITES  (8 of 8 pictures ready)
+  [x] 515  Harpooner Queen: tall woman with a giant harpoon gun (ranged)
+  [x] 530  Cannon Carrier: giant who carries a ship cannon on his shoulder (ranged)
+  [x] 540  Drowned Surgeon: ship's doctor with a bone saw
+  [x] 550  Coral Hulk: giant grown over with coral and shells
+  [x] 560  Siren of the Wreck: ghost singer in a torn dress (ranged)
+  [x] 570  Anchor Knight: diving suit turned into armor, with an anchor as a sword
+  [x] 580  Quartermaster Hook: one hook, one cutlass, a parrot skeleton
+  [x] 592  First Mate Vance: officer with a glowing blade and a red cape
+
+BOSSES  (4 of 4 pictures ready)
+  [x] 530  The Customs Judge: ghost in a big wig who drags a chain of locks
+  [x] 560  Old Barnacle: giant hermit crab that lives in a ship's cabin
+  [x] 580  The Figurehead: the wooden woman of the flagship, come to life
+  [x] 600  Captain Dreadtide: LAST BOSS: the ghost captain, anchor blade and hand cannon
+
+NOTE
+Twelve pictures are in the folder "new", named after the monsters. The other six (Harbor Deckhand, Bilge Brute, Barnacle Diver, Ironclad Bosun, First Mate Vance, Captain Dreadtide) are in "old/port mercy mobs 1.webp". The Powder Monkey model follows "powder monkey 2". Files 2 and 3 in "old" belong to other cities.
+
+FOR EVERY PICTURE
+- Front, side and back view of the SAME character: same clothes, same weapon, same colours.
+- Whole body, standing straight, plain background, weapon fully visible.
+- The game is seen from above on a phone: big clear shapes, few tiny details.
+- No modern guns, no text on the body, nothing copied from another game.

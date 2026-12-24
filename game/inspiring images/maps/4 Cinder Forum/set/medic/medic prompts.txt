@@ -1,0 +1,118 @@
+MEDIC: EMBER SET, "The Arena Healer"  (grade 3, CINDER FORUM, levels 200 to 300)
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+Save them in this folder as: medic 1 set, medic 2 top, medic 3 legs, medic 4 weapons.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: blender/medic/g1/sheet.png
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a fit, friendly young woman with long black hair in two braids. Same
+body, face and hair. Replace all the clothes with the new Ember set called "The Arena Healer". Always keep:
+small medicine bottles on the belt, one small healing cross somewhere on the set. She wears NO headphones, NO
+ear pieces and NO brimmed hat: ignore the ones in the attached picture.
+
+The set:
+- Headpiece: A smiling ancient theatre mask of pale bronze, worn tilted on the right side of her head like a
+festival mask, held by a wide crimson ribbon tied behind; her whole face stays visible, the braids hang free.
+- Armor: Crimson wrapped tunic top with one single black iron shoulder plate on the left and a wide diagonal
+white bandage sash; a small glowing cross is the clasp of the sash.
+- Gloves: White linen bandage wraps up to the elbow, a small bronze clamp bracelet on each wrist.
+- Pants (with belt and short skirt): Belt made like a bronze rack that holds four round clay medicine jars
+with orange lids, short crimson skirt pointed at one side, dark trousers.
+- Boots: Light leather boots with bronze toe caps and crossed white bandage straps.
+
+The headgear is the most important shape: it must be easy to recognise from above. Clothes stay close to the
+body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: charcoal black iron, dark bronze edges, deep crimson cloth. Glow: orange, like lava in
+cracks, only in a few small places. Pattern: broken arena arches, laurel leaves and lava cracks. Background:
+plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. The only text is FRONT, SIDE, BACK: no item labels, no pointer lines, no guide lines, no frame.
+No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 2: HEADGEAR, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 3 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Ember picture.
+
+Row 1: Headpiece: A smiling ancient theatre mask of pale bronze, worn tilted on the right side of her head
+like a festival mask, held by a wide crimson ribbon tied behind; her whole face stays visible, the braids hang
+free. Views: front, side, back. Without hair or head.
+
+Row 2: Armor: Crimson wrapped tunic top with one single black iron shoulder plate on the left and a wide
+diagonal white bandage sash; a small glowing cross is the clasp of the sash. Views: front, side, back. It ends
+at the waist, without belt and skirt.
+
+Row 3: Gloves: White linen bandage wraps up to the elbow, a small bronze clamp bracelet on each wrist. Views:
+back of the hand, side, palm. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: charcoal black iron, dark bronze edges, deep crimson cloth. Glow: orange, like lava in
+cracks, only in a few small places. Pattern: broken arena arches, laurel leaves and lava cracks. Background:
+plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. No text except the view names and item names. No modern or automatic guns. An original design,
+not copied from any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no body, no skin: only the empty clothes, exactly as in the attached Ember picture.
+
+Row 1: Pants (with belt and short skirt): Belt made like a bronze rack that holds four round clay medicine
+jars with orange lids, short crimson skirt pointed at one side, dark trousers. Views: front, side, back. They
+end below the knee, without boots.
+
+Row 2: Boots: Light leather boots with bronze toe caps and crossed white bandage straps. Views: front, side,
+back. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: charcoal black iron, dark bronze edges, deep crimson cloth. Glow: orange, like lava in
+cracks, only in a few small places. Pattern: broken arena arches, laurel leaves and lava cracks. Background:
+plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. No text except the view names and item names. No modern or automatic guns. An original design,
+not copied from any game.
+
+==============================================================================
+PICTURE 4: RELIC (SHORT STAFF) AND DRONE
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/medic/medic g1 weapon.webp (for size and grip)
+        game/inspiring images/medic/medic g1 drone.webp (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling, wide 16:9 picture. A grid of 2 rows and 3 columns, with much space between the
+items. No person, no hands. Each item is complete and not cut off.
+
+Row 1: Ember Phoenix Egg: short black iron staff, on top a cracked black egg with orange light in the cracks,
+held by three bronze feathers. One-handed short staff, a straight grip with one big clear shape on top. Views:
+front, side, back.
+
+Row 2: Ember Phoenix Chick: round baby phoenix machine of bronze and black iron sitting in a small flying fire
+bowl, big orange eyes, stubby feather wings, three short flame-shaped tail feathers. Flies beside her, no
+hands touch it. Compact body, about as big as her head and shoulders. Views: front, side, back.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: charcoal black iron, dark bronze edges, deep crimson cloth. Glow: orange, like lava in
+cracks, only in a few small places. Pattern: broken arena arches, laurel leaves and lava cracks. Background:
+plain light grey, one colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective
+(orthographic). Big clear shapes that read well from far above on a phone, few tiny details. Glass and fire
+are solid painted shapes, not transparent. All views show exactly the SAME object: same size, same colours,
+same details. No text except the view names and item names. No modern or automatic guns. An original design,
+not copied from any game.

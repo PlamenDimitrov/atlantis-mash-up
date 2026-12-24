@@ -1,0 +1,63 @@
+5. LEATHER STARTER SET (grade 0), "THE TINKER'S APPRENTICE": RIFLE, PICTURE 1 SET
+
+Attach:  game/inspiring images/maps/6 Hinokawa/set/rifle/Gemini_Generated_Image_c03fb3ff8952bef7 (3).jpeg
+             (the person and the painting style)
+         blender/rifle/g0/sheet.png
+             (only the idea of the old leather clothes)
+Save as: rifle 1 set.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Character turnaround sheet for 3D modeling, wide 16:9 picture, highest resolution. The SAME hero three
+times in one row: FRONT view, SIDE view (facing left), BACK view. Same height, whole body, standing
+straight, arms a little away from the body, empty hands.
+
+From the first attached picture take the person and the painting style: a sporty, slim man with a big
+nose, a long brown beard with two braids and a moustache. Same body, face and hair. Ignore the red
+samurai clothes. From the second attached picture take only the idea of simple brown leather clothes;
+make them new, richer and nicer, in the painting style of the first picture. The new starter set is
+called "THE TINKER'S APPRENTICE". Always keep: face and beard fully visible, a leather strap across the
+chest, gadgets on the belt.
+
+The set:
+
+- LEATHER TINKER CAP: A round brown leather cap with four sewn panels, a short stiff visor at the front
+and two ear flaps folded up and buttoned. On the visor sit old workshop goggles: two round dull brass
+rings with plain dark grey glass, not glowing. A pencil and a small wooden ruler are stuck in the band
+on the left.
+
+- WORKSHOP VEST: A brown leather vest, open at the front over a cream linen shirt with laces at the neck
+and rolled sleeves that end above the elbow. One leather pad on the right shoulder. A broad strap runs
+from the left shoulder to the right hip and carries five round grey stones in small leather loops. On
+the back a flat leather tool pocket with a wooden hammer handle and a folding rule, close to the body.
+
+- WORK GLOVES: Fingerless gloves of dark leather with a padded palm, a short cuff with one strap, and a
+small round pin cushion with three big needles on the left wrist.
+
+- TOOL BELT AND TROUSERS: A brown belt with a square dull brass buckle. On his right hip a round leather
+pouch full of stones, on his left hip a small wooden spool of cord and a pair of pliers in a loop. Dark
+brown trousers, close to the leg, with one cream patch on the left knee.
+
+- LACED BOOTS: Brown leather boots with a folded cuff below the knee, one row of thick cream laces up
+the front, a dull brass toe cap and a flat sole.
+
+These clothes must also fit under and next to armor of other sets. So: everything stays close to the
+body, the top ends at the belt, the skirt or trousers start high at the waist, the sleeves end above the
+elbow, the gloves end below the elbow and the boots end below the knee. No cape, no long coat, nothing
+that hangs lower than the knee, nothing big on the back.
+
+The headgear is the most important shape: it must be easy to recognise from above.
+
+Style: hand-painted stylized fantasy game art, exactly the painting style of the first attached picture:
+clean shapes, thin dark outline, soft painted shading with a light and a dark tone, no photo look, no
+flat low-poly triangles. Materials: warm brown leather in two tones (light saddle brown and dark
+chestnut), cream linen, rough grey-brown wool, plain wood, rope, dull old brass only for buckles and
+rivets. Handmade starter clothes: visible big stitches, one or two patches, soft worn edges, but neat
+and good looking. NO glow, NO gems, NO blue, NO teal, NO shiny gold, NO steel plates.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no light rays. Even
+light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the SAME
+object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone;
+no tiny decoration, no thin wires, no loose floating parts. The only text is the view names and item
+names: no pointer lines, no notes, no frame, no logo. An original design, not copied from any game.

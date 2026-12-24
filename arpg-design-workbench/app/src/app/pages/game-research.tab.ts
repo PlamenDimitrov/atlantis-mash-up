@@ -35,6 +35,17 @@ import { TypeEntry, WorkbenchStore } from '../services/workbench.store';
         <button class="btn" (click)="saveNotes()">Save</button>
       </div>
     }
+    @if (hasAiProposal) {
+      <div class="card form" style="margin-top:12px; border-left:4px solid var(--rec)">
+        <div class="row between" style="margin-bottom:6px">
+          <span class="tag rec">AI PROPOSAL · SIMILAR GAMES</span>
+          <span class="tiny muted">Saved separately from your notes</span>
+        </div>
+        <label class="field"><span class="lbl">{{ aiProposalTitle }}</span>
+          <textarea rows="14" [(ngModel)]="aiProposal"></textarea></label>
+        <button class="btn" (click)="saveAiProposal()">Save AI Proposal</button>
+      </div>
+    }
     @if (error()) { <div class="msg err">{{error()}}</div> }
   `
 })
@@ -44,17 +55,24 @@ export class GameResearchTab {
   readonly id = input<string>('');
   readonly section = this.route.snapshot.routeConfig?.path || '';
   readonly quest = this.section === 'quests';
+  readonly hasAiProposal = this.section === 'economy' || this.section === 'guild' || this.section === 'daily-weekly-targets';
+  readonly aiProposalTitle = ({
+    guild: 'AI Guild Proposal (MU Immortal, Lineage 2M, Lost Ark)',
+    economy: 'AI Economy Proposal (MU Immortal, Lineage 2M, Diablo Immortal, PoE)',
+    'daily-weekly-targets': 'AI Daily / Weekly Targets Proposal (MU Immortal, Lineage 2M, Diablo Immortal, Lost Ark)'
+  } as Record<string, string>)[this.section] || 'AI Proposal';
   readonly table = this.quest || this.section === 'pots';
-  readonly title = ({quests:'Quests', pots:'Pots', 'currency-system':'Currency System', 'daily-engagement':'Daily Engagement'} as Record<string,string>)[this.section];
+  readonly title = ({quests:'Quests', pots:'Pots', 'currency-system':'Currency System', economy:'Economy', guild:'Guild', leaderboard:'Leaderboard', 'daily-weekly-targets':'Daily / Weekly Targets', 'daily-engagement':'Daily Engagement'} as Record<string,string>)[this.section];
   readonly group = 'Research: ' + this.section;
   readonly entries = signal<TypeEntry[]>([]);
-  readonly rows = computed(() => this.entries().filter(x => x.group === this.group && x.name !== '__notes__'));
+  readonly rows = computed(() => this.entries().filter(x => x.group === this.group && x.name !== '__notes__' && x.name !== '__ai_proposal__'));
   readonly error = signal('');
-  name = ''; description = ''; fact = ''; notes = ''; editing: TypeEntry | null = null;
+  name = ''; description = ''; fact = ''; notes = ''; aiProposal = ''; editing: TypeEntry | null = null;
   constructor() { effect(() => { const id = Number(this.id()); untracked(() => this.load(id)); }); }
   async load(id: number) {
     try { const all = await this.store.types(id); this.entries.set(all);
       this.notes = all.find(x => x.group === this.group && x.name === '__notes__')?.description || '';
+      this.aiProposal = all.find(x => x.group === this.group && x.name === '__ai_proposal__')?.description || '';
     } catch (e) { this.error.set((e as Error).message); }
   }
   decode(value: string): {description:string, fact:string} {
@@ -79,6 +97,16 @@ export class GameResearchTab {
     try {
       const existing = this.entries().find(x => x.group === this.group && x.name === '__notes__');
       const data = {group:this.group, name:'__notes__', description:this.notes};
+      if (existing) await this.store.updateType(existing.id,data);
+      else await this.store.createType(Number(this.id()),data);
+      this.error.set('');
+      await this.load(Number(this.id()));
+    } catch(e) { this.error.set((e as Error).message); }
+  }
+  async saveAiProposal() {
+    try {
+      const existing = this.entries().find(x => x.group === this.group && x.name === '__ai_proposal__');
+      const data = {group:this.group, name:'__ai_proposal__', description:this.aiProposal};
       if (existing) await this.store.updateType(existing.id,data);
       else await this.store.createType(Number(this.id()),data);
       this.error.set('');

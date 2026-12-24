@@ -1,0 +1,40 @@
+2. MAP 7, PORT MERCY, Deep Water set: RIFLE, LEGS
+
+Attach:  game/inspiring images/maps/7 port mercy/set/rifle/rifle 1 set.jpg  (design and colours)
+         game/inspiring images/maps/7 port mercy/set/rifle/rifle 2 top.jpg  (same style and layout)
+Save as: rifle 3 legs.jpg  (in this folder)
+
+--------- COPY EVERYTHING BELOW THIS LINE ---------
+
+Item sheet for 3D modeling, wide 16:9 picture, highest resolution. A grid of 2 rows and 3 columns with much
+space between the items. No person, no body, no skin, no hair: only the empty clothes, exactly as the hero
+wears them in the attached picture. Copy the design, do not invent new parts. In every SIDE view the front
+of the item points to the left, so we see the hero's LEFT side.
+
+Row 1: PANTS (WITH BELT AND COAT TAILS). A brown leather belt with a square brass buckle. On his right hip a
+brass oil can with a thin spout and a brown leather pouch; on his left hip a small brass foghorn and two
+corked teal bottles; at the back on his right a round powder flask. Under the belt hang short dark navy
+oilskin coat tails to the middle of the thigh, with a worn brass edge, open at the front in the middle and
+with one slit at the back. Trousers: close to the leg, with wide vertical stripes in dark navy and coral
+pink. They end just below the knee, without boots. The waist is an open ring, so we see the empty inside.
+Views: front, side, back.
+
+Row 2: BOOTS, one pair of high heavy sea boots in dark brown-black leather. The tops are folded down below
+the knee into a wide cuff with a brass edge and a V cut at the front. A round brass toe cap with three or
+four barnacles, a thick brass sole and a low heel. A few big folds at the ankle. The boots stand upright and
+flat. Views: front (both boots), side (one boot), back (both boots).
+
+Important: no upper body, no hat, no gloves, no extra bottles, nothing hanging lower than the knee.
+
+Style: hand-painted stylized fantasy game art, exactly like the attached picture of the hero: clean shapes,
+thin dark outline, soft painted shading, no photo look. Materials: very dark navy cloth and oilskin, old
+worn brass with darker edges, dark ship's wood, tan rope. Coral pink only as small growths. Ghostly teal
+glow only where it is named. Old and worn with a few barnacles, but with big clean shapes.
+
+Rules: plain light grey background in one colour, no floor, no shadow, no smoke, no sparks, no light rays.
+Even light. Straight orthographic views, no perspective, no tilting. All views in a row show exactly the
+SAME object: same size, same height on the page, same colours, same details. Every item is complete, not cut
+off, and does not touch another item. Big clear shapes that can be recognised from far above on a phone; no
+tiny decoration, no thin wires, no loose floating parts. Glass and light are solid painted shapes, not
+transparent. The only text is the view names and item names: no pointer lines, no notes, no frame, no logo.
+No modern or automatic guns. An original design, not copied from any game.

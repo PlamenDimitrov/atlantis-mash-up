@@ -1,0 +1,634 @@
+{
+ "rooms": [
+  {
+   "area": "Lantern Village",
+   "what": "Ashigaru Gunner",
+   "level": 410,
+   "tier": 0,
+   "count": 7,
+   "at": [
+    230,
+    179
+   ]
+  },
+  {
+   "area": "Lantern Village",
+   "what": "Matchlock Captain",
+   "level": 415,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    178,
+    233
+   ]
+  },
+  {
+   "area": "Lantern Village",
+   "what": "Lantern Ghost",
+   "level": 425,
+   "tier": 0,
+   "count": 7,
+   "at": [
+    183,
+    187
+   ]
+  },
+  {
+   "area": "Temple Hill",
+   "what": "Tengu Swordmaster",
+   "level": 430,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    236,
+    134
+   ]
+  },
+  {
+   "area": "Old Battlefield",
+   "what": "The Bone Giant",
+   "level": 430,
+   "tier": 2,
+   "count": 1,
+   "at": [
+    129,
+    229
+   ]
+  },
+  {
+   "area": "Old Battlefield",
+   "what": "Ronin",
+   "level": 440,
+   "tier": 0,
+   "count": 7,
+   "at": [
+    76,
+    234
+   ]
+  },
+  {
+   "area": "Bamboo Grove",
+   "what": "Spider Bride",
+   "level": 445,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    183,
+    138
+   ]
+  },
+  {
+   "area": "Rice Terraces",
+   "what": "Kitsune Inquisitor",
+   "level": 450,
+   "tier": 0,
+   "count": 7,
+   "at": [
+    70,
+    191
+   ]
+  },
+  {
+   "area": "Temple Hill",
+   "what": "Bell Monk",
+   "level": 455,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    219,
+    82
+   ]
+  },
+  {
+   "area": "Rice Terraces",
+   "what": "River Dragon",
+   "level": 460,
+   "tier": 2,
+   "count": 1,
+   "at": [
+    131,
+    133
+   ]
+  },
+  {
+   "area": "Rice Terraces",
+   "what": "Kappa",
+   "level": 465,
+   "tier": 0,
+   "count": 7,
+   "at": [
+    128,
+    180
+   ]
+  },
+  {
+   "area": "Rice Terraces",
+   "what": "Nine-Tail Fox",
+   "level": 465,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    22,
+    226
+   ]
+  },
+  {
+   "area": "Bamboo Grove",
+   "what": "Bamboo Shinobi",
+   "level": 475,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    173,
+    95
+   ]
+  },
+  {
+   "area": "Gun Foundry",
+   "what": "Steam Oni",
+   "level": 480,
+   "tier": 0,
+   "count": 10,
+   "at": [
+    184,
+    32
+   ]
+  },
+  {
+   "area": "Gun Foundry",
+   "what": "Steam Oni",
+   "level": 480,
+   "tier": 0,
+   "count": 10,
+   "at": [
+    79,
+    134
+   ]
+  },
+  {
+   "area": "Gun Foundry",
+   "what": "Steam Oni",
+   "level": 480,
+   "tier": 0,
+   "count": 10,
+   "at": [
+    32,
+    148
+   ]
+  },
+  {
+   "area": "Gun Foundry",
+   "what": "quiet",
+   "level": 0,
+   "tier": -1,
+   "count": 0,
+   "at": [
+    137,
+    54
+   ]
+  },
+  {
+   "area": "Moon Garden",
+   "what": "Lady of the Red Moon",
+   "level": 480,
+   "tier": 2,
+   "count": 1,
+   "at": [
+    231,
+    25
+   ]
+  },
+  {
+   "area": "Gun Foundry",
+   "what": "Clockwork Samurai",
+   "level": 485,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    96,
+    90
+   ]
+  },
+  {
+   "area": "Shogun's Castle",
+   "what": "Thunder Drummer",
+   "level": 495,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    28,
+    91
+   ]
+  },
+  {
+   "area": "Shogun's Castle",
+   "what": "Thunder Drummer",
+   "level": 495,
+   "tier": 1,
+   "count": 1,
+   "at": [
+    91,
+    28
+   ]
+  },
+  {
+   "area": "Shogun's Castle",
+   "what": "The Demon Shogun",
+   "level": 500,
+   "tier": 2,
+   "count": 1,
+   "at": [
+    34,
+    34
+   ]
+  }
+ ],
+ "shrine": [
+  229,
+  229
+ ],
+ "river": [
+  [
+   98,
+   262
+  ],
+  [
+   103,
+   232
+  ],
+  [
+   122,
+   206
+  ],
+  [
+   150,
+   200
+  ],
+  [
+   160,
+   170
+  ],
+  [
+   182,
+   162
+  ],
+  [
+   206,
+   154
+  ],
+  [
+   212,
+   124
+  ],
+  [
+   228,
+   110
+  ],
+  [
+   246,
+   98
+  ],
+  [
+   247,
+   66
+  ],
+  [
+   228,
+   52
+  ],
+  [
+   202,
+   58
+  ],
+  [
+   178,
+   64
+  ],
+  [
+   150,
+   82
+  ],
+  [
+   128,
+   104
+  ],
+  [
+   106,
+   116
+  ],
+  [
+   102,
+   142
+  ],
+  [
+   80,
+   160
+  ],
+  [
+   54,
+   168
+  ],
+  [
+   30,
+   176
+  ],
+  [
+   9,
+   168
+  ],
+  [
+   10,
+   140
+  ],
+  [
+   14,
+   118
+  ],
+  [
+   40,
+   112
+  ],
+  [
+   54,
+   88
+  ],
+  [
+   71,
+   71
+  ],
+  [
+   88,
+   54
+  ],
+  [
+   109,
+   44
+  ],
+  [
+   114,
+   22
+  ],
+  [
+   110,
+   -8
+  ]
+ ],
+ "bridges": {
+  "b1": [
+   [
+    110,
+    236
+   ],
+   [
+    95,
+    234
+   ]
+  ],
+  "b2": [
+   [
+    217,
+    138
+   ],
+   [
+    202,
+    138
+   ]
+  ],
+  "b3": [
+   [
+    177,
+    73
+   ],
+   [
+    180,
+    55
+   ]
+  ],
+  "b4": [
+   [
+    75,
+    170
+   ],
+   [
+    78,
+    152
+   ]
+  ],
+  "great": [
+   [
+    79,
+    79
+   ],
+   [
+    63,
+    63
+   ]
+  ]
+ },
+ "paths": [
+  [
+   "shrine",
+   [
+    236,
+    203
+   ],
+   "ash"
+  ],
+  [
+   "shrine",
+   [
+    203,
+    236
+   ],
+   "cap"
+  ],
+  [
+   "ash",
+   [
+    206,
+    178
+   ],
+   "gho"
+  ],
+  [
+   "cap",
+   [
+    184,
+    210
+   ],
+   "gho"
+  ],
+  [
+   "cap",
+   [
+    152,
+    238
+   ],
+   "bon"
+  ],
+  [
+   "ash",
+   [
+    240,
+    156
+   ],
+   "ten"
+  ],
+  [
+   "bon",
+   "b1",
+   "ron"
+  ],
+  [
+   "ten",
+   "b2",
+   "bri"
+  ],
+  [
+   "ron",
+   [
+    64,
+    212
+   ],
+   "kit"
+  ],
+  [
+   "kit",
+   [
+    46,
+    200
+   ],
+   [
+    36,
+    214
+   ],
+   "fox"
+  ],
+  [
+   "kit",
+   [
+    98,
+    194
+   ],
+   "kap"
+  ],
+  [
+   "kap",
+   [
+    138,
+    158
+   ],
+   "dra"
+  ],
+  [
+   "dra",
+   [
+    158,
+    146
+   ],
+   "bri"
+  ],
+  [
+   "bri",
+   [
+    196,
+    112
+   ],
+   "bel"
+  ],
+  [
+   "bel",
+   [
+    198,
+    80
+   ],
+   "shi"
+  ],
+  [
+   "kit",
+   "b4",
+   "on2"
+  ],
+  [
+   "on2",
+   [
+    56,
+    146
+   ],
+   "on3"
+  ],
+  [
+   "on2",
+   [
+    80,
+    112
+   ],
+   "clo"
+  ],
+  [
+   "clo",
+   [
+    110,
+    66
+   ],
+   "yard"
+  ],
+  [
+   "yard",
+   [
+    160,
+    36
+   ],
+   "on1"
+  ],
+  [
+   "shi",
+   "b3",
+   "on1"
+  ],
+  [
+   "on1",
+   [
+    208,
+    34
+   ],
+   "moo"
+  ],
+  [
+   "clo",
+   "great"
+  ],
+  [
+   "great-",
+   [
+    46,
+    70
+   ],
+   "dr1"
+  ],
+  [
+   "great-",
+   [
+    70,
+    46
+   ],
+   "dr2"
+  ],
+  [
+   "dr1",
+   [
+    22,
+    66
+   ],
+   "sho"
+  ],
+  [
+   "dr2",
+   [
+    66,
+    22
+   ],
+   "sho"
+  ]
+ ]
+}

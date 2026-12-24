@@ -1,0 +1,105 @@
+MAGE: DEEP WATER SET  (grade 6, PORT MERCY, levels 500 to 600)
+
+Make the 4 pictures in this order, in the same chat. Copy one block at a time.
+Picture 1 decides the look. Only go on when you like it, then attach it to pictures 2, 3 and 4.
+
+==============================================================================
+PICTURE 1: THE WHOLE SET ON THE HERO
+Attach: game/inspiring images/mage/mage set g1.jpeg
+------------------------------------------------------------------------------
+Character turnaround sheet for 3D modeling, wide 16:9 picture. The SAME hero three times in one row: FRONT
+view, SIDE view, BACK view. Same height, whole body, standing straight, arms a little away from the body,
+empty hands.
+
+Keep the person of the attached picture: a slim young woman with long wavy blonde hair and blue eyes. Same
+body, face and hair. Replace all the clothes with the new Deep Water set. Always keep: a thin circlet instead
+of a helmet, hair free, a short cape, a long skirt open at the front over dark leggings.
+
+The set:
+- Circlet: Thin brass circlet with small coral branches and a teal pearl.
+- Armor (with cape): Storm caller's top in dark navy with brass buttons, a high collar and shell shoulder
+plates; short cape like a torn sail.
+- Gloves: Navy fingerless gloves with lace cuffs and pearl bracelets.
+- Pants (with belt and long skirt): Rope belt with a brass compass, long dark navy skirt open at the front
+with a wave-torn hem, dark leggings.
+- Boots: Sea boots with brass buckles and small shells.
+
+Clothes stay close to the body: narrow sleeves, nothing touches the floor.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, only in a
+few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Background: plain flat green, one
+colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes
+that read well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not
+transparent. All views show exactly the SAME object: same size, same colours, same details. No text except the
+view names. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 2: HELM, ARMOR, GLOVES
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 3 rows and 3 columns, with much space between the items. No person, no
+body, no skin: only the empty clothes, exactly as in the attached Deep Water picture.
+
+Row 1: Circlet: Thin brass circlet with small coral branches and a teal pearl. Views: front, side, back.
+
+Row 2: Armor (with cape): Storm caller's top in dark navy with brass buttons, a high collar and shell shoulder
+plates; short cape like a torn sail. Views: front, side, back. It ends at the waist, without belt and skirt.
+
+Row 3: Gloves: Navy fingerless gloves with lace cuffs and pearl bracelets. Views: back of the hand, side,
+palm. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, only in a
+few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Background: plain flat green, one
+colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes
+that read well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not
+transparent. All views show exactly the SAME object: same size, same colours, same details. No text except the
+view names. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 3: PANTS AND BOOTS
+Attach: your finished picture 1
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 2 rows and 3 columns, with much space between the items. No person, no
+body, no skin: only the empty clothes, exactly as in the attached Deep Water picture.
+
+Row 1: Pants (with belt and long skirt): Rope belt with a brass compass, long dark navy skirt open at the
+front with a wave-torn hem, dark leggings. Views: front, side, back. They end below the knee, without boots.
+
+Row 2: Boots: Sea boots with brass buckles and small shells. Views: front, side, back. One pair.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, only in a
+few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Background: plain flat green, one
+colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes
+that read well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not
+transparent. All views show exactly the SAME object: same size, same colours, same details. No text except the
+view names. No modern or automatic guns. An original design, not copied from any game.
+
+==============================================================================
+PICTURE 4: STAFF AND SMALL SHIELD
+Attach: your finished picture 1 (for the colours)
+        game/inspiring images/mage/weapon g1.jpeg (for size and grip)
+        blender/mage/shield-water/sheet.png (for size and grip)
+------------------------------------------------------------------------------
+Item sheet for 3D modeling. A grid of 2 rows and 3 columns, with much space between the items. No person, no
+hands. Each item is complete and not cut off.
+
+Row 1: Deep Water Staff: staff made of dark ship's wood and rope, on top a big round bottle with a small storm
+painted inside, held by a brass anchor. One-handed staff with a straight thin shaft and one big clear shape on
+top. Views: front, side, back.
+
+Row 2: Deep Water Shell: small shield made of one big fan shell with a brass rim, coral pink edge and a teal
+pearl in the centre. Worn on the left forearm, smaller than the Warrior's shield. Views: front, side, back
+with two leather arm straps.
+
+From the attached older weapons take only the size, the grip and how they are held, not the water look.
+
+Style: hand-painted stylized fantasy game art like the attached picture, clean shapes, soft shading, no photo
+look. Main colours: very dark navy cloth, old worn brass, coral pink growths. Glow: ghostly teal, only in a
+few small places. Pattern: anchors, ropes, portholes, barnacles and coral. Background: plain flat green, one
+colour, no floor, no shadow, no smoke, no sparks. Even light, no perspective (orthographic). Big clear shapes
+that read well from far above on a phone, few tiny details. Glass and fire are solid painted shapes, not
+transparent. All views show exactly the SAME object: same size, same colours, same details. No text except the
+view names. No modern or automatic guns. An original design, not copied from any game.

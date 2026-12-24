@@ -25,7 +25,8 @@ MUZZLE = (-0.61, 0.783, -0.12)   # the way the barrel points in the bind pose
 FIST = (1.9, 3.8, -6.0)      # middle of the left fist from hand_l in the bind pose
 UNDER = 6.0                  # the fist sits this far under the barrel's middle: the barrel is 8 cm thick, so it rests in the palm
 # His arms are 41 cm long: a hand further out than that leaves the gun (build() prints how short an arm falls).
-PUSH = (0.0, -1.0, -3.0)     # the right hand from where the old clip has it (cm): to his left, forward, up
+PUSH = (3.0, -3.0, -3.0)     # the right hand from where the old clip has it (cm): to his left, forward, up
+ELBOW = (-69.0, 18.0, 111.0)   # the right elbow points here: outward, so the forearm lies beside the stock and not in it
 SWING = 8.0                  # the muzzle turns this much from his left to the front (degrees)
 SHOULDER = 10.0              # both collar bones turn this much forward (degrees), for more reach
 UPRIGHT = 1.0                # how much of the gun's lean is taken out: 1 = it stands straight
@@ -136,7 +137,7 @@ def build(name):
             half = lean * UPRIGHT / 2
             roll = (*mul(way, math.sin(half)), math.cos(half))
         qheld = qmul(roll, qheld)
-        collar_r, right, missed = arm("r", held, (-60.0, 0.0, 85.0), qheld)
+        collar_r, right, missed = arm("r", held, ELBOW, qheld)
         short_r = max(short_r, missed)
         gun = qmul(qheld, qinv(qr0))
         barrel = v(held, turn(gun, BARREL))

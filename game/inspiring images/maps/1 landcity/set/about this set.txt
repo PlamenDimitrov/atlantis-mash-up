@@ -1,0 +1,21 @@
+WATER SET  (grade 1)
+Drops in both starting cities: Land City and Water City, levels 0 to 100.
+
+IDEA
+The first real gear of every hero. The old smiths of Atlantis caught the sea in glass and bronze, and in this
+city their work can still be found.
+
+LOOK
+Colours: blue cloth, teal enamel, brass and gold. Glow: light blue. Pattern: waves, bubbles, small fish and coral.
+
+ITEMS: pictures and models exist, no prompts needed
+  WARRIOR  Helm, Armor (with cape), Gloves, Pants, Boots, Water Sword, Water Shield
+  RIFLE    Helm (with goggles), Armor, Gloves, Pants, Boots, Water Rifle, Water Revolver
+  MAGE     Circlet, Armor (with cape), Gloves, Pants, Boots, Water Staff, Water Shield
+  MEDIC    Headphones, Armor, Gloves, Pants, Boots, Water Relic, Water Drone
+
+PICTURES
+  game/inspiring images/warrior, rifle, mage, medic
+  blender/<hero>/g1/sheet.png (the finished models)
+
+The later sets (grades 2 to 7) are in the "set" folders of maps 3 to 8 and use the same 7 places per hero.

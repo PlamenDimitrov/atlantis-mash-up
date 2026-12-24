@@ -6,7 +6,7 @@
 // Little-endian, fixed size per message. The first byte is the message id.
 namespace GameProtocol
 {
-	constexpr uint16 Version = 21;
+	constexpr uint16 Version = 23;
 
 	constexpr uint8 WrongVersion = 1;
 	constexpr uint8 BadSession = 2;
@@ -328,6 +328,20 @@ namespace GameProtocol
 		}
 	};
 
+	struct FArenaAsk
+	{
+		static constexpr uint8 Id = 21;
+		uint8 Action = 0;
+
+		TArray<uint8> Write() const
+		{
+			TArray<uint8> Out;
+			Out.Add(Id);
+			Put<uint8>(Out, Action);
+			return Out;
+		}
+	};
+
 	struct FLeave
 	{
 		static constexpr uint8 Id = 4;
@@ -623,19 +637,19 @@ namespace GameProtocol
 		uint8 X = 0;
 		uint8 Y = 0;
 		uint8 Tier = 0;
-		uint8 MinLevel = 0;
-		uint8 MaxLevel = 0;
+		uint16 MinLevel = 0;
+		uint16 MaxLevel = 0;
 
 		bool Read(const uint8* Data, int32 Length)
 		{
-			if (Length != 7 || Data[0] != Id) { return false; }
+			if (Length != 9 || Data[0] != Id) { return false; }
 			const uint8* In = Data + 1;
 			MapId = Get<uint8>(In);
 			X = Get<uint8>(In);
 			Y = Get<uint8>(In);
 			Tier = Get<uint8>(In);
-			MinLevel = Get<uint8>(In);
-			MaxLevel = Get<uint8>(In);
+			MinLevel = Get<uint16>(In);
+			MaxLevel = Get<uint16>(In);
 			return true;
 		}
 	};
@@ -786,6 +800,102 @@ namespace GameProtocol
 			Result = Get<uint8>(In);
 			Plus = Get<uint8>(In);
 			Fails = Get<uint8>(In);
+			return true;
+		}
+	};
+
+	struct FMobCast
+	{
+		static constexpr uint8 Id = 83;
+		uint32 MobId = 0;
+		uint16 Spell = 0;
+		uint8 Shape = 0;
+		uint8 FromX = 0;
+		uint8 FromY = 0;
+		uint8 X = 0;
+		uint8 Y = 0;
+		uint8 Size = 0;
+		uint8 Width = 0;
+		uint8 Effect = 0;
+		uint16 WarnMs = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 17 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			MobId = Get<uint32>(In);
+			Spell = Get<uint16>(In);
+			Shape = Get<uint8>(In);
+			FromX = Get<uint8>(In);
+			FromY = Get<uint8>(In);
+			X = Get<uint8>(In);
+			Y = Get<uint8>(In);
+			Size = Get<uint8>(In);
+			Width = Get<uint8>(In);
+			Effect = Get<uint8>(In);
+			WarnMs = Get<uint16>(In);
+			return true;
+		}
+	};
+
+	struct FDebuff
+	{
+		static constexpr uint8 Id = 84;
+		uint8 Effect = 0;
+		uint16 Spell = 0;
+		uint8 Value = 0;
+		uint32 Ms = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 9 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			Effect = Get<uint8>(In);
+			Spell = Get<uint16>(In);
+			Value = Get<uint8>(In);
+			Ms = Get<uint32>(In);
+			return true;
+		}
+	};
+
+	struct FArenaState
+	{
+		static constexpr uint8 Id = 85;
+		uint8 Phase = 0;
+		uint8 Tier = 0;
+		uint8 Joined = 0;
+		uint16 Seconds = 0;
+		uint8 Wave = 0;
+		uint8 Waves = 0;
+		uint8 Times = 0;
+		uint8 Players = 0;
+		uint8 First = 0;
+		uint8 Second = 0;
+		uint8 Third = 0;
+		uint16 Kills = 0;
+		uint8 Bosses = 0;
+		uint16 Levels = 0;
+		uint64 Exp = 0;
+
+		bool Read(const uint8* Data, int32 Length)
+		{
+			if (Length != 26 || Data[0] != Id) { return false; }
+			const uint8* In = Data + 1;
+			Phase = Get<uint8>(In);
+			Tier = Get<uint8>(In);
+			Joined = Get<uint8>(In);
+			Seconds = Get<uint16>(In);
+			Wave = Get<uint8>(In);
+			Waves = Get<uint8>(In);
+			Times = Get<uint8>(In);
+			Players = Get<uint8>(In);
+			First = Get<uint8>(In);
+			Second = Get<uint8>(In);
+			Third = Get<uint8>(In);
+			Kills = Get<uint16>(In);
+			Bosses = Get<uint8>(In);
+			Levels = Get<uint16>(In);
+			Exp = Get<uint64>(In);
 			return true;
 		}
 	};
